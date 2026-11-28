@@ -75,10 +75,14 @@ export function Panel({
             >
               <GripVertical aria-hidden="true" size={14} strokeWidth={1.6} />
             </button>
-            <h2 id={hid} className="m-0 min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">
+            {/* The title keeps its full width; the note beside it gives way first. */}
+            <h2
+              id={hid}
+              className="m-0 flex-1 shrink-0 text-[13px] whitespace-nowrap font-semibold text-ink"
+            >
               {title}
             </h2>
-            {aside}
+            {aside && <span className="flex min-w-0 shrink items-center">{aside}</span>}
             <button
               type="button"
               onClick={onToggle}

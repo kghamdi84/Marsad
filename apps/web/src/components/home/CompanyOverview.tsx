@@ -288,7 +288,7 @@ export function CompanyOverview({
         </div>
       )}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(128px,1fr))] gap-2">
         {stats.map((s) => (
           <Tip key={s.k} text={s.prov} className="min-w-0">
             <div
@@ -297,7 +297,7 @@ export function CompanyOverview({
             >
               <span className="text-[11px] whitespace-nowrap text-ink3">{s.k}</span>
               <span
-                className={`truncate text-[13px] font-semibold ${s.v === null ? 'text-crit' : 'text-ink'}`}
+                className={`text-[13px] leading-snug font-semibold [overflow-wrap:anywhere] ${s.v === null ? 'text-crit' : 'text-ink'}`}
                 dir={s.v === null ? undefined : 'ltr'}
               >
                 {s.v ?? h.unavailable}

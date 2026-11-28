@@ -268,7 +268,7 @@ export function MarketFeed({
   return (
     <>
       <div className="flex flex-wrap items-center gap-1 px-3 py-1.5">
-        <div className="flex min-w-0 flex-[1_1_200px] gap-1 overflow-x-auto">
+        <div className="flex min-w-0 flex-[1_1_200px] flex-wrap gap-1">
           {FILTERS.map((f) => (
             <button
               key={f}

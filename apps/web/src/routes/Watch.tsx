@@ -310,7 +310,7 @@ export function Watch() {
           <Panel
             id="imp"
             title={h.impact}
-            aside={<span className="text-[11px] whitespace-nowrap text-ink3">{h.since}</span>}
+            aside={<span className="truncate text-[11px] text-ink3">{h.since}</span>}
             open={!layout.shut.includes('imp')}
             onToggle={() => toggle('imp')}
             onMove={(d) => move('imp', d)}
@@ -323,7 +323,7 @@ export function Watch() {
           <Panel
             id="news"
             title={h.news}
-            aside={<span className="text-[11px] whitespace-nowrap text-ink3">{h.clustered}</span>}
+            aside={<span className="truncate text-[11px] text-ink3">{h.clustered}</span>}
             open={!layout.shut.includes('news')}
             onToggle={() => toggle('news')}
             onMove={(d) => move('news', d)}
