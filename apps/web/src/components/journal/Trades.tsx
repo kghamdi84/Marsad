@@ -468,7 +468,7 @@ export function Trades() {
             {x.add}
           </button>
           {adding && (
-            <div id="trade-new" className="rounded-[10px] border border-line bg-elev p-4">
+            <div id="trade-new" className="rounded-md border border-line bg-elev p-4">
               <NewTrade alerts={q.data.alerts} />
             </div>
           )}

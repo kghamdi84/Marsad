@@ -249,7 +249,7 @@ export function NewsCard({
         <p className="text-sm text-ink3">{w.news.none}</p>
       ) : (
         <>
-          <article className="flex flex-col gap-2 rounded-[10px] border border-line bg-elev p-3.5">
+          <article className="flex flex-col gap-2 rounded-md border border-line bg-elev p-2.5.5">
             <Meta r={hl}>
               <Pill tone="warn" className="font-semibold">
                 {n.highlight}

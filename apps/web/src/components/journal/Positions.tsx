@@ -200,7 +200,7 @@ function HoldingCard({
       ];
   return (
     <li
-      className={`flex min-w-0 flex-col gap-2.5 rounded-xl border bg-surface p-4 ${
+      className={`flex min-w-0 flex-col gap-2.5 rounded-lg border bg-surface p-3 ${
         stopHit ? 'border-down' : 'border-line'
       }`}
     >
@@ -255,7 +255,7 @@ function HoldingCard({
           />
         </div>
       )}
-      <p className="rounded-[10px] border border-line bg-elev p-2.5 text-xs leading-normal text-ink2">
+      <p className="rounded-md border border-line bg-elev p-2.5 text-xs leading-normal text-ink2">
         {rules.map((p, i) => (
           <span key={p.text} className={p.broken ? 'text-down' : ''}>
             {i > 0 && ' · '}
@@ -330,7 +330,7 @@ export function Positions({ onTrade }: { onTrade: () => void }) {
       {q.isError && <ErrorText message={q.error.message} />}
       {q.data &&
         (q.data.holdings.length === 0 ? (
-          <div className="flex flex-col items-center gap-2.5 rounded-xl border border-dashed border-line-strong px-[18px] py-6 text-center">
+          <div className="flex flex-col items-center gap-2.5 rounded-lg border border-dashed border-line-strong px-[18px] py-6 text-center">
             <span className="text-base font-semibold text-ink">{j.ui.emptyTitle}</span>
             <span className="text-sm text-ink2">{j.ui.emptyText}</span>
             <button
@@ -361,7 +361,7 @@ export function Positions({ onTrade }: { onTrade: () => void }) {
         <form
           id="csv-import"
           onSubmit={submitCsv}
-          className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4"
+          className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3"
         >
           <label htmlFor="csv" className="text-sm font-semibold text-ink">
             {hh.csvTitle}

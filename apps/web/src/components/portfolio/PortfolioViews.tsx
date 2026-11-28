@@ -9,6 +9,7 @@ import { NewsView } from './NewsView';
 import { PerformanceView } from './PerformanceView';
 import { ReviewView } from './ReviewView';
 import { ExposurePanel } from './Summary';
+import { AutoGrid } from '../ui/kit';
 
 /** The views ADR 0048 gives the Portfolio page, in its order; Review first. */
 export const PORTFOLIO_VIEWS = [
@@ -31,7 +32,7 @@ export function PortfolioView({ view }: { view: PortfolioViewKey }) {
   if (view === 'review') return <ReviewView />;
   if (view === 'holdings')
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3">
         <HoldingsTable />
         <Positions onTrade={() => void navigate({ to: '/journal', search: { view: 'sizer' } })} />
         <OptionPositions />
@@ -39,18 +40,18 @@ export function PortfolioView({ view }: { view: PortfolioViewKey }) {
     );
   if (view === 'analysis')
     return (
-      <div className="flex flex-col gap-5">
+      <AutoGrid min={380} className="items-start">
         <AnalysisView />
         <ExposurePanel />
-      </div>
+      </AutoGrid>
     );
   if (view === 'performance') return <PerformanceView />;
   if (view === 'income')
     return (
-      <div className="flex flex-col gap-5">
+      <AutoGrid min={380} className="items-start">
         <IncomeView />
         <DividendCompare />
-      </div>
+      </AutoGrid>
     );
   return <NewsView />;
 }

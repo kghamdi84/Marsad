@@ -61,7 +61,7 @@ export function WeeklyReview() {
   return (
     <section aria-labelledby="weekly-review" className={cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="weekly-review" className="text-base font-semibold text-ink">
+        <h2 id="weekly-review" className="text-[13px] leading-[1.4] font-semibold text-ink">
           {q.data ? q.data.title : x.title}
         </h2>
         {q.data && (

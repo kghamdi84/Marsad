@@ -302,7 +302,7 @@ function PreferenceForms({ initial }: { initial: Prefs }) {
     <>
       <form
         aria-labelledby="set-shariah"
-        className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface px-[18px] py-4"
+        className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-3"
         onSubmit={(e) => {
           e.preventDefault();
           setShMsg(null);
@@ -312,7 +312,7 @@ function PreferenceForms({ initial }: { initial: Prefs }) {
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="set-shariah" className="text-base font-semibold text-ink">
+          <h2 id="set-shariah" className="text-[13px] leading-[1.4] font-semibold text-ink">
             {s.shariah.title}
           </h2>
           <span className="flex items-center gap-2">
@@ -409,7 +409,7 @@ function PreferenceForms({ initial }: { initial: Prefs }) {
       </form>
       <form
         aria-labelledby="set-ai"
-        className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface px-[18px] py-4"
+        className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-3"
         onSubmit={(e) => {
           e.preventDefault();
           setAiMsg(null);
@@ -419,7 +419,7 @@ function PreferenceForms({ initial }: { initial: Prefs }) {
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="set-ai" className="text-base font-semibold text-ink">
+          <h2 id="set-ai" className="text-[13px] leading-[1.4] font-semibold text-ink">
             {s.ai.title}
           </h2>
           <Pill tone="neutral">

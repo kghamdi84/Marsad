@@ -107,7 +107,7 @@ export function Choice<K extends string>({
       <div
         role="group"
         aria-label={label}
-        className="inline-flex flex-wrap gap-0.5 self-start rounded-[10px] border border-line bg-elev p-[3px]"
+        className="inline-flex max-w-full flex-wrap gap-0.5 self-start rounded-md border border-line bg-elev p-0.5"
       >
         {options.map((o) => (
           <button
@@ -117,7 +117,7 @@ export function Choice<K extends string>({
             disabled={!!o.disabled}
             title={o.disabled ?? undefined}
             onClick={() => onChange(o.key)}
-            className={`min-h-10 min-w-10 rounded-[7px] px-3 text-[13px] font-semibold whitespace-nowrap pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:line-through ${
+            className={`min-h-7 min-w-8 rounded px-2.5 text-xs font-semibold whitespace-nowrap pointer-coarse:min-h-11 pointer-coarse:text-[13px] disabled:cursor-not-allowed disabled:line-through ${
               o.key === value ? 'bg-accent text-accent-ink' : 'text-ink3 hover:text-ink'
             }`}
           >

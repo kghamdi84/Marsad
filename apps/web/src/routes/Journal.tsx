@@ -38,7 +38,7 @@ function SectionTabs({
       <div
         role="tablist"
         aria-label={j.ui.tabsLabel}
-        className="flex flex-wrap gap-1.5"
+        className="inline-flex max-w-full flex-wrap gap-0.5 self-start rounded-md border border-line bg-elev p-0.5"
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') move(1);
           if (e.key === 'ArrowLeft') move(-1);
@@ -54,7 +54,7 @@ function SectionTabs({
             aria-controls={`journal-panel-${k}`}
             tabIndex={k === value ? 0 : -1}
             onClick={() => onChange(k)}
-            className={`min-h-10 rounded-lg border border-line px-3.5 text-[13px] font-semibold whitespace-nowrap pointer-coarse:min-h-11 ${
+            className={`min-h-7 rounded px-2.5 text-xs font-semibold whitespace-nowrap pointer-coarse:min-h-11 pointer-coarse:text-[13px] ${
               k === value ? 'bg-accent text-accent-ink' : 'text-ink3 hover:text-ink'
             }`}
           >

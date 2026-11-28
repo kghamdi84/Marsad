@@ -51,12 +51,12 @@ export function Breadth({ data }: { data: RegimeData }) {
       {bar(b.above50, now.pctAbove50, before?.pctAbove50 ?? null, last.n50)}
       {bar(b.above200, now.pctAbove200, before?.pctAbove200 ?? null, last.n200)}
       <dl className="grid grid-cols-2 gap-2.5 text-sm">
-        <div className="flex flex-col gap-1 rounded-[10px] border border-line bg-elev p-3">
+        <div className="flex flex-col gap-1 rounded-md border border-line bg-elev p-2.5">
           <dt className="text-xs text-ink3">{b.netHighs}</dt>
           <dd className="text-lg font-semibold text-ink">{signedFixed(now.netNewHighs, 0)}</dd>
           <dd className="text-xs text-ink3">{b.highsLows(last.newHighs, last.newLows)}</dd>
         </div>
-        <div className="flex flex-col gap-1 rounded-[10px] border border-line bg-elev p-3">
+        <div className="flex flex-col gap-1 rounded-md border border-line bg-elev p-2.5">
           <dt className="text-xs text-ink3">{b.advDec}</dt>
           <dd className="text-lg font-semibold text-ink">
             {b.advDecValue(last.advancers, last.decliners)}

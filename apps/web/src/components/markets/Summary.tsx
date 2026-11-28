@@ -30,11 +30,11 @@ function Row({
       <button
         type="button"
         onClick={onGo}
-        className="grid min-h-11 w-full min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-3 rounded-lg px-2 py-2 text-start text-ink hover:bg-elev"
+        className="grid min-h-8 w-full min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-3 rounded-md px-2 py-1.5 text-start text-ink hover:bg-elev pointer-coarse:min-h-11"
       >
         <span className="pt-0.5 text-xs text-ink3">{label}</span>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[15px] leading-snug font-semibold">{value}</span>
+          <span className="text-[13px] leading-snug font-semibold">{value}</span>
           {sub && <span className="text-xs text-ink3">{sub}</span>}
         </span>
       </button>

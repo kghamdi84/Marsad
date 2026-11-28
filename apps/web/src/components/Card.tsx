@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { t } from '../strings';
 
-/** v2 cards: 12 px radius, 16 by 18 px padding, 12 px gap, one line border, no shadow. */
-export const cardClass =
-  'flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface px-[18px] py-4';
+/** Home redesign cards (ADR 0056): 8 px radius, 12 px padding, one line border, no shadow. */
+export const cardClass = 'flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-3';
 
-/** A titled page card (the redesign's surface panel). The title labels the region for assistive technology. */
+/**
+ * A titled page card (the redesign's PageCard): a 36 px title bar with a line under it, the note or control on the
+ * end side, then the body. The title labels the region for assistive technology.
+ */
 export function Card({
   id,
   title,
@@ -22,17 +24,20 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className={`${cardClass} ${className}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h2 id={id} className="text-base font-semibold text-ink">
+    <section
+      aria-labelledby={id}
+      className={`flex min-w-0 flex-col rounded-lg border border-line bg-surface ${className}`}
+    >
+      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-1 ps-3 pe-2">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h2 id={id} className="text-[13px] leading-[1.4] font-semibold text-ink">
             {title}
           </h2>
-          {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
+          {subtitle && <p className="text-[11px] leading-[1.4] text-ink3">{subtitle}</p>}
         </div>
         {aside}
       </div>
-      {children}
+      <div className="flex min-w-0 flex-col gap-3 p-3 text-[13px] leading-normal">{children}</div>
     </section>
   );
 }
@@ -51,10 +56,10 @@ export function Details({ children }: { children: ReactNode }) {
 
 export function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[10px] border border-line bg-elev p-3">
-      <span className="text-xs text-ink3">{label}</span>
-      <span className="text-lg font-semibold text-ink tabular-nums">{value}</span>
-      {note && <span className="text-xs text-ink3">{note}</span>}
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-md bg-elev px-2.5 py-2">
+      <span className="truncate text-[11px] text-ink3">{label}</span>
+      <span className="truncate text-sm font-semibold text-ink tabular-nums">{value}</span>
+      {note && <span className="text-[11px] text-ink2">{note}</span>}
     </div>
   );
 }
@@ -78,7 +83,7 @@ export function Segmented<K extends string>({
     <div
       role="group"
       aria-label={label}
-      className={`${stretch ? 'grid auto-cols-fr grid-flow-col' : 'inline-flex flex-wrap'} gap-0.5 rounded-[10px] border border-line bg-elev p-[3px]`}
+      className={`${stretch ? 'grid auto-cols-fr grid-flow-col' : 'inline-flex max-w-full flex-wrap self-start'} gap-0.5 rounded-md border border-line bg-elev p-0.5`}
     >
       {options.map((o) => (
         <button
@@ -86,7 +91,7 @@ export function Segmented<K extends string>({
           type="button"
           aria-pressed={o.key === value}
           onClick={() => onChange(o.key)}
-          className={`min-h-10 min-w-10 rounded-[7px] px-3 text-[13px] font-semibold whitespace-nowrap pointer-coarse:min-h-11 ${
+          className={`min-h-7 min-w-8 rounded px-2.5 text-xs font-semibold whitespace-nowrap pointer-coarse:min-h-11 pointer-coarse:text-[13px] ${
             o.key === value ? 'bg-accent text-accent-ink' : 'text-ink3 hover:text-ink'
           }`}
         >
@@ -274,7 +279,7 @@ export function Tabs<K extends string>({
                 ? `min-h-11 flex-[1_0_auto] rounded-[9px] px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap ${
                     o.key === value ? 'bg-accent text-accent-ink' : 'text-ink3'
                   }`
-                : `min-h-10 flex-none rounded-lg px-3 text-[13px] font-semibold whitespace-nowrap pointer-coarse:min-h-11 ${
+                : `min-h-7 flex-none rounded px-2.5 text-xs font-semibold whitespace-nowrap pointer-coarse:min-h-11 pointer-coarse:text-[13px] ${
                     o.key === value ? 'bg-accent text-accent-ink' : 'text-ink3 hover:text-ink'
                   }`
             }

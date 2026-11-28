@@ -125,7 +125,7 @@ export function Sizer({ initialTicker = '' }: { initialTicker?: string }) {
   return (
     <section
       aria-labelledby="sizer"
-      className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-5 rounded-xl border border-line bg-surface p-[18px]"
+      className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-5 rounded-lg border border-line bg-surface p-3"
     >
       <h2 id="sizer" className="sr-only">
         {s.title}

@@ -25,7 +25,7 @@ import { t } from '../../strings';
 const x = t.status.push;
 const d = x.d;
 const n = t.settings.notifications;
-const stepCard = 'flex flex-col gap-2.5 rounded-[10px] border border-line bg-elev p-3.5';
+const stepCard = 'flex flex-col gap-2.5 rounded-md border border-line bg-elev p-2.5.5';
 const btnOutline =
   'min-h-11 rounded-lg border border-line-strong bg-transparent px-3.5 text-[13px] text-ink disabled:opacity-50';
 function StepTitle({ n, children }: { n: number; children: string }) {
@@ -291,7 +291,7 @@ export function NotificationsCard() {
   const live = devices.filter((dev) => dev.disabledAt === null);
   return (
     <section aria-labelledby="push" className={cardClass}>
-      <h2 id="push" className="text-base font-semibold text-ink">
+      <h2 id="push" className="text-[13px] leading-[1.4] font-semibold text-ink">
         {n.title}
       </h2>
       {q.isError && <ErrorText message={q.error.message} />}
@@ -427,7 +427,7 @@ export function PushSetup() {
   return (
     <section aria-labelledby="push-setup" className={cardClass}>
       <div className="flex flex-col gap-0.5">
-        <h2 id="push-setup" className="text-base font-semibold text-ink">
+        <h2 id="push-setup" className="text-[13px] leading-[1.4] font-semibold text-ink">
           {n.setup}
         </h2>
         <span className="text-xs text-ink3">{d.sub}</span>

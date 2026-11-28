@@ -164,7 +164,7 @@ function Check({ x }: { x: Portfolio }) {
         storageKey="marsad.portfolio.riskRange"
         fallback="d60"
       />
-      <div className="flex flex-col gap-1 rounded-[10px] border border-line bg-elev p-3">
+      <div className="flex flex-col gap-1 rounded-md border border-line bg-elev p-2.5">
         <p className="text-sm leading-relaxed text-ink">{checkNarrative(c)}</p>
         <p className="text-xs text-ink3">{a.check.written}</p>
       </div>
@@ -197,7 +197,7 @@ function Attention({ x }: { x: Portfolio }) {
         {fired.map((k) => (
           <li
             key={k.id}
-            className="flex flex-col gap-2 rounded-[10px] border border-line bg-elev p-3"
+            className="flex flex-col gap-2 rounded-md border border-line bg-elev p-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold text-ink">{a.attention.title[k.id]}</span>
@@ -277,7 +277,7 @@ function Groups({ x }: { x: Portfolio }) {
   return (
     <div className="flex flex-col gap-2">
       {groups.map((g) => (
-        <details key={g.k} className="rounded-[10px] border border-line bg-elev">
+        <details key={g.k} className="rounded-md border border-line bg-elev">
           <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
             <span className="flex flex-col">
               <span className="font-semibold text-ink">{g.k}</span>

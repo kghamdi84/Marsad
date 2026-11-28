@@ -94,7 +94,7 @@ export function DividendCalendar({
             return (
               <li
                 key={`${r.ticker}-${r.exDate}`}
-                className="flex flex-col gap-1 rounded-[10px] border border-line bg-elev px-3 py-2.5"
+                className="flex flex-col gap-1 rounded-md border border-line bg-elev px-3 py-2.5"
               >
                 <span className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="flex items-baseline gap-2">

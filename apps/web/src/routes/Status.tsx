@@ -255,7 +255,7 @@ function Sources({ data }: { data: StatusData }) {
             return (
               <li
                 key={row.source}
-                className={`flex min-w-0 flex-col gap-2 rounded-xl border bg-surface p-3.5 ${FRESH[fresh].border}`}
+                className={`flex min-w-0 flex-col gap-2 rounded-lg border bg-surface p-3 ${FRESH[fresh].border}`}
               >
                 <span className="flex items-start justify-between gap-2">
                   <span className="text-sm font-semibold text-ink">{row.display_name}</span>

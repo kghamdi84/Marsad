@@ -34,7 +34,7 @@ export function StatTile({
   tone?: string;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-[10px] border border-line bg-elev p-3">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-md border border-line bg-elev p-2.5">
       <span className="text-xs text-ink3">{label}</span>
       <span className={`text-lg font-semibold whitespace-nowrap tabular-nums ${tone}`}>
         {value}
@@ -48,7 +48,7 @@ export function StatTile({
 export function CardHead({ id, title, aside }: { id: string; title: string; aside?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 id={id} className="text-base font-semibold text-ink">
+      <h2 id={id} className="text-[13px] leading-[1.4] font-semibold text-ink">
         {title}
       </h2>
       {aside}
