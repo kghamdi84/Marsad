@@ -167,7 +167,7 @@ export const watch = {
           : `Email failed: ${state.replace(/^failed: /, '')}.`,
   },
   news: {
-    title: 'Latest news',
+    title: 'News and filings',
     none: 'No news stored for the watchlist yet.',
   },
   v2: {

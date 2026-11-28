@@ -5,7 +5,8 @@
  */
 import { appName, loading, common, info, errors } from './strings/common';
 import { configMissing, signIn, mfa } from './strings/auth';
-import { nav, pages, footer, clock, shell } from './strings/shell';
+import { nav, pages, footer, clock, shell, home } from './strings/shell';
+import { homeWatch } from './strings/homeWatch';
 import { watch, watchlist, trader, calendar } from './strings/watch';
 import { journal } from './strings/journal';
 import { portfolio } from './strings/portfolio';
@@ -32,6 +33,8 @@ export const t = {
   footer,
   clock,
   shell,
+  home,
+  homeWatch,
   watch,
   journal,
   portfolio,
@@ -52,6 +55,7 @@ export const t = {
   errors,
 } as const;
 
-export { ar } from './strings/shell';
+export { ar, homeAr } from './strings/shell';
+export { homeWatchAr } from './strings/homeWatch';
 
 export type PageKey = keyof typeof t.pages;

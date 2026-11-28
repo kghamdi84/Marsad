@@ -50,7 +50,7 @@ test('creating keys saves only the public key; the private key never leaves the 
   await page.goto('/status');
   // Setup forms sit under Settings (council batch 2).
   await page
-    .getByRole('navigation', { name: 'Main sections' })
+    .getByRole('navigation', { name: 'Main menu' })
     .getByRole('link', { name: 'Settings' })
     .click();
   await page
@@ -121,7 +121,7 @@ test('the device list says which devices work, which fail and which the push ser
   await page.goto('/status');
   // Setup forms sit under Settings (council batch 2).
   await page
-    .getByRole('navigation', { name: 'Main sections' })
+    .getByRole('navigation', { name: 'Main menu' })
     .getByRole('link', { name: 'Settings' })
     .click();
   await page
@@ -195,7 +195,7 @@ test('a refused permission prompt explains where to allow notifications', async 
   await page.goto('/status');
   // Setup forms sit under Settings (council batch 2).
   await page
-    .getByRole('navigation', { name: 'Main sections' })
+    .getByRole('navigation', { name: 'Main menu' })
     .getByRole('link', { name: 'Settings' })
     .click();
   await page

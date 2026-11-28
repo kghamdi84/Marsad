@@ -10,14 +10,14 @@
 @import '@fontsource/ibm-plex-mono/500.css';
 
 /*
- * Marsad v2 tokens (Claude Design handoff "Marsad v2", 2026-11-27): two themes set by data-theme on <html>.
+ * Marsad home tokens (Claude Design handoff "Marsad home", 2026-11-28; earlier v2 values where unchanged) (Claude Design handoff "Marsad v2", 2026-11-27): two themes set by data-theme on <html>.
  * Navy dark is the default; Daylight values were chosen to pass WCAG AA. Utilities read the variables below, so
  * every class (bg-surface, text-ink3, bg-up-soft) follows the theme.
  */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --c-canvas: #00123f;
+  --c-canvas: #000e33;
   --c-surface: #001a57;
   --c-elev: #002475;
   --c-sub: rgba(138, 153, 178, 0.2);
@@ -38,11 +38,13 @@
   --c-crit-soft: rgba(255, 107, 112, 0.18);
   --c-link: #7fa8ff;
   --c-ema: #c9a8ff;
+  --c-scrim: rgba(0, 8, 32, 0.55);
+  --c-focus: #7fa8ff;
 }
 
 [data-theme='light'] {
   color-scheme: light;
-  --c-canvas: #fafbfd;
+  --c-canvas: #f3f5f9;
   --c-surface: #ffffff;
   --c-elev: #f3f5f9;
   --c-sub: #e8ecf3;
@@ -63,6 +65,8 @@
   --c-crit-soft: rgba(179, 18, 26, 0.08);
   --c-link: #0033a0;
   --c-ema: #6b3fb8;
+  --c-scrim: rgba(0, 26, 87, 0.25);
+  --c-focus: #002475;
 }
 
 @theme {
@@ -73,6 +77,9 @@
   --breakpoint-tablet: 47.5rem;
   /* 1280 px: the content maximum width. */
   --breakpoint-wide: 80rem;
+  /* Home redesign (2026-11-28): under 700 px the menu is a drawer; under 1200 px it is forced to icons. */
+  --breakpoint-phone: 43.75rem;
+  --breakpoint-menu: 75rem;
   --color-canvas: var(--c-canvas);
   --color-surface: var(--c-surface);
   --color-elev: var(--c-elev);
@@ -103,7 +110,8 @@
   --color-faint: var(--c-ink3);
   --color-line-soft: var(--c-line);
   --color-alarm: var(--c-crit);
-  --color-focus: var(--c-up);
+  --color-focus: var(--c-focus);
+  --color-scrim: var(--c-scrim);
   /* A fixed filled blue (checked boxes, earnings markers) with white text in both themes. */
   --color-fill: #0033a0;
 }
@@ -154,4 +162,28 @@ body {
 
 [lang='ar'] body {
   font-family: var(--font-arabic);
+}
+
+/*
+ * Home redesign layout tokens (design/marsad-home-tokens.css). Row heights follow the density switch on <html>:
+ * compact 28 px, comfortable 36 px, and 44 px on touch, where comfortable is automatic.
+ */
+:root {
+  --menu-expanded: 220px;
+  --menu-collapsed: 56px;
+  --topbar: 40px;
+  --strip: 36px;
+  --feed-col: 320px;
+  --drawer: 420px;
+  --row-h: 28px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+[data-density='comfortable'] {
+  --row-h: 36px;
+}
+@media (pointer: coarse) {
+  :root {
+    --topbar: 48px;
+    --row-h: 44px;
+  }
 }

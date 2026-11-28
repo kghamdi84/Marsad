@@ -1,0 +1,350 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { ArrowUpRight } from 'lucide-react';
+import { evaluateFreshness, toFixedHalfUp, type DailyBar, type MarketCalendar } from '@marsad/core';
+import { loadCompanyResearch } from '../../lib/research';
+import { loadRecentBars } from '../../lib/watch';
+import { formatUsd } from '../../lib/study';
+import { weekdayDayMonth } from '../../lib/dates';
+import { signedPctText } from '../../lib/home';
+import type { StoredSummary } from '../../lib/summary';
+import { useQuickLook } from '../QuickLook';
+import { useDisplay } from '../../lib/display';
+import { Tip } from '../shell/Tip';
+import { localFresh, useHomeWatch } from '../shell/prefs';
+import { FRESH_CLASS } from '../shell/TickerStrip';
+import { PanelEmpty } from './Panel';
+
+const RANGES = ['1D', '5D', '1M', '6M', '1Y'] as const;
+type Range = (typeof RANGES)[number];
+/** Sessions shown per range, plus one earlier close as the baseline. */
+const SESSIONS: Record<Exclude<Range, '1D'>, number> = { '5D': 5, '1M': 21, '6M': 126, '1Y': 252 };
+
+function chartPath(values: readonly number[], w = 600, h = 200, pad = 12) {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const span = hi - lo || 1;
+  const y = (v: number) => pad + (1 - (v - lo) / span) * (h - 2 * pad);
+  const pts = values.map((v, i) => [(i / Math.max(1, values.length - 1)) * w, y(v)] as const);
+  const line = pts
+    .map(([x, yy], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${yy.toFixed(1)}`)
+    .join(' ');
+  return { line, area: `${line} L${w} ${h} L0 ${h} Z`, y, lo, hi };
+}
+
+/**
+ * The company overview (home redesign): the selected ticker, its price with the freshness pill, a range chart with
+ * a crosshair readout, four stats with provenance, the next results date, a one-line description, and links to
+ * Study and quick look. Prices are Massive daily bars; a missing figure says "Data unavailable", never a guess.
+ */
+export function CompanyOverview({
+  ticker,
+  name,
+  bars,
+  summary,
+  now,
+  calendar,
+}: {
+  ticker: string | null;
+  name: string | undefined;
+  bars: readonly DailyBar[];
+  summary: StoredSummary | undefined;
+  now: Date;
+  calendar: MarketCalendar | null;
+}) {
+  const h = useHomeWatch();
+  const { lang } = useDisplay();
+  const openQuickLook = useQuickLook();
+  const [range, setRange] = useState<Range>('1M');
+  const [cross, setCross] = useState<number | null>(null);
+  const research = useQuery({
+    queryKey: ['research', ticker],
+    queryFn: () => loadCompanyResearch(ticker as string),
+    enabled: !!ticker,
+  });
+  const long = range === '6M' || range === '1Y';
+  const year = useQuery({
+    queryKey: ['bars-year', ticker],
+    queryFn: () => loadRecentBars([ticker as string], 260),
+    enabled: !!ticker && long,
+  });
+  const series = useMemo(() => {
+    if (range === '1D') return [];
+    const source = long ? (year.data?.[ticker ?? ''] ?? []) : bars;
+    return source.slice(-(SESSIONS[range] + 1));
+  }, [range, long, year.data, ticker, bars]);
+
+  if (!ticker) return <PanelEmpty>{h.emptyCo}</PanelEmpty>;
+
+  const last = bars.at(-1);
+  const prev = bars.at(-2);
+  const change = last && prev && prev.close !== 0 ? (last.close / prev.close - 1) * 100 : null;
+  const fresh =
+    last && calendar
+      ? evaluateFreshness({
+          asOf: new Date(`${last.date}T21:00:00Z`),
+          now,
+          planTier: 'end-of-day',
+          calendar,
+        })
+      : null;
+  const freshLabel = fresh
+    ? localFresh(
+        fresh.label === 'End of day' && last ? `End of day, ${last.date}` : fresh.label,
+        lang,
+      )
+    : h.unavailable;
+  const freshTone =
+    !fresh || fresh.state === 'unavailable' ? 'crit' : fresh.state === 'stale' ? 'warn' : 'neutral';
+  const priceProv = `Source: Massive daily bars|As of: close ${last?.date ?? 'not available'}|End of day`;
+  const profile = research.data?.profile.ok ? research.data.profile.value : null;
+  const profileAsOf = research.data?.profile.ok
+    ? (research.data.profile.asOf ?? 'not stated')
+    : null;
+  const tone = change === null ? 'text-ink3' : change >= 0 ? 'text-up' : 'text-down';
+
+  const values = series.map((b) => b.close);
+  const ok = values.length >= 2;
+  const p = ok ? chartPath(values) : null;
+  const up = ok && (values.at(-1) as number) >= (values[0] as number);
+  const crossAt = cross !== null && ok ? Math.round(cross * (values.length - 1)) : null;
+
+  const pe = summary?.pe_ratio ?? profile?.pe_ratio ?? null;
+  const stats: { k: string; v: string | null; prov: string; bar?: number | null }[] = [
+    {
+      k: h.stats.marketCap,
+      v: profile?.market_cap ? formatUsd(profile.market_cap) : null,
+      prov: `Source: Tauric company profile|As of: ${profileAsOf ?? 'not available'}|Display only`,
+    },
+    {
+      k: h.stats.pe,
+      v: pe !== null ? toFixedHalfUp(pe, 1) : null,
+      prov: `Source: ${summary?.pe_ratio != null ? 'nightly summary' : 'Tauric company profile'}|As of: ${summary?.date ?? profileAsOf ?? 'not available'}`,
+    },
+    {
+      k: h.stats.range52,
+      v:
+        summary?.low_52w != null && summary.high_52w != null
+          ? h.rangeText(toFixedHalfUp(summary.low_52w, 2), toFixedHalfUp(summary.high_52w, 2))
+          : null,
+      bar: summary?.range_position_52w ?? null,
+      prov: `Source: Massive daily bars (nightly summary)|As of: close ${summary?.close_date ?? 'not available'}`,
+    },
+    {
+      k: h.stats.volume,
+      v:
+        summary?.volume_ratio_20 != null
+          ? h.paceText(toFixedHalfUp(summary.volume_ratio_20, 1))
+          : null,
+      prov: `Source: Massive daily bars (nightly summary)|Against the 20-session average|As of: close ${summary?.close_date ?? 'not available'}`,
+    },
+  ];
+  const earnings = summary?.next_earnings_date ? weekdayDayMonth(summary.next_earnings_date) : null;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5 p-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="text-[17px] font-semibold text-ink">{ticker}</span>
+            {name && <span className="truncate text-[13px] text-ink2">{name}</span>}
+          </span>
+          <span className="flex flex-wrap items-baseline gap-2">
+            <Tip text={priceProv}>
+              <span
+                tabIndex={0}
+                dir="ltr"
+                className={`leading-[1.15] font-semibold ${last ? 'text-[26px] text-ink' : 'text-lg text-crit'}`}
+              >
+                {last ? toFixedHalfUp(last.close, 2) : h.unavailable}
+              </span>
+            </Tip>
+            {change !== null && (
+              <span dir="ltr" className={`text-sm font-semibold ${tone}`}>
+                {signedPctText(change, 2)}
+              </span>
+            )}
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${FRESH_CLASS[freshTone]}`}
+            >
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+              {freshLabel}
+            </span>
+          </span>
+        </div>
+        <div
+          role="tablist"
+          aria-label={h.ranges}
+          className="inline-flex flex-none rounded-md border border-line bg-elev p-0.5"
+        >
+          {RANGES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              role="tab"
+              aria-selected={range === r}
+              onClick={() => {
+                setRange(r);
+                setCross(null);
+              }}
+              className={`min-h-7 min-w-[34px] rounded px-2 text-xs pointer-coarse:min-h-11 ${
+                range === r ? 'bg-accent font-bold text-accent-ink' : 'font-semibold text-ink3'
+              }`}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {range === '1D' || !ok || !p ? (
+        <div
+          className={`flex min-h-[120px] flex-1 flex-col items-center justify-center gap-1.5 rounded-md border border-dashed p-3 text-center ${
+            range === '1D' ? 'border-line-strong bg-elev' : 'border-crit bg-crit-soft'
+          }`}
+        >
+          {range === '1D' ? (
+            <span className="text-xs text-ink2">{h.intraday}</span>
+          ) : long && year.isPending ? (
+            <span className="text-xs text-ink2">{h.loading}</span>
+          ) : (
+            <>
+              <span className="font-semibold text-crit">{h.unavailable}</span>
+              <span className="text-xs text-ink2">{h.noPrice}</span>
+            </>
+          )}
+        </div>
+      ) : (
+        <div dir="ltr" className="relative min-h-[160px] flex-1 rounded-md bg-elev">
+          <svg
+            viewBox="0 0 600 200"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={`${ticker} ${range} chart, ${up ? 'up' : 'down'} ${signedPctText(((values.at(-1) as number) / (values[0] as number) - 1) * 100, 2).replace(/[▲▼] /, '')}`}
+            className="absolute inset-0 size-full"
+          >
+            <path
+              d="M0 50H600M0 100H600M0 150H600"
+              stroke="var(--color-line)"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d={p.area}
+              fill={up ? 'var(--color-up-soft)' : 'var(--color-down-soft)'}
+              stroke="none"
+            />
+            <path
+              d={p.line}
+              fill="none"
+              stroke={up ? 'var(--color-up)' : 'var(--color-down)'}
+              strokeWidth="1.8"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 cursor-crosshair touch-pan-y"
+            onPointerMove={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              setCross(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
+            }}
+            onPointerDown={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              setCross(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
+            }}
+            onPointerLeave={() => setCross(null)}
+          />
+          {crossAt !== null && (
+            <>
+              <span
+                className="pointer-events-none absolute inset-y-0 w-px bg-ink3"
+                style={{ left: `${(crossAt / (values.length - 1)) * 100}%` }}
+              />
+              <span
+                className="pointer-events-none absolute top-1.5 rounded border border-line-strong bg-surface px-2 py-0.5 text-[11px] whitespace-nowrap text-ink"
+                style={{
+                  left: `${(crossAt / (values.length - 1)) * 100}%`,
+                  transform:
+                    crossAt / (values.length - 1) > 0.65
+                      ? 'translateX(calc(-100% - 8px))'
+                      : 'translateX(8px)',
+                }}
+              >
+                {series[crossAt]?.date} · {toFixedHalfUp(values[crossAt] as number, 2)}
+              </span>
+            </>
+          )}
+          <span className="pointer-events-none absolute end-2 top-1.5 text-[11px] text-ink3">
+            {toFixedHalfUp(p.hi, 2)}
+          </span>
+          <span className="pointer-events-none absolute end-2 bottom-1.5 text-[11px] text-ink3">
+            {toFixedHalfUp(p.lo, 2)}
+          </span>
+          <span className="pointer-events-none absolute start-2 bottom-1.5 text-[11px] text-ink3">
+            {series[0]?.date}
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] gap-2">
+        {stats.map((s) => (
+          <Tip key={s.k} text={s.prov} className="min-w-0">
+            <div
+              tabIndex={0}
+              className="flex w-full min-w-0 flex-col gap-[3px] rounded-md bg-elev px-2.5 py-2"
+            >
+              <span className="text-[11px] whitespace-nowrap text-ink3">{s.k}</span>
+              <span
+                className={`truncate text-[13px] font-semibold ${s.v === null ? 'text-crit' : 'text-ink'}`}
+                dir={s.v === null ? undefined : 'ltr'}
+              >
+                {s.v ?? h.unavailable}
+              </span>
+              {s.bar != null && (
+                <span className="relative h-1 rounded-sm bg-sub">
+                  <span
+                    className="absolute -top-0.5 h-2 w-[3px] rounded-[1px] bg-ink"
+                    style={{
+                      insetInlineStart: `${Math.round(Math.min(1, Math.max(0, s.bar)) * 100)}%`,
+                    }}
+                  />
+                </span>
+              )}
+            </div>
+          </Tip>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <span>
+          <span className="text-ink3">{h.nextEarnings}</span>{' '}
+          <span className="text-ink">{earnings ?? h.noEarnings}</span>
+        </span>
+        {profile?.description && (
+          <span className="line-clamp-2 text-ink2">{profile.description}</span>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <Link
+          to="/study/$ticker"
+          params={{ ticker }}
+          className="inline-flex min-h-7 items-center gap-1.5 rounded-md bg-accent px-2.5 text-xs font-semibold whitespace-nowrap text-accent-ink no-underline pointer-coarse:min-h-11"
+        >
+          {h.openStudy}
+          <ArrowUpRight aria-hidden="true" size={14} className="rtl:-scale-x-100" />
+        </Link>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => openQuickLook(ticker)}
+          className="inline-flex min-h-7 items-center rounded-md border border-line-strong px-2.5 text-xs font-semibold whitespace-nowrap text-ink pointer-coarse:min-h-11"
+        >
+          {h.quickLook}
+        </button>
+      </div>
+    </div>
+  );
+}
