@@ -394,7 +394,7 @@ function Brief({ briefs }: { briefs: StoredBrief[] }) {
         {b.sections.map((sec) => (
           <div
             key={sec.heading}
-            className="flex min-w-0 flex-col gap-1 rounded-[10px] border border-line bg-elev p-3"
+            className="flex min-w-0 flex-col gap-1 rounded-md border border-line bg-elev p-2.5"
           >
             <h4 className="text-xs font-normal text-ink3">{sec.heading}</h4>
             <ul className="flex flex-col gap-1 text-sm leading-snug text-ink2">
@@ -435,7 +435,7 @@ export function Cockpit({
   return (
     <section aria-labelledby="cockpit-h" className={cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="cockpit-h" className="text-base font-semibold text-ink">
+        <h2 id="cockpit-h" className="text-[13px] leading-[1.4] font-semibold text-ink">
           {k.title}
         </h2>
         <BriefLine briefs={briefs.data} />

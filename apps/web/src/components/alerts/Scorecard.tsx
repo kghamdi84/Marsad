@@ -59,7 +59,7 @@ export function Scorecard() {
   return (
     <section aria-labelledby="scorecard" className={cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="scorecard" className="text-base font-semibold text-ink">
+        <h2 id="scorecard" className="text-[13px] leading-[1.4] font-semibold text-ink">
           {s.title}
         </h2>
         {enough.length === 0 && <Pill>{s.insufficientRow(most)}</Pill>}
@@ -117,7 +117,7 @@ export function Scorecard() {
       {thin.map((r) => (
         <div
           key={`${r.ruleId}-${r.status}`}
-          className="flex flex-col gap-1.5 rounded-[10px] border border-line bg-elev px-3 py-2.5"
+          className="flex flex-col gap-1.5 rounded-md border border-line bg-elev px-3 py-2.5"
         >
           <span className="text-xs text-ink3">{s.ruleLabel(r.ruleId, r.status === 'shadow')}</span>
           <span className="text-sm text-ink">{s.insufficientRow(r.n)}</span>

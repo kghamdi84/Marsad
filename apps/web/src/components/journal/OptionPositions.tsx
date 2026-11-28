@@ -58,7 +58,7 @@ function PositionCard({
   const gainFlex = v.maxGain ?? v.maxLoss;
   const met = signals.filter((sg) => sg.met);
   return (
-    <li className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-line bg-surface p-4">
+    <li className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-line bg-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[15px] font-semibold text-ink">{p.label}</h3>
         <Pill>{x.dteLabel(v.dte)}</Pill>
@@ -338,7 +338,7 @@ export function OptionPositions() {
         {x.add}
       </button>
       {adding && (
-        <div id="option-new" className="rounded-xl border border-line bg-surface p-4">
+        <div id="option-new" className="rounded-lg border border-line bg-surface p-3">
           <NewPosition />
         </div>
       )}

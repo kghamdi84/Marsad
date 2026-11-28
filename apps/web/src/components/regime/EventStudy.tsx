@@ -102,7 +102,7 @@ export function EventStudy({ data }: { data: RegimeData }) {
         {rows.map(({ h, x }) => (
           <li
             key={h}
-            className="flex flex-col gap-2 rounded-[10px] border border-line bg-elev px-3.5 py-3"
+            className="flex flex-col gap-2 rounded-md border border-line bg-elev px-3.5 py-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-semibold text-ink">{u.horizonSessions(h)}</span>

@@ -30,7 +30,7 @@ export function Num({ children, className = '' }: { children: ReactNode; classNa
   );
 }
 
-/** H1 24/600 with the subtitle under it and an optional source chip on the end side. */
+/** H1 20/600 (home redesign) with the subtitle under it and an optional source chip on the end side. */
 export function PageHeader({
   title,
   subtitle,
@@ -43,10 +43,10 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl leading-tight font-semibold tracking-[-0.01em] text-ink">
-          {title}
-        </h1>
-        {subtitle && <p className="max-w-[760px] text-sm text-ink2">{subtitle}</p>}
+        <h1 className="text-xl leading-tight font-semibold text-ink">{title}</h1>
+        {subtitle && (
+          <p className="max-w-[820px] text-[13px] leading-normal text-ink2">{subtitle}</p>
+        )}
       </div>
       {aside}
     </div>

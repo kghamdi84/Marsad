@@ -106,9 +106,9 @@ export function Hero({ data, go }: { data: RegimeData; go: (to: Target) => void 
     return (
       <section
         aria-labelledby="regime-label"
-        className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-[18px] py-4"
+        className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3"
       >
-        <h2 id="regime-label" className="text-base font-semibold text-ink">
+        <h2 id="regime-label" className="text-[13px] leading-[1.4] font-semibold text-ink">
           {r.labelTitle}
         </h2>
         <p className="text-sm text-ink3">{r.none}</p>
@@ -121,7 +121,7 @@ export function Hero({ data, go }: { data: RegimeData; go: (to: Target) => void 
   return (
     <section
       aria-labelledby="regime-label"
-      className="grid gap-5 rounded-xl border border-line bg-surface p-[18px]"
+      className="grid gap-5 rounded-lg border border-line bg-surface p-3"
       style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))' }}
     >
       <h2 id="regime-label" className="sr-only">

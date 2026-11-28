@@ -88,7 +88,7 @@ function Row({
       <Link
         to="/study/$ticker"
         params={{ ticker: tk }}
-        className="grid min-h-[60px] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-[10px] border border-line bg-elev px-3.5 py-3 hover:border-line-strong"
+        className="grid min-h-[60px] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-md border border-line bg-elev px-3.5 py-3 hover:border-line-strong"
       >
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-[15px] font-semibold text-ink">{tk}</span>

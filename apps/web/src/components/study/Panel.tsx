@@ -7,8 +7,7 @@ import { t } from '../../strings';
 export const panelTitle = 'text-sm font-semibold text-ink';
 
 /** A panel inside the company details card: the v2 inner tile (elevated, 10 px radius, 16 px padding). */
-export const tileClass =
-  'flex min-w-0 flex-col gap-3 rounded-[10px] border border-line bg-elev p-4';
+export const tileClass = 'flex min-w-0 flex-col gap-3 rounded-md border border-line bg-elev p-4';
 
 /** A pulsing placeholder while a panel loads; the text says Loading for screen readers. */
 export function LoadingBar() {
@@ -53,7 +52,10 @@ export function PanelShell({
   return (
     <section aria-labelledby={id} className={card ? cardClass : tileClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={id} className={card ? 'text-base font-semibold text-ink' : panelTitle}>
+        <h2
+          id={id}
+          className={card ? 'text-[13px] leading-[1.4] font-semibold text-ink' : panelTitle}
+        >
           {title}
         </h2>
         {aside}

@@ -51,7 +51,7 @@ function ReviewItem({ row }: { row: ReviewRow }) {
         ? r.sizerError(row.sizer.error)
         : r.sizer(row.sizer.shares, row.shares, row.sizer.capped);
   return (
-    <li className="flex flex-col gap-2 rounded-[10px] border border-line bg-elev p-3">
+    <li className="flex flex-col gap-2 rounded-md border border-line bg-elev p-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2">
           <TickerLink ticker={row.ticker} className="text-base font-semibold" />
@@ -113,7 +113,7 @@ function Exits({ x }: { x: Portfolio }) {
   const { review: rev, check } = checkOf(x, limits, null);
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1 rounded-[10px] border border-line bg-elev p-3">
+      <div className="flex flex-col gap-1 rounded-md border border-line bg-elev p-2.5">
         <span className="text-xs text-ink3">{r.openRisk}</span>
         <span className="text-lg font-semibold text-ink tabular-nums">
           {rev.openRiskPct === null ? p.na : pct1(rev.openRiskPct)}
@@ -182,7 +182,7 @@ function Coming({ x }: { x: Portfolio }) {
           {c.events.map((e) => (
             <li
               key={`${e.date}-${e.ticker}-${e.kind}-${e.text ?? ''}`}
-              className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-[10px] border border-line bg-elev px-3 py-2.5"
+              className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-md border border-line bg-elev px-3 py-2.5"
             >
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2 text-sm text-ink">

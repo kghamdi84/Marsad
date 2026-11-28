@@ -139,10 +139,7 @@ export function PerformanceView() {
               const full = m !== null && m.sessions === n;
               const last = m?.points.at(-1);
               return (
-                <div
-                  key={k}
-                  className="flex flex-col rounded-[10px] border border-line bg-elev p-2.5"
-                >
+                <div key={k} className="flex flex-col rounded-md border border-line bg-elev p-2.5">
                   <dt className="text-xs text-ink3">{p.table.periods[k]}</dt>
                   <dd className="text-sm font-semibold">
                     <Chg v={full && last ? last.portfolio : null} why={p.table.shortBars} />

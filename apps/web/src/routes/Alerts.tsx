@@ -45,7 +45,7 @@ function AlertRow({
         type="button"
         aria-current={selected ? 'true' : undefined}
         onClick={onOpen}
-        className={`flex w-full flex-col gap-1.5 rounded-xl border bg-surface p-3.5 text-start text-ink ${
+        className={`flex w-full flex-col gap-1.5 rounded-lg border bg-surface p-3 text-start text-ink ${
           selected ? 'border-ink' : 'border-line hover:border-line-strong'
         }`}
       >
@@ -122,7 +122,7 @@ export function Alerts() {
       )}
       {q.data &&
         (q.data.length === 0 ? (
-          <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-line p-5">
+          <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-line p-5">
             <p className="text-ink2">{a.none}</p>
             <Link
               to="/lab"

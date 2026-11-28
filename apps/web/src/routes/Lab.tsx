@@ -30,7 +30,7 @@ function EquityChart({ points }: { points: EquityPoints }) {
   const fmt = (e: number) => toFixedHalfUp(e, 2);
   const low = Math.min(...values);
   return (
-    <figure className="flex flex-col gap-1 rounded-[10px] border border-line bg-elev p-3.5">
+    <figure className="flex flex-col gap-1 rounded-md border border-line bg-elev p-2.5.5">
       <figcaption className="text-sm font-semibold text-ink">{l.equityTitle}</figcaption>
       <svg
         role="img"
@@ -129,7 +129,7 @@ function Gate({ run }: { run: LabRun }) {
         : v.gateNotPassed
       : v.oosTrades;
   return (
-    <div className="flex flex-col gap-2 rounded-[10px] border border-line bg-elev p-3.5">
+    <div className="flex flex-col gap-2 rounded-md border border-line bg-elev p-2.5.5">
       <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-semibold text-ink">{head}</span>
         <span className="text-lg font-semibold text-ink tabular-nums">
@@ -337,7 +337,7 @@ export function Lab() {
               type="button"
               aria-pressed={filter === k}
               onClick={() => setFilter((f) => (f === k ? null : k))}
-              className={`flex min-h-11 flex-col items-center gap-0.5 rounded-xl border bg-surface p-3 text-center ${
+              className={`flex min-h-11 flex-col items-center gap-0.5 rounded-lg border bg-surface p-3 text-center ${
                 filter === k ? 'border-ink3 bg-elev' : 'border-line'
               }`}
             >
@@ -359,10 +359,10 @@ export function Lab() {
       </section>
       <section
         aria-labelledby="lab-list-h"
-        className={`${cardClass} grid! gap-5! p-[18px]! ${wide ? 'grid-cols-[minmax(0,4fr)_minmax(0,7fr)]' : 'grid-cols-1'}`}
+        className={`${cardClass} grid! gap-4! p-3! ${wide ? 'grid-cols-[minmax(0,4fr)_minmax(0,7fr)]' : 'grid-cols-1'}`}
       >
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h2 id="lab-list-h" className="pb-1 text-base font-semibold text-ink">
+          <h2 id="lab-list-h" className="pb-1 text-[13px] leading-[1.4] font-semibold text-ink">
             {v.listTitle(PLAYBOOKS.length)}
           </h2>
           {shown.length === 0 && <p className="text-sm text-ink3">{v.noneAtStage}</p>}
@@ -408,7 +408,7 @@ export function Lab() {
           {LEFT_OUT.map((x) => (
             <li
               key={x.title}
-              className="flex flex-col gap-0.5 rounded-[10px] border border-line bg-elev p-3"
+              className="flex flex-col gap-0.5 rounded-md border border-line bg-elev p-2.5"
             >
               <span className="text-[13px] font-semibold text-ink">{x.title}</span>
               <span className="text-xs text-ink3">{x.why}</span>

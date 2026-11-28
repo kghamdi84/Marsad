@@ -241,7 +241,7 @@ function SnapTile({
   tone?: string | undefined;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-[10px] border border-line bg-elev p-3">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-md border border-line bg-elev p-2.5">
       <span className="text-xs text-ink3">{label}</span>
       <span className={`text-lg font-semibold whitespace-nowrap ${tone ?? 'text-ink'}`}>
         {value}
