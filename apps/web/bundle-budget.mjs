@@ -7,6 +7,9 @@
  * variables): 329,004 bytes. The budget is that size plus 10%. (With the Supabase address and key set, as for
  * Playwright and production, the chunk is 332,743 bytes.) Raise it only on purpose, in the same change that
  * explains why, with a new measurement.
+ *
+ * Home redesign (ADR 0055), measured 2026-11-28: 349,856 bytes, with the new shell and Watch panels in the entry and
+ * the command palette dialog, the quick look contents and Watch below the fold moved to lazy chunks. Budget unchanged.
  */
 export default {
   entryMaxBytes: 361_904,

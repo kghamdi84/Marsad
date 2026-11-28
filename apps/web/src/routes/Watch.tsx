@@ -1,16 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { etDate, lastRegularClose, rankWatchImpact } from '@marsad/core';
-import { Segmented, SkeletonCards, useRemembered } from '../components/Card';
-import { Cockpit } from '../components/watch/Cockpit';
-import { WatchlistCard } from '../components/watch/WatchlistCard';
-import { NewsCard } from '../components/watch/NewsCard';
-import { CalendarCard } from '../components/watch/CalendarCard';
-import { DividendCalendar } from '../components/watch/DividendCalendar';
-import { GapsCard, SectorsCard } from '../components/watch/Market';
-import { UniverseMoversCard } from '../components/watch/Movers';
-import { SeeAll } from '../components/markets/SeeAll';
-import { Failure, useNow, v } from '../components/watch/shared';
+import { SkeletonCards } from '../components/Card';
+import { useNow } from '../components/watch/shared';
 import { Panel, PanelError, PanelSkeleton } from '../components/home/Panel';
 import { CompanyOverview } from '../components/home/CompanyOverview';
 import { ImpactList, MarketFeed, NewsList } from '../components/home/lists';
@@ -23,10 +15,12 @@ import { buildFeed, impactCandidates, loadHomeEvents, moveOf } from '../lib/home
 import { useLiveNews } from '../lib/liveNews';
 import { t } from '../strings';
 
+const BelowFold = lazy(() =>
+  import('../components/home/BelowFold').then((m) => ({ default: m.BelowFold })),
+);
+
 /** Filings shown as news and in the feed: the last 10 days. */
 const FILING_DAYS = 10;
-const FEED_TABS = ['news', 'calendar', 'dividends'] as const;
-const MARKET_TABS = ['sectors', 'movers', 'gaps'] as const;
 const SEL_KEY = 'marsad-home.sel';
 
 /** The width of an element, followed with a ResizeObserver. */
@@ -163,10 +157,6 @@ export function Watch() {
       // Storage blocked: the choice lasts for this visit only.
     }
   };
-
-  const [feedTab, setFeedTab] = useRemembered('marsad.watch.feed', FEED_TABS, 'news');
-  const [market, setMarket] = useRemembered('marsad.watch.market', MARKET_TABS, 'sectors');
-  const sw = v.switch;
 
   // Above the fold the panels fill the window when they sit side by side.
   const panelH = three
@@ -347,76 +337,25 @@ export function Watch() {
         {feedRight && feedSection(false)}
       </div>
 
-      {/* Below the fold: the Watch cards from before the redesign, so nothing is lost. */}
-      <div className="flex flex-col gap-5 pt-2">
-        <Cockpit
+      {/* Below the fold: the Watch cards from before the redesign, so nothing is lost. A lazy chunk, so the first
+          screen loads without them (bundle budget, ADR 0053). */}
+      <Suspense fallback={<SkeletonCards />}>
+        <BelowFold
           now={now}
-          briefs={{ data: bq.data, error: bq.error }}
-          watch={wq.data}
-          cal={{ data: cal.data, error: cal.error }}
-          cockpit={{ data: cq.data, error: cq.error }}
-          filings={{ data: co.data?.filings, error: co.error }}
-          holdings={{ data: hq.data, error: hq.error }}
+          bq={bq}
+          wq={wq}
+          cal={cal}
+          cq={cq}
+          co={co}
+          hq={hq}
+          names={names}
+          held={held}
+          heldList={heldList}
+          companyTickers={companyTickers}
+          bars={bars}
+          live={live}
         />
-        {wq.isPending && <SkeletonCards />}
-        {wq.isError && <Failure message={wq.error.message} />}
-        {wq.data && <WatchlistCard data={wq.data} names={names} held={held} />}
-        <div className="flex flex-col gap-2.5">
-          <Segmented
-            label={sw.feedLabel}
-            options={FEED_TABS.map((key) => ({ key, label: sw.feed[key] }))}
-            value={feedTab}
-            onChange={setFeedTab}
-          />
-          {feedTab === 'news' ? (
-            wq.data && (
-              <NewsCard
-                data={wq.data}
-                filings={co.data?.filings ?? []}
-                holdings={heldList}
-                topics={cq.data?.topics ?? []}
-                readAt={wq.dataUpdatedAt}
-                live={live}
-              />
-            )
-          ) : feedTab === 'dividends' ? (
-            <>
-              <DividendCalendar tickers={companyTickers} bars={bars} names={names} now={now} />
-              <SeeAll view="calendar" />
-            </>
-          ) : (
-            <>
-              {cal.isPending && <SkeletonCards heights={['14rem']} />}
-              {cal.isError && <Failure message={cal.error.message} />}
-              {cal.data && <CalendarCard data={cal.data} now={now} />}
-              <SeeAll view="calendar" />
-            </>
-          )}
-        </div>
-        {wq.data && (
-          <div className="flex flex-col gap-2.5">
-            <Segmented
-              label={sw.marketLabel}
-              options={MARKET_TABS.map((key) => ({ key, label: sw.market[key] }))}
-              value={market}
-              onChange={setMarket}
-            />
-            {market === 'sectors' && (
-              <>
-                <SectorsCard data={wq.data} />
-                <SeeAll view="sectors" />
-              </>
-            )}
-            {market === 'movers' && (
-              <>
-                <UniverseMoversCard movers={wq.data.movers} />
-                <SeeAll view="movers" />
-              </>
-            )}
-            {market === 'gaps' && <GapsCard data={wq.data} />}
-          </div>
-        )}
-      </div>
+      </Suspense>
     </div>
   );
 }
