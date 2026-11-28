@@ -1,122 +1,47 @@
-import { QuickLookProvider } from './QuickLook';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
-import {
-  Activity,
-  Bell,
-  BookOpen,
-  BriefcaseBusiness,
-  ChartCandlestick,
-  ChevronRight,
-  Ellipsis,
-  Eye,
-  FlaskConical,
-  Gauge,
-  ListFilter,
-  LogOut,
-  MessageCircleQuestionMark,
-  RefreshCw,
-  Settings as SettingsIcon,
-  type LucideIcon,
-} from 'lucide-react';
+import { Activity, RefreshCw } from 'lucide-react';
 import {
   DEFAULT_LOCAL_ZONE,
+  US_EASTERN,
   dualClock,
   etDate,
+  evaluateFreshness,
+  formatClock,
   nextRegularOpen,
   type MarketCalendar,
   type SessionInfo,
 } from '@marsad/core';
+import { QuickLookProvider, useQuickLook } from './QuickLook';
 import { loadPulse, viewPulse, type PulseView } from '../lib/pulse';
+import { loadStrip, loadWatch } from '../lib/watch';
+import { countRecentAlerts } from '../lib/alerts';
+import { stripAsOf, stripCells } from '../lib/strip';
 import { supabase } from '../lib/supabase';
 import { t } from '../strings';
 import { zoneName } from './Clock';
 import { useDisplay, useShellText } from '../lib/display';
 import { Sheet } from './Sheet';
+import { SideMenu } from './shell/SideMenu';
+import { TopBar, type SessionChip } from './shell/TopBar';
+import { TickerStrip, type FreshChip } from './shell/TickerStrip';
+import { CommandPalette, type PaletteItem } from './shell/CommandPalette';
+import { useShellShortcuts } from './shell/shortcuts';
+import { ALL_MENU, activeKey } from './shell/menu';
+import {
+  PHONE_MAX,
+  localFresh,
+  useCoarsePointer,
+  useDensity,
+  useHome,
+  useMenuState,
+  useViewportWidth,
+} from './shell/prefs';
+
+export { LogoMark } from './shell/LogoMark';
 
 const s = t.shell;
-
-type NavKey =
-  | 'watch'
-  | 'study'
-  | 'markets'
-  | 'screener'
-  | 'portfolio'
-  | 'alerts'
-  | 'journal'
-  | 'lab'
-  | 'status'
-  | 'ask'
-  | 'settings';
-
-interface Tab {
-  to:
-    | '/'
-    | '/study'
-    | '/markets'
-    | '/screener'
-    | '/portfolio'
-    | '/alerts'
-    | '/journal'
-    | '/lab'
-    | '/status'
-    | '/ask'
-    | '/settings';
-  nav: NavKey;
-  icon: LucideIcon;
-  key: string;
-}
-
-const TAB: Record<NavKey, Tab> = {
-  watch: { to: '/', nav: 'watch', icon: Eye, key: '1' },
-  markets: { to: '/markets', nav: 'markets', icon: Gauge, key: '2' },
-  // No number key and no desktop tab: the phone's More sheet and a link in Markets' header (ADR 0048).
-  screener: { to: '/screener', nav: 'screener', icon: ListFilter, key: '' },
-  study: { to: '/study', nav: 'study', icon: ChartCandlestick, key: '3' },
-  portfolio: { to: '/portfolio', nav: 'portfolio', icon: BriefcaseBusiness, key: '4' },
-  journal: { to: '/journal', nav: 'journal', icon: BookOpen, key: '5' },
-  alerts: { to: '/alerts', nav: 'alerts', icon: Bell, key: '6' },
-  lab: { to: '/lab', nav: 'lab', icon: FlaskConical, key: '7' },
-  status: { to: '/status', nav: 'status', icon: Activity, key: '8' },
-  // No number key: Ask sits after Status on desktop and iPad and in the phone's More sheet (ADR 0054).
-  ask: { to: '/ask', nav: 'ask', icon: MessageCircleQuestionMark, key: '' },
-  settings: { to: '/settings', nav: 'settings', icon: SettingsIcon, key: '9' },
-};
-
-/**
- * ADR 0048 navigation. Desktop and iPad: every page in this order, with Settings as a gear at the end; the number
- * keys follow it (1 Watch to 9 Settings, and S still opens Status; Ask, after Status, has no number key). Phone: five
- * tabs, with the rest under More.
- */
-const topTabs: Tab[] = (
-  ['watch', 'markets', 'study', 'portfolio', 'journal', 'alerts', 'lab', 'status', 'ask'] as const
-).map((k) => TAB[k]);
-const tabs: Tab[] = (['watch', 'study', 'portfolio', 'markets', 'alerts'] as const).map(
-  (k) => TAB[k],
-);
-const moreTabs: Tab[] = (['screener', 'journal', 'lab', 'status', 'ask', 'settings'] as const).map(
-  (k) => TAB[k],
-);
-const allTabs = Object.values(TAB);
-/** Letter shortcuts kept from before the reorder. */
-const ALIASES: Record<string, Tab['to']> = { s: '/status' };
-
-function useNumberShortcuts() {
-  const navigate = useNavigate();
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const el = e.target as HTMLElement | null;
-      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)))
-        return;
-      const to = allTabs.find((x) => x.key !== '' && x.key === e.key)?.to ?? ALIASES[e.key];
-      if (to) void navigate({ to });
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [navigate]);
-}
 
 function useNow(ms = 30_000): Date {
   const [now, setNow] = useState(() => new Date());
@@ -200,7 +125,7 @@ function usePullToRefresh(onRefresh: () => Promise<unknown>) {
     let armed = false;
     let busy = false;
     let hide: ReturnType<typeof setTimeout> | undefined;
-    const phone = () => window.matchMedia('(max-width: 759.98px)').matches;
+    const phone = () => window.matchMedia('(max-width: 699.98px)').matches;
     const onStart = (e: TouchEvent) => {
       const target = e.target as Element | null;
       if (busy || window.scrollY > 0 || e.touches.length !== 1 || !phone()) return;
@@ -260,74 +185,6 @@ function usePullToRefresh(onRefresh: () => Promise<unknown>) {
             ? s.pull.updated(dualClock(doneAt, DEFAULT_LOCAL_ZONE).et)
             : '';
   return { phase, text };
-}
-
-function TopTab({ tab, label, icon = false }: { tab: Tab; label: string; icon?: boolean }) {
-  const Icon = tab.icon;
-  return (
-    <Link
-      to={tab.to}
-      activeOptions={{ exact: tab.to === '/' }}
-      aria-label={icon ? label : undefined}
-      title={icon ? label : undefined}
-      className={`flex min-h-10 items-center justify-center rounded-lg text-[13px] font-semibold whitespace-nowrap text-ink3 hover:text-ink pointer-coarse:min-h-11 ${
-        icon ? 'min-w-10 pointer-coarse:min-w-11' : 'px-3'
-      }`}
-      activeProps={{
-        className: 'bg-accent text-accent-ink! hover:text-accent-ink!',
-        'aria-current': 'page',
-      }}
-    >
-      {icon ? <Icon aria-hidden="true" size={18} /> : label}
-    </Link>
-  );
-}
-
-/** The observatory mark: a dial with a blue centre (v2 handoff). */
-export function LogoMark({ size = 30 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className="flex-none"
-    >
-      <rect
-        x="1"
-        y="1"
-        width="30"
-        height="30"
-        rx="8"
-        stroke="var(--color-ink3)"
-        strokeWidth="1.4"
-        fill="var(--color-elev)"
-      />
-      <circle cx="16" cy="16" r="8" stroke="var(--color-ink3)" strokeWidth="1.2" />
-      <path
-        d="M16 5V9M16 23V27M5 16H9M23 16H27"
-        stroke="var(--color-up)"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <circle cx="16" cy="16" r="2.6" fill="var(--color-up)" />
-    </svg>
-  );
-}
-
-function Logo() {
-  return (
-    <span className="flex flex-none items-center gap-2.5">
-      <LogoMark />
-      <span className="flex flex-col leading-[1.15]">
-        <span className="text-[15px] font-semibold text-ink">{t.appName}</span>
-        <span lang="ar" dir="rtl" className="font-arabic text-xs text-ink3">
-          {s.logoArabicFull}
-        </span>
-      </span>
-    </span>
-  );
 }
 
 function MarketSheetBody({
@@ -411,193 +268,372 @@ function SourceAttention({ view, health }: { view: PulseView | null; health: Hea
   );
 }
 
-function SheetLink({ tab, label, onClick }: { tab: Tab; label?: string; onClick: () => void }) {
-  const Icon = tab.icon;
-  const nav = useShellText().nav;
+type HomeText = ReturnType<typeof useHome>;
+
+/** The session chip: Pre, Open, After or Closed, a short note, and the time in ET and the second zone. */
+function sessionChip(
+  view: PulseView | null,
+  calendar: MarketCalendar | null,
+  now: Date,
+  zone: string,
+  h: HomeText,
+  lang: 'en' | 'ar',
+): SessionChip {
+  const clock = dualClock(now, zone);
+  const zoneLabel = zone === 'Asia/Riyadh' ? h.riyadh : zoneName(zone);
+  const at = (d: Date | null) => (d ? formatClock(d, US_EASTERN) : '');
+  const base = { et: clock.et, local: clock.local, zone: zoneLabel };
+  const chip = (label: string, dot: string, note: string): SessionChip => ({
+    ...base,
+    label,
+    dot,
+    note,
+    tip: h.session.tip(note, zoneLabel),
+  });
+  if (!view) return chip(h.session.unknown, 'bg-ink3', h.session.unknown);
+  const x = view.session;
+  if (!x.calendarCovered) return chip(h.session.unknown, 'bg-ink3', h.session.uncovered);
+  switch (x.state) {
+    case 'regular':
+      return chip(
+        h.session.open,
+        'bg-up',
+        x.earlyClose
+          ? h.session.earlyClose(at(x.regularClose))
+          : h.session.closesAt(at(x.regularClose)),
+      );
+    case 'pre-market':
+      return chip(h.session.pre, 'bg-warn', h.session.opensAt(at(x.regularOpen)));
+    case 'after-hours':
+      return chip(h.session.after, 'bg-warn', h.session.afterTo(at(x.afterHoursEnd)));
+    case 'closed': {
+      const next = calendar ? nextRegularOpen(now, calendar) : null;
+      const when = next
+        ? `${new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', {
+            timeZone: US_EASTERN,
+            weekday: 'short',
+            day: '2-digit',
+            month: 'short',
+          }).format(next)} ${at(next)}`
+        : '';
+      const note = x.holidayName
+        ? h.session.holiday(x.holidayName)
+        : when
+          ? h.session.nextOpen(when)
+          : '';
+      return chip(h.session.closed, 'bg-ink3', note);
+    }
+  }
+}
+
+/**
+ * The freshness of the strip's prices, judged by `@marsad/core` (`evaluateFreshness`). Prices are Massive daily
+ * bars today, so the label reads "End of day, DATE" and is drawn neutral: never "Live" (handoff rule 1).
+ */
+function freshChip(
+  asOf: string | null,
+  calendar: MarketCalendar | null,
+  now: Date,
+  state: { loading: boolean; failed: boolean },
+  h: HomeText,
+  lang: 'en' | 'ar',
+): FreshChip {
+  const tail = `${h.fresh.tipFilings}|${h.fresh.tipHalts}`;
+  if (state.loading || (!calendar && !state.failed))
+    return { label: h.fresh.checking, tone: 'neutral', tip: h.fresh.checking };
+  if (state.failed || !asOf || !calendar)
+    return { label: h.fresh.unavailable, tone: 'crit', tip: `${h.fresh.tipNone}|${tail}` };
+  const f = evaluateFreshness({
+    asOf: new Date(`${asOf}T21:00:00Z`),
+    now,
+    planTier: 'end-of-day',
+    calendar,
+  });
+  // Without a loaded calendar core says only "End of day"; the date is always shown with it.
+  const label = localFresh(f.label === 'End of day' ? `End of day, ${asOf}` : f.label, lang);
+  const tone = f.state === 'stale' ? 'warn' : f.state === 'unavailable' ? 'crit' : 'neutral';
+  return { label, tone, tip: `${h.fresh.tipPrices(label)}|${h.fresh.lastClose(asOf)}|${tail}` };
+}
+
+/**
+ * The app shell of the home redesign (Claude Design handoff, 2026-11-28): a left menu (220 px, 56 px as icons,
+ * a drawer under 700 px), a top bar with the session and freshness chips, the ticker strip, the command palette
+ * and the shortcuts. No top navigation and no bottom tab bar.
+ */
+export function Shell() {
   return (
-    <Link
-      to={tab.to}
-      onClick={onClick}
-      className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 text-[0.9375rem] font-semibold text-ink"
-    >
-      <Icon aria-hidden="true" size={22} className="text-up" />
-      <span className="flex-1">{label ?? nav[tab.nav]}</span>
-      <ChevronRight aria-hidden="true" size={18} className="text-muted" />
-    </Link>
+    <QuickLookProvider>
+      <ShellFrame />
+    </QuickLookProvider>
   );
 }
 
-export function Shell() {
-  useNumberShortcuts();
+function ShellFrame() {
   const qc = useQueryClient();
-  const { q, now, view, market, tone, health } = usePulse();
-  const pull = usePullToRefresh(() => qc.refetchQueries({ type: 'active' }));
-  const [sheet, setSheet] = useState<'none' | 'more' | 'market'>('none');
-  const pathname = useRouterState({ select: (r) => r.location.pathname });
-  const current = allTabs.find((x) =>
-    x.to === '/' ? pathname === '/' : pathname.startsWith(x.to),
-  );
-  const moreActive = moreTabs.some((x) => pathname.startsWith(x.to));
-  const signOut = () => void supabase?.auth.signOut();
-  const chipAria = s.chipAria(market, health.label);
+  const navigate = useNavigate();
+  const openQuickLook = useQuickLook();
+  const h = useHome();
   const text = useShellText();
-  const { zone } = useDisplay();
+  const display = useDisplay();
+  const { zone, lang } = display;
+  const width = useViewportWidth();
+  const coarse = useCoarsePointer();
+  const phone = width < PHONE_MAX;
+  const menu = useMenuState(width);
+  const [density, setDensity] = useDensity();
+  const [drawerWanted, setDrawer] = useState(false);
+  // The drawer exists only on phones; widening the window closes it without an effect.
+  const drawer = drawerWanted && phone;
+  const [palette, setPalette] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const { q, now, view, health } = usePulse();
+  const pull = usePullToRefresh(() => qc.refetchQueries({ type: 'active' }));
+  const location = useRouterState({ select: (r) => r.location });
+  // Watch reads everything the strip needs in its own query; other pages read only the strip's few rows.
+  const onWatch = location.pathname === '/';
+  const full = useQuery({ queryKey: ['watch'], queryFn: loadWatch, enabled: onWatch });
+  const light = useQuery({ queryKey: ['strip'], queryFn: loadStrip, enabled: !onWatch });
+  const watch = onWatch ? full : light;
+  const alertsQ = useQuery({
+    queryKey: ['alerts-recent'],
+    queryFn: () => countRecentAlerts(),
+    refetchInterval: 60_000,
+  });
+  const alerts = alertsQ.data ?? 0;
+  const view_ = (location.search as { view?: unknown }).view;
+  const active = activeKey(location.pathname, typeof view_ === 'string' ? view_ : undefined);
+  const cells = useMemo(() => (watch.data ? stripCells(watch.data) : []), [watch.data]);
+  const calendar = q.data?.calendar ?? null;
+  const fresh = freshChip(
+    stripAsOf(cells),
+    calendar,
+    now,
+    { loading: watch.isPending, failed: watch.isError },
+    h,
+    lang,
+  );
+  const session = sessionChip(view, calendar, now, zone, h, lang);
+  const signOut = useCallback(() => void supabase?.auth.signOut(), []);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!drawer) return;
+    drawerRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawer(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawer]);
+
+  const go = useCallback(
+    (letter: string) => {
+      const m = ALL_MENU.find((x) => x.g === letter);
+      if (!m) return false;
+      void navigate({ to: m.to, search: m.view ? { view: m.view } : {} });
+      return true;
+    },
+    [navigate],
+  );
+  useShellShortcuts({
+    palette: () => setPalette(true),
+    go,
+    toggleMenu: () => {
+      if (!menu.forced) menu.toggle();
+    },
+  });
+
+  const items = useMemo<PaletteItem[]>(() => {
+    const pages: PaletteItem[] = ALL_MENU.map((m) => ({
+      id: `p:${m.key}`,
+      group: 'pages',
+      label: h.menu[m.key],
+      hint: `g ${m.g}`,
+      run: () => void navigate({ to: m.to, search: m.view ? { view: m.view } : {} }),
+    }));
+    const tickers: PaletteItem[] = (watch.data?.tickers ?? []).map((tk) => ({
+      id: `t:${tk}`,
+      group: 'tickers',
+      label: h.palette.openTicker(tk),
+      run: () => openQuickLook(tk),
+    }));
+    const actions: PaletteItem[] = [
+      {
+        id: 'a:theme',
+        group: 'actions',
+        label: display.theme === 'dark' ? h.lightTheme : h.darkTheme,
+        run: () => display.set({ theme: display.theme === 'dark' ? 'light' : 'dark' }),
+      },
+      {
+        id: 'a:lang',
+        group: 'actions',
+        label: h.language,
+        run: () => display.set({ lang: lang === 'ar' ? 'en' : 'ar' }),
+      },
+      ...(menu.forced
+        ? []
+        : [
+            {
+              id: 'a:menu',
+              group: 'actions' as const,
+              label: menu.expanded ? h.collapseMenu : h.expandMenu,
+              hint: '[',
+              run: menu.toggle,
+            },
+          ]),
+      ...(coarse
+        ? []
+        : [
+            {
+              id: 'a:density',
+              group: 'actions' as const,
+              label: density === 'compact' ? h.comfortable : h.compact,
+              run: () => setDensity(density === 'compact' ? 'comfortable' : 'compact'),
+            },
+          ]),
+      { id: 'a:signout', group: 'actions', label: h.signOut, run: signOut },
+    ];
+    return [...tickers, ...pages, ...actions];
+  }, [
+    h,
+    watch.data,
+    navigate,
+    openQuickLook,
+    display,
+    lang,
+    menu,
+    coarse,
+    density,
+    setDensity,
+    signOut,
+  ]);
+  const adhoc = useCallback(
+    (tk: string): PaletteItem[] => [
+      {
+        id: `q:${tk}`,
+        group: 'tickers',
+        label: h.palette.openTicker(tk),
+        run: () => openQuickLook(tk),
+      },
+      {
+        id: `s:${tk}`,
+        group: 'tickers',
+        label: h.palette.studyTicker(tk),
+        run: () => void navigate({ to: '/study/$ticker', params: { ticker: tk } }),
+      },
+    ],
+    [h, openQuickLook, navigate],
+  );
+
   const clock = dualClock(now, zone);
+  const isWatch = location.pathname === '/';
   return (
-    <div className="flex min-h-dvh flex-col">
-      {/* Tablet and desktop: the v2 header with every page, and the session and clock chip. */}
-      <header className="sticky top-0 z-40 hidden border-b border-line bg-surface pt-[env(safe-area-inset-top)] tablet:block">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-          <Logo />
-          <nav
-            aria-label={text.nav.primary}
-            className="flex max-w-full gap-0.5 overflow-x-auto [scrollbar-width:none]"
-          >
-            {topTabs.map((tab) => (
-              <TopTab key={tab.to} tab={tab} label={text.nav[tab.nav]} />
-            ))}
-            <TopTab tab={TAB.settings} label={text.nav.settings} icon />
-          </nav>
-          <button
-            type="button"
-            onClick={() => setSheet('market')}
-            className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-elev px-2.5 text-xs whitespace-nowrap text-ink2"
-          >
-            <span aria-hidden="true" className={`size-2 flex-none rounded-full ${health.dot}`} />
-            <span className={tone.split(' ').find((c) => c.startsWith('text-')) ?? ''}>
-              {market}
-            </span>
-            <span aria-hidden="true" className="text-ink3">
-              ·
-            </span>
-            <span dir="ltr" className="tabular-nums">
-              {clock.et} {t.clock.et}
-            </span>
-            <span dir="ltr" className="text-ink3 tabular-nums">
-              {clock.local} {zoneName(zone)}
-            </span>
-            {/* The visible text stays in the name; health and the action follow for screen readers. */}
-            <span className="sr-only">{s.chipExtra(health.label)}</span>
-          </button>
+    <div className="flex min-h-dvh">
+      {!phone && (
+        <div className="sticky top-0 h-dvh flex-none">
+          <SideMenu
+            expanded={menu.expanded}
+            active={active}
+            alerts={alerts}
+            canCollapse={!menu.forced}
+            onToggle={menu.toggle}
+          />
         </div>
-      </header>
-
-      {/* Phone: the page title, the market chip and the freshness dot. */}
-      <header className="sticky top-0 z-40 border-b border-line bg-surface pt-[env(safe-area-inset-top)] tablet:hidden">
-        <div className="flex min-h-14 items-center gap-2 py-1.5 ps-4 pe-3">
-          <span className="shrink-0 text-[1.375rem] leading-tight font-bold text-ink">
-            {current ? text.nav[current.nav] : t.appName}
-          </span>
-          <button
-            type="button"
-            aria-label={chipAria}
-            onClick={() => setSheet('market')}
-            className={`ms-auto flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-semibold ${tone}`}
-          >
-            <span className="truncate">{market}</span>
-          </button>
-          <button
-            type="button"
-            aria-label={chipAria}
-            onClick={() => setSheet('market')}
-            className={`flex min-h-11 min-w-11 items-center gap-1.5 rounded-full px-2 text-[0.8125rem] whitespace-nowrap ${health.text}`}
-          >
-            <span aria-hidden="true" className={`size-2.5 flex-none rounded-full ${health.dot}`} />
-            {/* A count in words when something needs a look; otherwise the dot, with the state in the label. */}
-            {health.count ? health.label : null}
-          </button>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="sticky top-0 z-40 bg-surface pt-[env(safe-area-inset-top)]">
+          <TopBar
+            phone={phone}
+            wide={width >= 1180}
+            coarse={coarse}
+            session={session}
+            fresh={fresh}
+            attention={health.count ? health.label : null}
+            alerts={alerts}
+            density={density}
+            onDensity={setDensity}
+            onOpenMenu={() => setDrawer(true)}
+            menuOpen={drawer}
+            onSearch={() => setPalette(true)}
+            onSession={() => setSheet(true)}
+            onSignOut={signOut}
+          />
+          <TickerStrip cells={cells} fresh={fresh} loading={watch.isPending} />
         </div>
-      </header>
-
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+4.5rem)] z-30 flex justify-center tablet:hidden"
-      >
-        {pull.phase !== 'idle' && (
-          <span className="flex items-center gap-2 rounded-full bg-raised px-3.5 py-2 text-[0.8125rem] text-fg shadow-lg">
-            <RefreshCw
-              aria-hidden="true"
-              size={16}
-              className={
-                pull.phase === 'refreshing' ? 'animate-spin motion-reduce:animate-none' : ''
-              }
-            />
-            {pull.text}
-          </span>
-        )}
-      </div>
-
-      <main className="mx-auto w-full max-w-[1280px] flex-1 p-4 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] tablet:p-6 tablet:pb-10">
-        <QuickLookProvider>
-          <Outlet />
-        </QuickLookProvider>
-      </main>
-
-      <footer className="mx-auto mb-[calc(env(safe-area-inset-bottom)+4.5rem)] flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-2 border-t border-line p-4 text-xs text-ink3 tablet:mb-0">
-        <span>{text.footer}</span>
-        <span dir="ltr" className="tabular-nums">
-          {etDate(now)} · {clock.et} {t.clock.et} ({clock.local} {zoneName(zone)})
-        </span>
-      </footer>
-
-      {/* Phone: the bottom tab bar, with Screener, Journal, Lab, Status, Ask, Settings and Sign out under More. */}
-      <nav
-        aria-label={text.nav.primary}
-        className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t border-faint/30 bg-surface pb-[env(safe-area-inset-bottom)] tablet:hidden"
-      >
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <Link
-              key={tab.to}
-              to={tab.to}
-              activeOptions={{ exact: tab.to === '/' }}
-              className="group flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[0.6875rem] text-muted"
-              activeProps={{ className: 'text-up! font-semibold', 'aria-current': 'page' }}
-            >
-              <Icon aria-hidden="true" size={24} strokeWidth={1.75} />
-              {text.nav[tab.nav]}
-            </Link>
-          );
-        })}
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={sheet === 'more'}
-          onClick={() => setSheet('more')}
-          className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[0.6875rem] ${
-            moreActive ? 'font-semibold text-up' : 'text-muted'
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+6rem)] z-30 flex justify-center"
+        >
+          {pull.phase !== 'idle' && (
+            <span className="flex items-center gap-2 rounded-full bg-raised px-3.5 py-2 text-[0.8125rem] text-fg shadow-lg">
+              <RefreshCw
+                aria-hidden="true"
+                size={16}
+                className={
+                  pull.phase === 'refreshing' ? 'animate-spin motion-reduce:animate-none' : ''
+                }
+              />
+              {pull.text}
+            </span>
+          )}
+        </div>
+        <main
+          className={`w-full flex-1 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] ${
+            isWatch ? 'p-3' : 'mx-auto max-w-[1280px] p-4 tablet:p-6'
           }`}
         >
-          <Ellipsis aria-hidden="true" size={24} strokeWidth={1.75} />
-          {s.more}
-        </button>
-      </nav>
+          <Outlet />
+        </main>
+        <footer className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-xs text-ink3">
+          <span>{text.footer}</span>
+          <span dir="ltr" className="tabular-nums">
+            {etDate(now)} · {clock.et} {t.clock.et} ({clock.local} {zoneName(zone)})
+          </span>
+        </footer>
+      </div>
 
-      <Sheet open={sheet === 'more'} onClose={() => setSheet('none')} title={s.more}>
-        <div className="flex flex-col gap-2">
-          {moreTabs.map((tab) => (
-            <SheetLink key={tab.to} tab={tab} onClick={() => setSheet('none')} />
-          ))}
-          <button
-            type="button"
-            onClick={signOut}
-            className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 text-[0.9375rem] font-semibold text-ink"
+      {phone && drawer && (
+        <>
+          <div aria-hidden="true" onClick={closeDrawer} className="fixed inset-0 z-[70] bg-scrim" />
+          <div
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={h.mainNav}
+            className="fixed inset-y-0 start-0 z-[71] pt-[env(safe-area-inset-top)] shadow-2xl"
           >
-            <LogOut aria-hidden="true" size={22} className="text-muted" />
-            {text.nav.signOut}
-          </button>
-        </div>
-      </Sheet>
-      <Sheet open={sheet === 'market'} onClose={() => setSheet('none')} title={s.marketTitle}>
-        <MarketSheetBody
-          view={view}
-          calendar={q.data?.calendar ?? null}
-          now={now}
-          health={health}
-        />
-        <SheetLink tab={TAB.status} label={s.openStatus} onClick={() => setSheet('none')} />
+            <SideMenu
+              drawer
+              expanded
+              active={active}
+              alerts={alerts}
+              canCollapse={false}
+              onToggle={menu.toggle}
+              onNavigate={closeDrawer}
+            />
+          </div>
+        </>
+      )}
+
+      <CommandPalette
+        open={palette}
+        onClose={() => setPalette(false)}
+        items={items}
+        adhoc={adhoc}
+      />
+
+      <Sheet open={sheet} onClose={() => setSheet(false)} title={s.marketTitle}>
+        <MarketSheetBody view={view} calendar={calendar} now={now} health={health} />
+        <Link
+          to="/status"
+          onClick={() => setSheet(false)}
+          className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 text-[0.9375rem] font-semibold text-ink"
+        >
+          <Activity aria-hidden="true" size={22} className="text-up" />
+          <span className="flex-1">{s.openStatus}</span>
+        </Link>
       </Sheet>
     </div>
   );

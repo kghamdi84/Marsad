@@ -27,10 +27,10 @@ test('settings: Daylight theme and Arabic are applied to the whole page and kept
     .getByRole('button', { name: 'Daylight' })
     .click();
   await expect(html).toHaveAttribute('data-theme', 'light');
-  // The canvas follows the token: Daylight #FAFBFD.
+  // The canvas follows the token: Daylight #F3F5F9 (home redesign).
   await expect
     .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
-    .toBe('rgb(250, 251, 253)');
+    .toBe('rgb(243, 245, 249)');
   expect(await axeViolations(page)).toEqual([]);
 
   await page
@@ -42,7 +42,7 @@ test('settings: Daylight theme and Arabic are applied to the whole page and kept
   await expect(page.getByRole('heading', { level: 1, name: 'الإعدادات' })).toBeVisible();
   await expect(
     page
-      .getByRole('navigation', { name: 'الأقسام الرئيسية' })
+      .getByRole('navigation', { name: 'القائمة الرئيسية' })
       .getByRole('link', { name: 'المراقبة' }),
   ).toBeVisible();
 

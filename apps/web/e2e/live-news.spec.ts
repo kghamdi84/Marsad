@@ -120,7 +120,7 @@ test('live news: the card says Live once subscribed, and a stored story appears 
   });
 
   await page.goto('/');
-  const news = page.getByRole('region', { name: 'Latest news' });
+  const news = page.getByRole('region', { name: 'News and filings' });
   await expect(news).toContainText('NVIDIA supplier lifts guidance');
   await expect(news.getByRole('status')).toContainText('Live');
   await expect(news.getByText('New', { exact: true })).toHaveCount(0);

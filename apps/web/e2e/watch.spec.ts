@@ -193,18 +193,17 @@ test('watch: market strip, watchlist, sector heatmap, movers, gap scanner and ne
   );
   await page.goto('/');
 
-  const strip = page.getByRole('region', { name: 'Market strip' });
-  await expect(strip.getByRole('listitem').filter({ hasText: 'SPY' })).toContainText('+0.8%');
-  await expect(strip.getByRole('listitem').filter({ hasText: 'VIX' })).toContainText('+10.0%');
-  await expect(strip.getByRole('listitem').filter({ hasText: '10-year yield' })).toContainText(
-    '▲ +0.05 pts',
+  // The shell's ticker strip (home redesign): market cells, then the watchlist; each value is the newest stored one,
+  // and a series with nothing stored says "Data unavailable" instead of a number.
+  const strip = page.getByRole('region', { name: 'Ticker prices' });
+  await expect(strip.getByRole('button').filter({ hasText: /^SPY/ })).toContainText(/▲ \+0\.\d\d%/);
+  await expect(strip.getByText(/^VIX/).first()).toBeVisible();
+  await expect(strip.locator('span', { hasText: /^10Y/ }).first()).toContainText('▲ +0.05');
+  await expect(strip.locator('span', { hasText: /^WTI/ }).first()).toContainText(
+    'Data unavailable',
   );
-  // Nine items, each with its own data date; a series that is not stored says so instead of a number.
-  await expect(strip.getByRole('listitem')).toHaveCount(9);
-  await expect(strip.getByRole('listitem').filter({ hasText: 'VIX' })).toContainText('23 Nov');
-  await expect(strip.getByRole('listitem').filter({ hasText: 'WTI oil' })).toContainText(
-    'No data stored',
-  );
+  // The stored bars end on 16 Nov and the clock is 25 Nov: the strip says Stale, never a fresh-looking price.
+  await expect(strip.getByText('Stale, 8d 15h old')).toBeVisible();
 
   const list = page.getByRole('region', { name: 'Watchlist' });
   await expect(list.getByText('Showing the starting tickers')).toBeVisible();
@@ -240,7 +239,7 @@ test('watch: market strip, watchlist, sector heatmap, movers, gap scanner and ne
   const gaps = page.getByRole('region', { name: 'Gap scanner' });
   await expect(gaps.getByRole('row').first()).toContainText('+2.50%');
 
-  const news = page.getByRole('region', { name: 'Latest news' });
+  const news = page.getByRole('region', { name: 'News and filings' });
   // Both stories score 2 (impact-1): Zacks is Tier 3 opinion (0) and Odd is Tier 4 (0), each naming a watchlist
   // ticker (2). The newer one is the highlight.
   await expect(news.getByRole('article')).toContainText('Highlight of the day');
@@ -256,6 +255,18 @@ test('watch: market strip, watchlist, sector heatmap, movers, gap scanner and ne
   // Each story carries its source tier in words.
   await expect(news.getByText(/^Tier \d/).first()).toBeVisible();
   await expect(news.getByRole('link', { name: 'Unsafe link headline' })).toHaveCount(0);
+
+  // Home redesign: with a mouse, a ticker chip shows a small preview after 350 ms, read from bars already loaded;
+  // it closes when the pointer leaves. Touch has no hover, so the iPad run skips it.
+  if (test.info().project.name === 'desktop') {
+    const latest = page.getByRole('region', { name: 'Latest news' });
+    await latest.getByRole('button', { name: 'NVDA', exact: true }).first().hover();
+    const tip = page.getByRole('tooltip').filter({ hasText: 'Click for quick look' });
+    await expect(tip).toContainText('NVDA');
+    await expect(tip).toContainText(/Last close|Data unavailable/);
+    await page.mouse.move(1, 1);
+    await expect(tip).toHaveCount(0);
+  }
   if (process.env.SHOT_DIR)
     await page.screenshot({ path: `${process.env.SHOT_DIR}/watch-dashboard.png`, fullPage: true });
 });
@@ -492,7 +503,10 @@ for (const theme of ['dark', 'light'] as const)
     );
     await page.goto('/');
 
-    await expect(page.getByText('Massive · end of day · close of Mon 16 Nov')).toBeVisible();
+    // Bars end on 16 Nov and the clock is 27 Nov: the shell's freshness chip says Stale (never "Live").
+    await expect(
+      page.getByRole('region', { name: 'Ticker prices' }).getByText(/^Stale, 10d/),
+    ).toBeVisible();
     const cockpit = page.getByRole('region', { name: 'Morning decision cockpit' });
     const regime = cockpit.getByRole('link', { name: /^Regime/ });
     await expect(regime).toHaveAttribute('href', '/markets?view=regime');
@@ -526,7 +540,7 @@ for (const theme of ['dark', 'light'] as const)
 
     // impact-1 by hand: the TSLA 8-K is Tier 1 (3) + item 5.02, high (3) + a holding (3) = 9, high. The Reuters
     // story is Tier 2 (2) + a holding (3) = 5, medium.
-    const news = page.getByRole('region', { name: 'Latest news' });
+    const news = page.getByRole('region', { name: 'News and filings' });
     const hl = news.getByRole('article');
     await expect(hl).toContainText('Highlight of the day');
     await expect(hl).toContainText('High impact');

@@ -436,3 +436,41 @@ export async function loadCompanies(
     })),
   };
 }
+
+/** Sessions of bars the ticker strip reads: enough for the 20-value sparkline and the day's change. */
+export const STRIP_SESSIONS = 21;
+
+/**
+ * What the shell's ticker strip needs on every page besides Watch (home redesign): the watchlist, 21 sessions of
+ * bars for the strip funds and the watchlist in batched reads, and the four FRED series in one read. Three or so
+ * requests instead of the full Watch read; Watch itself shares its own `['watch']` query with the strip.
+ */
+export async function loadStrip(): Promise<Pick<WatchData, 'tickers' | 'bars' | 'series'>> {
+  const items = await client()
+    .from('watchlist_items')
+    .select('ticker, position')
+    .order('position', { ascending: true })
+    .limit(100);
+  if (items.error) throw new Error(`watchlist_items: ${items.error.message}`);
+  const saved = [...new Set(((items.data ?? []) as { ticker: string }[]).map((x) => x.ticker))];
+  const tickers = saved.length > 0 ? saved : [...STARTING_TICKERS];
+  const [bars, fred] = await Promise.all([
+    loadBarsBatch([...STRIP_BARS, ...tickers], STRIP_SESSIONS),
+    client()
+      .from('fred_observations')
+      .select('series_id, date, value')
+      .in('series_id', [...STRIP_SERIES])
+      .not('value', 'is', null)
+      .order('date', { ascending: false })
+      .limit(STRIP_SERIES.length * 40),
+  ]);
+  if (fred.error) throw new Error(`fred_observations: ${fred.error.message}`);
+  const series: Record<string, Obs[]> = {};
+  for (const id of STRIP_SERIES) series[id] = [];
+  for (const r of (fred.data ?? []) as Record<string, unknown>[]) {
+    const list = series[String(r['series_id'])];
+    if (list && list.length < 30) list.push({ date: String(r['date']), value: num(r['value']) });
+  }
+  for (const id of STRIP_SERIES) series[id]?.reverse();
+  return { tickers, bars, series };
+}

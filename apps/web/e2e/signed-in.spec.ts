@@ -83,7 +83,7 @@ test('an aal2 session sees the shell and the status page', async ({ page }) => {
   const now = page.getByRole('region', { name: 'Now', exact: true });
   await expect(now).toContainText('Needs a look: FRED (St. Louis Fed) unavailable');
   await expect(now).toContainText(/2 recent \u00B7 latest stale 24 Nov 15:46 ET/);
-  await expect(page.getByRole('navigation', { name: 'Main sections' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
   await expect(page.getByText(/ET/).first()).toBeVisible();
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/status.png` });
 
@@ -310,7 +310,7 @@ test('the status page shows alert latency by kind and lets the owner save a week
   await expect(row).toContainText('3s');
   await expect(row).toContainText('8s');
   await page
-    .getByRole('navigation', { name: 'Main sections' })
+    .getByRole('navigation', { name: 'Main menu' })
     .getByRole('link', { name: 'Settings' })
     .click();
   await page
@@ -341,7 +341,7 @@ test('preferences: the Shariah aid is off until switched on; limits are saved as
   await page.goto('/status');
   // Setup forms sit under Settings (council batch 2).
   await page
-    .getByRole('navigation', { name: 'Main sections' })
+    .getByRole('navigation', { name: 'Main menu' })
     .getByRole('link', { name: 'Settings' })
     .click();
   await page
@@ -438,7 +438,7 @@ test('costs: every plan at USD 0, AI spend against the approved caps, lowered by
   await expect(page.getByText('AI today against the daily cap')).toBeVisible();
   await expect(page.getByText('84% of the cap')).toBeVisible();
   await page
-    .getByRole('navigation', { name: 'Main sections' })
+    .getByRole('navigation', { name: 'Main menu' })
     .getByRole('link', { name: 'Settings' })
     .click();
   await page
@@ -515,7 +515,7 @@ test('status: the quote source is one choice of two, Massive by default, saved a
   await page.goto('/status');
   // Setup forms sit under Settings (council batch 2).
   await page
-    .getByRole('navigation', { name: 'Main sections' })
+    .getByRole('navigation', { name: 'Main menu' })
     .getByRole('link', { name: 'Settings' })
     .click();
   await page

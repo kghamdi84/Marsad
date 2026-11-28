@@ -3,7 +3,7 @@ import { seedSession, scanAfterEach } from './helpers';
 
 scanAfterEach();
 
-// An iPhone-sized screen (390 by 844 points): under the 760 px breakpoint the phone shell takes over.
+// An iPhone-sized screen (390 by 844 points): under 700 px the menu becomes a drawer (home redesign).
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 // Playwright reads fixtures from a destructuring pattern; this hook needs none of them.
 // eslint-disable-next-line no-empty-pattern
@@ -52,43 +52,35 @@ async function mock(page: Page, at: string) {
   return () => pulses;
 }
 
-test('phone: bottom tab bar, page title and the More sheet', async ({ page }) => {
+test('phone: the menu is a drawer from the top-left button; no bottom tab bar', async ({
+  page,
+}) => {
   await mock(page, '2026-11-24T15:00:00Z');
   await page.goto('/');
-  const bar = page.getByRole('navigation', { name: 'Main sections' });
-  for (const name of ['Watch', 'Study', 'Portfolio', 'Markets', 'Alerts'])
-    await expect(bar.getByRole('link', { name })).toBeVisible();
-  await expect(bar.getByRole('link', { name: 'Watch' })).toHaveAttribute('aria-current', 'page');
-  // Journal, Lab, Status and Settings live under More on a phone (ADR 0048).
-  await expect(page.getByRole('link', { name: 'Lab', exact: true })).toHaveCount(0);
-
-  await bar.getByRole('link', { name: 'Markets' }).click();
+  await expect(page.getByRole('navigation', { name: 'Main menu' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Main menu' });
+  await expect(drawer.getByRole('link', { name: 'Watch' })).toHaveAttribute('aria-current', 'page');
+  // On touch screens every menu target is at least 44 points tall.
+  const box = await drawer.getByRole('link', { name: 'Lab' }).boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await drawer.getByRole('link', { name: 'Markets' }).click();
   await expect(page).toHaveURL(/\/markets$/);
-  await expect(bar.getByRole('link', { name: 'Markets' })).toHaveAttribute('aria-current', 'page');
-
-  await bar.getByRole('button', { name: 'More' }).click();
-  const more = page.getByRole('dialog', { name: 'More' });
-  await expect(more).toBeVisible();
-  await expect(more.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(drawer).toBeHidden();
+  await page.getByRole('button', { name: 'Open menu' }).click();
   await page.keyboard.press('Escape');
-  await expect(more).toBeHidden();
-
-  await bar.getByRole('button', { name: 'More' }).click();
-  await more.getByRole('link', { name: 'Lab' }).click();
-  await expect(page).toHaveURL(/\/lab$/);
-  await expect(more).toBeHidden();
-  await expect(bar.getByRole('button', { name: 'More' })).toBeVisible();
+  await expect(drawer).toBeHidden();
 });
 
-test('phone: the market chip and freshness say the session and the stale source in words', async ({
+test('phone: the session chip says the session and a stale source shows in words', async ({
   page,
 }) => {
   // Tuesday 10:00 ET: the regular session; the halts feed has been silent for an hour.
   await mock(page, '2026-11-24T15:00:00Z');
   await page.goto('/');
-  const chip = page.getByRole('button', { name: /^Open\. 1 stale\./ }).first();
+  const chip = page.getByRole('button', { name: /^Open .*10:00 ET/ });
   await expect(chip).toBeVisible();
-  await expect(page.getByRole('banner').getByText('1 stale')).toBeVisible();
+  await expect(page.getByRole('button', { name: '1 stale' })).toBeVisible();
   await chip.click();
   const sheet = page.getByRole('dialog', { name: 'Market and data' });
   await expect(sheet.getByText('Nasdaq trade halts')).toBeVisible();
@@ -98,18 +90,19 @@ test('phone: the market chip and freshness say the session and the stale source 
   await expect(sheet).toBeHidden();
 });
 
-test('phone: on a holiday the chip names it', async ({ page }) => {
+test('phone: on a holiday the session sheet names it', async ({ page }) => {
   await mock(page, '2026-11-26T15:00:00Z');
   await page.goto('/');
+  await page.getByRole('button', { name: /^Closed / }).click();
   await expect(
-    page.getByRole('button', { name: /^Closed, Thanksgiving Day\./ }).first(),
+    page.getByRole('dialog', { name: 'Market and data' }).getByText('Closed, Thanksgiving Day'),
   ).toBeVisible();
 });
 
 test('phone: pulling down from the top refetches the page and says when', async ({ page }) => {
   const pulses = await mock(page, '2026-11-24T15:00:00Z');
   await page.goto('/');
-  await expect(page.getByRole('banner').getByText('1 stale')).toBeVisible();
+  await expect(page.getByRole('button', { name: '1 stale' })).toBeVisible();
   const before = pulses();
   await page.evaluate(() => {
     const fire = (type: string, y: number) => {

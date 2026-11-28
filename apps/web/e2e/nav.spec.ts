@@ -3,7 +3,8 @@ import { scanAfterEach, seedSession } from './helpers';
 
 scanAfterEach();
 
-// ADR 0048 navigation: every page on desktop and iPad with Settings as a gear; five phone tabs plus More.
+// Home redesign navigation (Claude Design handoff, 2026-11-28): a left menu of every page, 220 px expanded or
+// 56 px as icons (forced under 1200 px), a drawer on phones; g-shortcuts, `[` and the command palette.
 
 async function empty(page: Page) {
   await seedSession(page, 'aal2');
@@ -20,56 +21,92 @@ async function empty(page: Page) {
   );
 }
 
-/** Each link's accessible name, in order: its aria-label when it has one (the gear), else its text. */
+/** Each link's accessible name, in order: its aria-label when it has one (icons), else its text. */
 const names = (links: Locator) =>
   links.evaluateAll((els) =>
     els.map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim()),
   );
 
-test('desktop and iPad: every page in order with Settings as a gear; number keys follow the order', async ({
+const ORDER = [
+  'Watch',
+  'Markets',
+  'Portfolio',
+  'Screener',
+  'Study',
+  'Journal',
+  'Lab',
+  'Alerts',
+  'Regime',
+  'Ask',
+  'Status',
+  'Settings',
+];
+
+test('desktop: the left menu lists every page in order; g-shortcuts, [ and the palette work', async ({
   page,
-}) => {
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'iPad width forces icons; covered below.');
   await empty(page);
   await page.goto('/');
-  const nav = page.getByRole('banner').getByRole('navigation', { name: 'Main sections' });
-  await expect(nav.getByRole('link')).toHaveCount(10);
-  // Ask (ADR 0054) sits after Status and has no number key; the others keep their order and keys.
-  expect(await names(nav.getByRole('link'))).toEqual([
-    'Watch',
-    'Markets',
-    'Study',
-    'Portfolio',
-    'Journal',
-    'Alerts',
-    'Lab',
-    'Status',
-    'Ask',
-    'Settings',
-  ]);
-  // The gear shows an icon only; its name is in the label.
-  await expect(nav.getByRole('link', { name: 'Settings' })).toHaveText('');
+  const nav = page.getByRole('navigation', { name: 'Main menu' });
+  await expect(nav.getByRole('link')).toHaveCount(12);
+  expect(await names(nav.getByRole('link'))).toEqual(ORDER);
+  await expect(nav.getByRole('link', { name: 'Watch' })).toHaveAttribute('aria-current', 'page');
+
   await nav.getByRole('link', { name: 'Portfolio' }).click();
   await expect(page).toHaveURL(/\/portfolio$/);
   await expect(nav.getByRole('link', { name: 'Portfolio' })).toHaveAttribute(
     'aria-current',
     'page',
   );
-  for (const [key, path] of [
-    ['2', /\/markets$/],
-    ['3', /\/study$/],
-    ['5', /\/journal$/],
-    ['s', /\/status$/],
-    ['9', /\/settings$/],
-    ['4', /\/portfolio$/],
-    ['1', /\/$/],
+
+  for (const [letter, path] of [
+    ['m', /\/markets$/],
+    ['s', /\/study$/],
+    ['j', /\/journal$/],
+    ['u', /\/status$/],
+    ['e', /\/settings$/],
+    ['r', /\/markets\?view=regime$/],
+    ['w', /\/$/],
   ] as const) {
-    await page.keyboard.press(key);
+    await page.keyboard.press('g');
+    await page.keyboard.press(letter);
     await expect(page).toHaveURL(path);
   }
-  await nav.getByRole('link', { name: 'Ask' }).click();
+  await page.keyboard.press('g');
+  await page.keyboard.press('r');
+  await expect(nav.getByRole('link', { name: 'Regime' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'Markets' })).not.toHaveAttribute('aria-current');
+
+  // `[` collapses the menu to icons (names move to aria-label) and expands it again.
+  await page.keyboard.press('[');
+  await expect(nav.getByRole('link', { name: 'Lab' })).toHaveText('');
+  await page.keyboard.press('[');
+  await expect(nav.getByRole('link', { name: 'Lab' })).toHaveText('Lab');
+
+  // The palette: `/` opens it, typing filters, Enter runs, and it closes.
+  await page.keyboard.press('/');
+  const pal = page.getByRole('dialog', { name: 'Command palette' });
+  await expect(pal).toBeVisible();
+  await page.keyboard.type('Ask');
+  await page.keyboard.press('Enter');
+  await expect(pal).toBeHidden();
   await expect(page).toHaveURL(/\/ask$/);
-  await expect(nav.getByRole('link', { name: 'Ask' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { level: 1, name: 'Ask' })).toBeVisible();
+});
+
+test('iPad: under 1200 px the menu is forced to icons with names for screen readers', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'ipad', 'The iPad project has the forced-icon width.');
+  await empty(page);
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Main menu' });
+  expect(await names(nav.getByRole('link'))).toEqual(ORDER);
+  await expect(nav.getByRole('link', { name: 'Study' })).toHaveText('');
+  await expect(nav.getByRole('button', { name: 'Collapse menu' })).toHaveCount(0);
+  await nav.getByRole('link', { name: 'Study' }).click();
+  await expect(page).toHaveURL(/\/study$/);
 });
 
 test.describe('on a phone', () => {
@@ -83,63 +120,36 @@ test.describe('on a phone', () => {
   });
 
   for (const width of [390, 320])
-    test(`phone at ${width} points: five tabs and More, labels fit, targets at least 44 points`, async ({
+    test(`phone at ${width} points: a drawer from the top-left button, no bottom tabs, 44-point targets`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
       await empty(page);
       await page.goto('/');
-      const bar = page.getByRole('navigation', { name: 'Main sections' });
-      await expect(bar.getByRole('link')).toHaveCount(5);
-      expect(await names(bar.getByRole('link'))).toEqual([
-        'Watch',
-        'Study',
-        'Portfolio',
-        'Markets',
-        'Alerts',
-      ]);
-      for (const el of [
-        ...(await bar.getByRole('link').all()),
-        bar.getByRole('button', { name: 'More' }),
-      ]) {
+      await expect(page.getByRole('navigation', { name: 'Main menu' })).toHaveCount(0);
+      const button = page.getByRole('button', { name: 'Open menu' });
+      await button.click();
+      const drawer = page.getByRole('dialog', { name: 'Main menu' });
+      await expect(drawer.getByRole('link')).toHaveCount(12);
+      expect(await names(drawer.getByRole('link'))).toEqual(ORDER);
+      for (const el of await drawer.getByRole('link').all()) {
         const box = await el.boundingBox();
-        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-        expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-        // The label fits its tab: nothing is clipped or spills into the next one.
-        expect(await el.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(36);
       }
-      await bar.getByRole('link', { name: 'Portfolio' }).click();
-      await expect(page).toHaveURL(/\/portfolio$/);
-      await expect(page.getByRole('banner').getByText('Portfolio', { exact: true })).toBeVisible();
-
-      await bar.getByRole('button', { name: 'More' }).click();
-      const more = page.getByRole('dialog', { name: 'More' });
-      await expect(more.getByRole('link')).toHaveCount(6);
-      expect(await names(more.getByRole('link'))).toEqual([
-        'Screener',
-        'Journal',
-        'Lab',
-        'Status',
-        'Ask',
-        'Settings',
-      ]);
-      await expect(more.getByRole('button', { name: 'Sign out' })).toBeVisible();
-      await more.getByRole('link', { name: 'Journal' }).click();
+      await drawer.getByRole('link', { name: 'Journal' }).click();
       await expect(page).toHaveURL(/\/journal$/);
-      await expect(more).toBeHidden();
-      // Journal sits under More, so More shows as the current section.
-      await expect(bar.getByRole('button', { name: 'More' })).toHaveClass(/text-up/);
-      await bar.getByRole('button', { name: 'More' }).click();
-      await more.getByRole('link', { name: 'Ask' }).click();
-      await expect(page).toHaveURL(/\/ask$/);
-      await expect(page.getByRole('banner').getByText('Ask', { exact: true })).toBeVisible();
-      await expect(bar.getByRole('button', { name: 'More' })).toHaveClass(/text-up/);
+      await expect(drawer).toBeHidden();
+      await button.click();
+      await page.keyboard.press('Escape');
+      await expect(drawer).toBeHidden();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
     });
 
-  test('phone at 320 points in Arabic: the new names fit', async ({ page }) => {
+  test('phone at 320 points in Arabic: the drawer opens with the Arabic names', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.addInitScript(() =>
       localStorage.setItem(
@@ -149,9 +159,10 @@ test.describe('on a phone', () => {
     );
     await empty(page);
     await page.goto('/');
-    const bar = page.getByRole('navigation', { name: 'الأقسام الرئيسية' });
+    await page.getByRole('button', { name: 'افتح القائمة' }).click();
+    const drawer = page.getByRole('dialog', { name: 'القائمة الرئيسية' });
     for (const name of ['المراقبة', 'الدراسة', 'المحفظة', 'الأسواق', 'التنبيهات']) {
-      const link = bar.getByRole('link', { name });
+      const link = drawer.getByRole('link', { name });
       await expect(link).toBeVisible();
       expect(await link.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
     }

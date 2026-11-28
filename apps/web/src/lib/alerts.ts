@@ -122,3 +122,15 @@ export async function loadScorecard(): Promise<{ alerts: ScoredAlert[]; outcomes
     })),
   };
 }
+
+/** How many alerts were sent (not suppressed) in the last 24 hours: the badge on the bell and the menu. */
+export async function countRecentAlerts(now: Date = new Date()): Promise<number> {
+  const since = new Date(now.getTime() - 24 * 3_600_000).toISOString();
+  const r = await client()
+    .from('alerts')
+    .select('id', { count: 'exact', head: true })
+    .gte('created_at', since)
+    .neq('decision', 'suppress');
+  if (r.error) throw new Error(`alerts: ${r.error.message}`);
+  return r.count ?? 0;
+}
