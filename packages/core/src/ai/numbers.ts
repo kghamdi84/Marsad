@@ -36,6 +36,11 @@ const NOT_FIGURES: readonly RegExp[] = [
   /\bDow 30\b/g,
   /\bForm [345]\b/g,
   /\b(?:Rule|Regulation|Section) [\w.()-]+/g,
+  // Product and programme names with a number (live AI runs, 2026-11-29): GLP-1, COVID-19, "Stage 1 tank",
+  // "Phase 3 trial", and fiscal years named in filing text ("fiscal year 2027").
+  /\b[A-Z]{2,5}-\d{1,3}\b/g,
+  /\b(?:Stage|Phase|Gen|Generation|Series|Block) \d{1,2}[A-Z]?\b/g,
+  /\bfiscal (?:year )?\d{4}\b/gi,
 ];
 
 const MAGNITUDES: Readonly<Record<string, number>> = {
