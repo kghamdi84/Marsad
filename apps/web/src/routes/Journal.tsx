@@ -1,3 +1,4 @@
+import { Tr } from '../lib/display';
 import type { ReactNode } from 'react';
 import { useSearch } from '@tanstack/react-router';
 import { Info } from '../components/Info';
@@ -58,7 +59,7 @@ function SectionTabs({
               k === value ? 'bg-accent text-accent-ink' : 'text-ink3 hover:text-ink'
             }`}
           >
-            {j.ui.tabs[k] ?? k}
+            <Tr text={j.ui.tabs[k] ?? k} />
           </button>
         ))}
       </div>

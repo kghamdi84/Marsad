@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 /**
  * The scorecard (design `pAlerts`, "Scorecard"): each recent alert's result after 1, 5 and 20 sessions in its own
  * direction against SPY, before costs, with "Insufficient history (n of 30)" in the header until a rule has 30
@@ -60,7 +61,7 @@ export function Scorecard() {
     <section aria-labelledby="scorecard" className={cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="scorecard" className="text-[13px] leading-[1.4] font-semibold text-ink">
-          {s.title}
+          <Tr text={s.title} />
         </h2>
         {enough.length === 0 && <Pill>{s.insufficientRow(most)}</Pill>}
       </div>

@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toFixedHalfUp } from '@marsad/core';
@@ -68,7 +69,7 @@ export function Holders13F({ ticker }: { ticker: string }) {
   return (
     <section aria-labelledby="holders13f" className={tileClass}>
       <h2 id="holders13f" className={panelTitle}>
-        {h.title}
+        <Tr text={h.title} />
       </h2>
       <p className="text-sm text-muted">{h.intro}</p>
       <details

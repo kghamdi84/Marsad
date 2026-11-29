@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { etDate, type DividendEvent } from '@marsad/core';
 import { t } from '../../strings';
 import { panelTitle, tileClass } from './Panel';
@@ -14,7 +15,7 @@ export function Dividends({ rows }: { rows: readonly DividendRowData[] }) {
   return (
     <section aria-labelledby="dividends" className={tileClass}>
       <h2 id="dividends" className={panelTitle}>
-        {d.title}
+        <Tr text={d.title} />
       </h2>
       {rows.length === 0 ? (
         <p className="text-muted">{d.none}</p>

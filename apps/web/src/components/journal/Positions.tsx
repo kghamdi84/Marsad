@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -325,7 +326,7 @@ export function Positions({ onTrade }: { onTrade: () => void }) {
   return (
     <section aria-labelledby="holdings" className="flex flex-col gap-4">
       <h2 id="holdings" className="sr-only">
-        {hh.title}
+        <Tr text={hh.title} />
       </h2>
       {q.isError && <ErrorText message={q.error.message} />}
       {q.data &&

@@ -1,3 +1,4 @@
+import { Tr } from '../../../lib/display';
 /**
  * One Study view, loaded as its own chunk the first time it is opened (ADR 0048: lazy chunks per Study view).
  * StudyCompany renders it behind the view tabs; this module holds only what the view shows.
@@ -70,7 +71,7 @@ export function StudyOverview({ data, brief }: { data: StudyData; brief: ReactNo
       <OverviewOpinion ticker={data.ticker} />
       <section aria-labelledby="more" className={tileClass}>
         <h2 id="more" className={panelTitle}>
-          {t.study.placeholdersTitle}
+          <Tr text={t.study.placeholdersTitle} />
         </h2>
         <ul className="grid grid-cols-1 gap-2 tablet:grid-cols-2">
           {t.study.placeholders.map((p) => (

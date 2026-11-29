@@ -102,6 +102,9 @@ test('iPad: under 1200 px the menu is forced to icons with names for screen read
   await empty(page);
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main menu' });
+  // evaluateAll reads once without waiting, so wait for the menu first (as the desktop test does); without this the
+  // list read as empty when the menu rendered late on a loaded machine.
+  await expect(nav.getByRole('link')).toHaveCount(12);
   expect(await names(nav.getByRole('link'))).toEqual(ORDER);
   await expect(nav.getByRole('link', { name: 'Study' })).toHaveText('');
   await expect(nav.getByRole('button', { name: 'Collapse menu' })).toHaveCount(0);

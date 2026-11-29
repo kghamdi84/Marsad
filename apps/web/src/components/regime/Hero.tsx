@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useMemo } from 'react';
 import { REGIME_THRESHOLDS, currentRun, type RegimeInputs } from '@marsad/core';
 import { Info } from '../Info';
@@ -109,7 +110,7 @@ export function Hero({ data, go }: { data: RegimeData; go: (to: Target) => void 
         className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3"
       >
         <h2 id="regime-label" className="text-[13px] leading-[1.4] font-semibold text-ink">
-          {r.labelTitle}
+          <Tr text={r.labelTitle} />
         </h2>
         <p className="text-sm text-ink3">{r.none}</p>
       </section>
@@ -125,7 +126,7 @@ export function Hero({ data, go }: { data: RegimeData; go: (to: Target) => void 
       style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))' }}
     >
       <h2 id="regime-label" className="sr-only">
-        {r.labelTitle}
+        <Tr text={r.labelTitle} />
       </h2>
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">

@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { tickerSummary, toFixedHalfUp } from '@marsad/core';
 import { Info } from '../Info';
 import { dayMonth } from '../../lib/dates';
@@ -69,7 +70,7 @@ export function Strip({ data }: { data: WatchData }) {
   return (
     <section aria-labelledby="strip-h" className="flex flex-col gap-2">
       <h2 id="strip-h" className="sr-only">
-        {w.strip.title}
+        <Tr text={w.strip.title} />
       </h2>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,120px),1fr))] gap-2.5">
         {items(data).map((x) => {

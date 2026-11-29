@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useState } from 'react';
 import { Info } from '../Info';
 import { useQuery } from '@tanstack/react-query';
@@ -46,7 +47,7 @@ export function Business({ cik }: { cik: string }) {
   return (
     <section aria-labelledby="business" className={tileClass}>
       <h2 id="business" className={panelTitle}>
-        {b.title}
+        <Tr text={b.title} />
       </h2>
       <Info>{b.intro}</Info>
       <details

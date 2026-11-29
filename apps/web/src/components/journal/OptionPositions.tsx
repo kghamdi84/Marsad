@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -314,7 +315,7 @@ export function OptionPositions() {
   return (
     <section aria-labelledby="option-positions" className="flex flex-col gap-4">
       <h2 id="option-positions" className="sr-only">
-        {x.title}
+        <Tr text={x.title} />
       </h2>
       <p className="text-xs text-ink3">{x.definedOnly}</p>
       {q.isError && <ErrorText message={q.error.message} />}
