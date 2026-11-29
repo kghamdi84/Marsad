@@ -17,6 +17,8 @@ import {
  * `ticker_daily_summary` (before: Watch 40 with 19 bar reads, Portfolio 15; after: 28 and 14). The home redesign
  * (2026-11-28) adds, on every page, the ticker strip (watchlist, one batched bar read, one FRED read) and the alert
  * badge count; on Watch, the halts and alerts of the market feed and the company profile: Watch 32, Portfolio 18.
+ * The delayed snapshot quotes (ADR 0057, 2026-11-29) add one read for the strip on every page: Watch 33,
+ * Portfolio 19.
  */
 const WATCH = ['NVDA', 'AAPL', 'MSFT', 'AMZN', 'KO', 'PEP', 'JPM', 'XOM'];
 const HELD = ['NVDA', 'KO', 'SOFI'];
@@ -83,7 +85,7 @@ test('requests: Watch reads the summary once and the bars in batches', async ({ 
   const c = count(seen);
   console.log(`Watch REST requests: ${seen.length}`, JSON.stringify(c));
   expect(c['ticker_daily_summary'] ?? 0).toBe(1);
-  expect(seen.length).toBeLessThanOrEqual(32);
+  expect(seen.length).toBeLessThanOrEqual(33);
 });
 
 test('requests: Portfolio review', async ({ page }) => {
@@ -94,5 +96,5 @@ test('requests: Portfolio review', async ({ page }) => {
   const c = count(seen);
   console.log(`Portfolio REST requests: ${seen.length}`, JSON.stringify(c));
   expect(c['ticker_daily_summary'] ?? 0).toBe(1);
-  expect(seen.length).toBeLessThanOrEqual(18);
+  expect(seen.length).toBeLessThanOrEqual(19);
 });

@@ -46,6 +46,12 @@ export interface FreshnessInput {
   now: Date;
   planTier: PlanTier;
   calendar: MarketCalendar;
+  /**
+   * How often the value is polled, for a source slower than the real-time poll (the delayed snapshot every 5
+   * minutes, ADR 0057). The allowed age is then at least two poll intervals plus the plan's delay, so one missed
+   * poll is not called stale but two are. Unset: the real-time limits apply.
+   */
+  pollIntervalSeconds?: number;
 }
 
 export interface Freshness {
@@ -118,8 +124,8 @@ export function evaluateFreshness(input: FreshnessInput): Freshness {
     }
     return stale();
   }
-  const limit =
-    (session === 'regular' ? MAX_AGE_SECONDS.regular : MAX_AGE_SECONDS.extended) + delay;
+  const base = session === 'regular' ? MAX_AGE_SECONDS.regular : MAX_AGE_SECONDS.extended;
+  const limit = Math.max(base, 2 * (input.pollIntervalSeconds ?? 0)) + delay;
   return ageSeconds <= limit ? current() : stale();
 }
 

@@ -1,3 +1,4 @@
+import { currentDelayed, type DelayedQuote } from '../../lib/delayed';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -36,7 +37,7 @@ function chartPath(values: readonly number[], w = 600, h = 200, pad = 12) {
 /**
  * The company overview (home redesign): the selected ticker, its price with the freshness pill, a range chart with
  * a crosshair readout, four stats with provenance, the next results date, a one-line description, and links to
- * Study and quick look. Prices are Massive daily bars; a missing figure says "Data unavailable", never a guess.
+ * Study and quick look. Prices are Massive daily bars, with the delayed snapshot over the close while it is current (ADR 0057); a missing figure says "Data unavailable", never a guess.
  */
 export function CompanyOverview({
   ticker,
@@ -45,6 +46,7 @@ export function CompanyOverview({
   summary,
   now,
   calendar,
+  quote,
 }: {
   ticker: string | null;
   name: string | undefined;
@@ -52,6 +54,8 @@ export function CompanyOverview({
   summary: StoredSummary | undefined;
   now: Date;
   calendar: MarketCalendar | null;
+  /** The delayed snapshot for this ticker (ADR 0057), shown over the close while core calls it current. */
+  quote?: DelayedQuote | undefined;
 }) {
   const h = useHomeWatch();
   const { lang } = useDisplay();
@@ -79,7 +83,12 @@ export function CompanyOverview({
 
   const last = bars.at(-1);
   const prev = bars.at(-2);
-  const change = last && prev && prev.close !== 0 ? (last.close / prev.close - 1) * 100 : null;
+  const delayed = currentDelayed(quote, last?.date ?? null, now, calendar);
+  const change = delayed
+    ? delayed.changePct
+    : last && prev && prev.close !== 0
+      ? (last.close / prev.close - 1) * 100
+      : null;
   const fresh =
     last && calendar
       ? evaluateFreshness({
@@ -89,15 +98,25 @@ export function CompanyOverview({
           calendar,
         })
       : null;
-  const freshLabel = fresh
-    ? localFresh(
-        fresh.label === 'End of day' && last ? `End of day, ${last.date}` : fresh.label,
-        lang,
-      )
-    : h.unavailable;
-  const freshTone =
-    !fresh || fresh.state === 'unavailable' ? 'crit' : fresh.state === 'stale' ? 'warn' : 'neutral';
-  const priceProv = `Source: Massive daily bars|As of: close ${last?.date ?? 'not available'}|End of day`;
+  const freshLabel = delayed
+    ? localFresh(delayed.label, lang)
+    : fresh
+      ? localFresh(
+          fresh.label === 'End of day' && last ? `End of day, ${last.date}` : fresh.label,
+          lang,
+        )
+      : h.unavailable;
+  const freshTone = delayed
+    ? 'neutral'
+    : !fresh || fresh.state === 'unavailable'
+      ? 'crit'
+      : fresh.state === 'stale'
+        ? 'warn'
+        : 'neutral';
+  const priceProv = delayed
+    ? `Source: Massive stocks snapshot (Stocks Starter)|As of: ${delayed.asOf.slice(0, 16).replace('T', ' ')} UTC|${delayed.label}`
+    : `Source: Massive daily bars|As of: close ${last?.date ?? 'not available'}|End of day`;
+  const shown = delayed ? delayed.price : (last?.close ?? null);
   const profile = research.data?.profile.ok ? research.data.profile.value : null;
   const profileAsOf = research.data?.profile.ok
     ? (research.data.profile.asOf ?? 'not stated')
@@ -155,9 +174,9 @@ export function CompanyOverview({
               <span
                 tabIndex={0}
                 dir="ltr"
-                className={`leading-[1.15] font-semibold ${last ? 'text-[26px] text-ink' : 'text-lg text-crit'}`}
+                className={`leading-[1.15] font-semibold ${shown !== null ? 'text-[26px] text-ink' : 'text-lg text-crit'}`}
               >
-                {last ? toFixedHalfUp(last.close, 2) : h.unavailable}
+                {shown !== null ? toFixedHalfUp(shown, 2) : h.unavailable}
               </span>
             </Tip>
             {change !== null && (

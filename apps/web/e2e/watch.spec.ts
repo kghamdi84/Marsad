@@ -567,3 +567,58 @@ for (const theme of ['dark', 'light'] as const)
         fullPage: true,
       });
   });
+
+for (const [name, at, shown] of [
+  ['a current delayed quote is shown, with "Delayed 15 min"', '2026-11-24T15:20:00Z', true],
+  ['a stale delayed quote is not shown; the stored close stays', '2026-11-24T15:35:00Z', false],
+] as const)
+  test(`watch: ${name} (ADR 0057)`, async ({ page }) => {
+    await seedSession(page, 'aal2');
+    await page.clock.setFixedTime(new Date(at)); // Tuesday, regular session
+    const json = (body: unknown) => ({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+    await page.route('**/rest/v1/**', (r) => r.fulfill(json([])));
+    await page.route('**/rest/v1/daily_bars**', (r) => r.fulfill(json(syntheticBars())));
+    await page.route('**/rest/v1/market_holidays**', (r) =>
+      r.fulfill(
+        json([
+          {
+            date: '2027-12-31',
+            exchange: 'NYSE',
+            name: 'x',
+            status: 'closed',
+            open_at: null,
+            close_at: null,
+          },
+        ]),
+      ),
+    );
+    await page.route('**/rest/v1/price_quotes**', (r) =>
+      r.fulfill(
+        json([
+          {
+            ticker: 'SPY',
+            price: 728.32,
+            change: 0.0162132,
+            price_time: '2026-11-24T15:00:00+00:00',
+            session_date: '2026-11-24',
+          },
+        ]),
+      ),
+    );
+    await page.goto('/');
+    const strip = page.getByRole('region', { name: 'Ticker prices' });
+    const spy = strip.getByRole('button').filter({ hasText: /^SPY/ });
+    if (shown) {
+      await expect(spy).toContainText('728.32');
+      await expect(spy).toContainText('▲ +1.62%');
+      await expect(strip.getByText('Delayed 15 min', { exact: true })).toBeVisible();
+    } else {
+      await expect(spy).toContainText(/\d/);
+      await expect(spy).not.toContainText('728.32');
+      await expect(strip.getByText('Delayed 15 min', { exact: true })).toHaveCount(0);
+    }
+  });

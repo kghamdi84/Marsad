@@ -1,3 +1,4 @@
+import { loadDelayedQuotes, type DelayedQuote } from './delayed';
 import {
   CORE_ETFS,
   breadthReading,
@@ -85,6 +86,8 @@ export interface WatchData {
   strength: Record<string, StrengthView>;
   /** The newest nightly summary row of each watchlist ticker (ADR 0050); absent before the job's first run. */
   summary: Record<string, StoredSummary>;
+  /** Delayed snapshot quotes (ADR 0057) for the strip and the watchlist; empty when none is stored. */
+  quotes?: Record<string, DelayedQuote>;
 }
 
 /**
@@ -209,6 +212,7 @@ export async function loadWatch(): Promise<WatchData> {
   const saved = [...new Set(((items.data ?? []) as { ticker: string }[]).map((x) => x.ticker))];
   const tickers = saved.length > 0 ? saved : [...STARTING_TICKERS];
   const strengthP = loadStrength(tickers);
+  const quotesP = loadDelayedQuotes([...STRIP_BARS, ...tickers]);
   const restP = Promise.all([
     Promise.all(STRIP_SERIES.map((id) => seriesOf(id))),
     client().from('market_movers_daily').select('*').order('date', { ascending: false }).limit(1),
@@ -251,6 +255,7 @@ export async function loadWatch(): Promise<WatchData> {
     summary,
     bars,
     series,
+    quotes: await quotesP,
     movers: m
       ? {
           date: String(m['date']),
@@ -445,7 +450,9 @@ export const STRIP_SESSIONS = 21;
  * bars for the strip funds and the watchlist in batched reads, and the four FRED series in one read. Three or so
  * requests instead of the full Watch read; Watch itself shares its own `['watch']` query with the strip.
  */
-export async function loadStrip(): Promise<Pick<WatchData, 'tickers' | 'bars' | 'series'>> {
+export async function loadStrip(): Promise<
+  Pick<WatchData, 'tickers' | 'bars' | 'series' | 'quotes'>
+> {
   const items = await client()
     .from('watchlist_items')
     .select('ticker, position')
@@ -454,7 +461,7 @@ export async function loadStrip(): Promise<Pick<WatchData, 'tickers' | 'bars' | 
   if (items.error) throw new Error(`watchlist_items: ${items.error.message}`);
   const saved = [...new Set(((items.data ?? []) as { ticker: string }[]).map((x) => x.ticker))];
   const tickers = saved.length > 0 ? saved : [...STARTING_TICKERS];
-  const [bars, fred] = await Promise.all([
+  const [bars, fred, quotes] = await Promise.all([
     loadBarsBatch([...STRIP_BARS, ...tickers], STRIP_SESSIONS),
     client()
       .from('fred_observations')
@@ -463,6 +470,7 @@ export async function loadStrip(): Promise<Pick<WatchData, 'tickers' | 'bars' | 
       .not('value', 'is', null)
       .order('date', { ascending: false })
       .limit(STRIP_SERIES.length * 40),
+    loadDelayedQuotes([...STRIP_BARS, ...tickers]),
   ]);
   if (fred.error) throw new Error(`fred_observations: ${fred.error.message}`);
   const series: Record<string, Obs[]> = {};
@@ -472,5 +480,5 @@ export async function loadStrip(): Promise<Pick<WatchData, 'tickers' | 'bars' | 
     if (list && list.length < 30) list.push({ date: String(r['date']), value: num(r['value']) });
   }
   for (const id of STRIP_SERIES) series[id]?.reverse();
-  return { tickers, bars, series };
+  return { tickers, bars, series, quotes };
 }

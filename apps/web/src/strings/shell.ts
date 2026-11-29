@@ -267,6 +267,7 @@ export const home = {
     tipHalts: 'Halts: Nasdaq Trader, polled each minute',
     tipNone: 'No price data has been stored yet',
     lastClose: (date: string) => `Last stored close: ${date}`,
+    tipDelayed: 'Source: Massive stocks snapshot, 15 minutes delayed (Stocks Starter)',
   },
   palette: {
     title: 'Command palette',
@@ -347,6 +348,7 @@ export const homeAr: Widen<typeof home> = {
     tipHalts: 'الإيقافات: Nasdaq Trader، كل دقيقة',
     tipNone: 'لم تخزن بيانات أسعار بعد',
     lastClose: (date: string) => `آخر إغلاق مخزن: ${date}`,
+    tipDelayed: 'المصدر: لقطة أسهم Massive، متأخرة 15 دقيقة (Stocks Starter)',
   },
   palette: {
     title: 'لوحة الأوامر',

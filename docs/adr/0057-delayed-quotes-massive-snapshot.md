@@ -1,0 +1,51 @@
+# ADR 0057: Delayed quotes from the Massive stocks snapshot
+
+## Status
+
+Accepted, 2026-11-29.
+
+## Context
+
+Khaled bought Massive Stocks Starter (15-minute delayed) on 2026-11-28, and the home redesign (ADR 0055) assumes
+delayed prices. Until now every price on screen was the newest stored daily close, so during the session the strip
+and the company overview showed yesterday's close. The repository is public, so GitHub Actions minutes on standard
+runners cost nothing, and the plan has no call limit: a 5-minute poll is free.
+
+A real response was recorded first (record-fixtures runs 46206317647 and 46206463446, saved as
+`fixtures/massive/snapshot-stocks-2026-11-27.json`) after the 2026-11-27 early close:
+
+- The plan sends no `lastTrade` and no `lastQuote`; each ticker has `day`, `min`, `prevDay`, `todaysChange`,
+  `todaysChangePerc` and `updated` (nanoseconds).
+- `day` equals the official daily bar for every ticker (open, high, low, close, volume and VWAP, compared with the
+  daily aggregate recorded in the same run). `min` and `updated` follow after-hours trading (`updated` was 22:00 UTC,
+  17:00 ET, four hours after the 13:00 ET close; SPY's last minute high was above the day's high).
+- `todaysChange` mixes the two: NVDA's 0.5 is the after-hours minute price minus the previous close, SPY's 11.62 is
+  the day close minus it.
+
+## Decision
+
+- **Price**: `day.c`; the change is computed by Marsad from `day.c` and `prevDay.c`, never copied from
+  `todaysChange`. A ticker without a positive day close (a cleared snapshot before the first trade) is left out.
+- **Time**: `updated`, converted with `toIsoUtc`. When it is later than the session's regular close the quote is
+  stamped at the close (`stampAtClose`), because the price is the close, not an after-hours price.
+- **Job** `massive-quotes` (`.github/workflows/massive-quotes.yml`, Supabase Cron `gh-massive-quotes`): every 5
+  minutes from 13:00 to 21:59 UTC on weekdays; it calls only in the regular session and 15 minutes after the close,
+  one request per 100 tickers (strip funds, the starting list, saved watchlists, open holdings). Rows go to
+  `price_quotes` with source `massive` and plan tier `delayed`; the run is recorded in `job_runs` and the
+  `massive_quotes` source in `source_status`. Health watches it in the regular session only (30 minutes of silence)
+  and pauses no rule: the quotes are display only. Daily bars stay the source of record for indicators, rules,
+  backtests and alerts.
+- **Freshness**: core's `evaluateFreshness` with plan tier `delayed` and a new optional `pollIntervalSeconds`
+  (300): the allowed age is the larger of the session limit and two poll intervals, plus the 15-minute delay, so one
+  late poll reads "Delayed 15 min" and two missed polls read "Stale". After the bell it reads "Market closed, last
+  value 16:00 ET". Never "Live".
+- **Screens**: the ticker strip and the company overview show the delayed price over the stored close only while
+  core calls it current and it is not older than the newest stored bar; otherwise the stored close stays, labelled
+  "End of day". The freshness chip and the tooltips name the source and the label. A failed read of the quotes
+  leaves the screens on the stored close.
+
+## Consequences
+
+During the session the strip, the freshness chip and the company overview move every 5 minutes with 15-minute
+delayed prices, labelled as such. The first live check is the first weekday session after merge (Monday
+2026-11-30 from 14:30 UTC). The hover preview keeps the stored close (labelled "End of day").

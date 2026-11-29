@@ -47,6 +47,8 @@ export async function massiveCall<T>(
   onBody?: (json: unknown) => void,
   /** True when a body without a `results` array is a genuine empty answer (for example a market holiday). */
   emptyWithoutResults?: (json: unknown) => boolean,
+  /** The array to parse when it is not `results` (the snapshot endpoint answers with `tickers`). */
+  pickItems?: (json: unknown) => unknown[] | null,
 ): Promise<AdapterResult<T>> {
   const url = `${cfg.baseUrl ?? DEFAULT_BASE}${path}`;
   const res = await http.get(url, {
@@ -61,7 +63,8 @@ export async function massiveCall<T>(
     return failure('Massive', 'invalid-response', 'response was not JSON');
   }
   onBody?.(json);
-  const items = rows(json) ?? (emptyWithoutResults?.(json) ? [] : null);
+  const items =
+    (pickItems ? pickItems(json) : rows(json)) ?? (emptyWithoutResults?.(json) ? [] : null);
   if (items === null) {
     // Field names only (never values), so a new response shape can be diagnosed from the job log.
     const keys =

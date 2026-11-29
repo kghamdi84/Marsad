@@ -30,6 +30,8 @@ const FRESH_TEXT: Record<FreshTone, string> = {
 function provenance(c: StripCell): string {
   if (c.source === 'fred')
     return `Source: FRED ${c.series ?? ''}|As of: ${c.asOf ?? 'not available'}|Published with a lag of one business day or more`;
+  if (c.delayed)
+    return `Source: Massive stocks snapshot (Stocks Starter)|As of: ${c.delayed.at.slice(0, 16).replace('T', ' ')} UTC|${c.delayed.label}`;
   return `Source: Massive daily bars|As of: close ${c.asOf ?? 'not available'}|End of day`;
 }
 

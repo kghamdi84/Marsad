@@ -1,0 +1,36 @@
+name: Massive quotes
+
+# Delayed quotes from the Massive stocks snapshot (ADR 0057). Every 5 minutes from 13:00 to 21:59 UTC on weekdays,
+# which covers the regular session (09:30 to 16:00 ET) in both daylight saving settings. The job itself skips (no
+# call) outside the regular session and 15 minutes after the close. Stocks Starter: 15-minute delayed, no call
+# limit; one or two requests a run. Supabase Cron starts it on time (ADR 0008); GitHub's scheduler can run late.
+on:
+  schedule:
+    - cron: '*/5 13-21 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: massive-quotes
+  cancel-in-progress: false
+
+jobs:
+  quotes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run the quotes job
+        run: pnpm --filter @marsad/jobs massive-quotes
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
