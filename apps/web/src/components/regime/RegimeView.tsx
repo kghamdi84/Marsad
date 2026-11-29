@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { seriesDifference } from '@marsad/core';
 import { Info } from '../Info';
-import { Segmented, SkeletonCards, cardClass, useRemembered } from '../Card';
+import { SkeletonCards, cardClass } from '../Card';
 import { AutoGrid } from '../ui/kit';
 import { Breadth } from './Breadth';
 import { Capitulation } from './Capitulation';
@@ -14,12 +14,11 @@ import { MeasuresCard } from './Measures';
 import { QualityScreen } from './QualityScreen';
 import { Recession } from './Recession';
 import { Rotation } from './Rotation';
-import { AREA_ID, CONTEXT_VIEWS, HEADING_ID, RISK_VIEWS, WHY_ID, type Target } from './areas';
+import { HEADING_ID, WHY_ID, type Target } from './areas';
 import { loadRegime, type RegimeData } from '../../lib/regime';
 import { t } from '../../strings';
 
 const r = t.regime;
-const sw = r.ui.switch;
 
 /** Move focus to a summary row's target after the view has rendered, without a second scroll. */
 function focusTarget(id: string) {
@@ -35,8 +34,8 @@ function Measures({ d }: { d: RegimeData }) {
   const c = r.credit;
   const un = r.uncertainty;
   return (
-    <div className="flex flex-col gap-5">
-      <AutoGrid min={380} gap="gap-5" className="items-start">
+    <div className="flex flex-col gap-3">
+      <AutoGrid min={380} className="items-start">
         <MeasuresCard
           id="volatility"
           title={v.title}
@@ -76,71 +75,26 @@ function Measures({ d }: { d: RegimeData }) {
   );
 }
 
-/** A switchable area: its name, the switch, then the one chosen view. */
-function Area<K extends string>({
-  id,
-  label,
-  views,
-  names,
-  value,
-  onChange,
-  children,
-}: {
-  id: string;
-  label: string;
-  views: readonly K[];
-  names: Record<K, string>;
-  value: K;
-  onChange: (k: K) => void;
-  children: ReactNode;
-}) {
-  return (
-    <div id={id} className="flex scroll-mt-20 flex-col gap-2.5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="text-sm font-semibold text-ink3">{label}</h2>
-        <Segmented
-          label={label}
-          options={views.map((key) => ({ key, label: names[key] }))}
-          value={value}
-          onChange={onChange}
-        />
-      </div>
-      {children}
-    </div>
-  );
-}
-
 /**
- * The Markets page's regime view (ADR 0048; it was the Regime page). Market regime (Marsad v2, squeezed): one summary card first (the label and its run, the recession filter, Fear
- * and Greed, the capitulation watch, the leading and lagging sector, GPR and EPU), with the past-year ribbon and
- * "Why this label"; then two switchable areas. Risk gauges: the recession filter, Fear and Greed, the capitulation
- * watch with its plan, and breadth. Context: what the S&P did next, sector rotation, geopolitics, the quality
- * screen and the measures behind them. Nothing is dropped; each view is one tap away and the choice is remembered.
+ * The Markets page's regime view (ADR 0048; it was the Regime page), laid out as the home redesign's Regime page
+ * (ADR 0059): the label card with "Why this label" first, then every gauge and context card in the 380 px grid,
+ * none behind a switch. A summary row scrolls to its card and moves focus there.
  */
 export function RegimeView() {
   const q = useQuery({ queryKey: ['regime'], queryFn: loadRegime });
-  const [risk, setRisk] = useRemembered('marsad.regime.risk', RISK_VIEWS, 'recession');
-  const [context, setContext] = useRemembered('marsad.regime.context', CONTEXT_VIEWS, 'study');
-  // A summary row's jump: switch the area's view, then scroll to the area and focus the card once it renders.
-  const [jump, setJump] = useState<{ scroll: string; focus: string; n: number } | null>(null);
+  const [jump, setJump] = useState<{ id: string; n: number } | null>(null);
   useEffect(() => {
     if (!jump) return;
-    document.getElementById(jump.scroll)?.scrollIntoView({ block: 'start' });
-    focusTarget(jump.focus);
+    document.getElementById(jump.id)?.scrollIntoView({ block: 'start' });
+    focusTarget(jump.id);
   }, [jump]);
   const go = (to: Target) => {
     const n = (jump?.n ?? 0) + 1;
-    if (to.area === 'why') {
-      setJump({ scroll: WHY_ID, focus: WHY_ID, n });
-      return;
-    }
-    if (to.area === 'risk') setRisk(to.view);
-    else setContext(to.view);
-    setJump({ scroll: AREA_ID[to.area], focus: HEADING_ID[to.view], n });
+    setJump({ id: to.area === 'why' ? WHY_ID : HEADING_ID[to.view], n });
   };
   const d = q.data;
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <Info>{r.intro}</Info>
       {q.isPending && <SkeletonCards />}
       {q.isError && (
@@ -151,37 +105,19 @@ export function RegimeView() {
       {d && (
         <>
           <Hero data={d} go={go} />
-          <Area
-            id={AREA_ID.risk}
-            label={sw.riskLabel}
-            views={RISK_VIEWS}
-            names={sw.risk}
-            value={risk}
-            onChange={setRisk}
-          >
-            {risk === 'recession' && <Recession data={d} />}
-            {risk === 'fearGreed' && <FearGreed data={d} />}
-            {risk === 'capitulation' && <Capitulation data={d} />}
-            {risk === 'breadth' && <Breadth data={d} />}
-          </Area>
-          <Area
-            id={AREA_ID.context}
-            label={sw.contextLabel}
-            views={CONTEXT_VIEWS}
-            names={sw.context}
-            value={context}
-            onChange={setContext}
-          >
-            {context === 'study' && <EventStudy data={d} />}
-            {context === 'rotation' && <Rotation data={d} />}
-            {context === 'geopolitics' && <Geopolitics data={d} />}
-            {context === 'quality' && (
-              <div className={cardClass}>
-                <QualityScreen capitulationOn={d.capitulation.latest?.state === 'on'} />
-              </div>
-            )}
-            {context === 'measures' && <Measures d={d} />}
-          </Area>
+          <AutoGrid min={380} className="items-start">
+            <Recession data={d} />
+            <FearGreed data={d} />
+            <Capitulation data={d} />
+            <EventStudy data={d} />
+            <Breadth data={d} />
+            <Rotation data={d} />
+            <Geopolitics data={d} />
+            <div className={cardClass}>
+              <QualityScreen capitulationOn={d.capitulation.latest?.state === 'on'} />
+            </div>
+          </AutoGrid>
+          <Measures d={d} />
         </>
       )}
     </div>

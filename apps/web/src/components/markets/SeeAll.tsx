@@ -5,7 +5,7 @@ import { t } from '../../strings';
 export type MarketsView = keyof typeof t.markets.views;
 
 /** The line under a Watch summary card that opens the matching Markets view (ADR 0048). */
-export function SeeAll({ view }: { view: MarketsView }) {
+export function SeeAll({ view }: { view: Exclude<MarketsView, 'overview'> }) {
   return (
     <Link
       to="/markets"

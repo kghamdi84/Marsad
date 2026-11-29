@@ -31,6 +31,11 @@ export const pages = {
     subtitle:
       'Search a company: chart, snapshot, news, filings, financials, holders and the thesis.',
   },
+  regime: {
+    title: 'Regime',
+    subtitle:
+      'The market label and why, the recession filter, Fear and Greed, the capitulation watch and what the S&P did next. End of day, from documented rules.',
+  },
   markets: {
     title: 'Markets',
     subtitle:
@@ -161,6 +166,11 @@ export const ar: {
       title: 'الدراسة',
       subtitle:
         'ابحث عن شركة: الرسم البياني والملخص والأخبار والإفصاحات والقوائم المالية والملاك والأطروحة.',
+    },
+    regime: {
+      title: 'النظام السوقي',
+      subtitle:
+        'تصنيف السوق وسببه، ومرشح الركود، والخوف والطمع، ومراقبة الاستسلام البيعي، وما فعله مؤشر S&P بعدها. بنهاية اليوم ووفق قواعد موثقة.',
     },
     markets: {
       title: 'الأسواق',

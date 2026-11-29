@@ -103,16 +103,18 @@ test('journal: ?view= picks trades, sizer or review; the tabs that moved open th
  */
 const PAGES: {
   path: string;
-  title: string;
+  title: string | RegExp;
   views?: { group?: string; tabs?: true; list: [string, string][] };
 }[] = [
   { path: '/', title: 'Watch' },
   {
     path: '/markets',
-    title: 'Markets',
+    // The regime view carries the Regime title (home redesign, ADR 0059).
+    title: /^(Markets|Regime)$/,
     views: {
       group: 'Markets view',
       list: [
+        ['overview', 'Overview'],
         ['regime', 'Regime'],
         ['movers', 'Movers'],
         ['sectors', 'Sectors'],
