@@ -1,6 +1,6 @@
 /**
  * Read-only diagnosis of AI outputs that fell back to a template for a reason other than the cost cap. Prints, for the newest rows of `ai_outputs`, the
- * verifier's issue lines and the start of the rejected text, so a wrong prompt or verifier rule can be seen without
+ * verifier's issue lines and the rejected text, so a wrong prompt or verifier rule can be seen without
  * paying for another model call. Writes nothing. Reads SUPABASE_URL and SUPABASE_SECRET_KEY; never logs them.
  */
 import { createClient } from '@supabase/supabase-js';
@@ -41,8 +41,9 @@ for (const row of data ?? []) {
       const k = d.split(':')[0] ?? d;
       tally.set(k, (tally.get(k) ?? 0) + 1);
     }
+    // The whole text (up to 4,000 characters), so a flagged figure can be found in its sentence.
     if (f.rejectedText)
-      console.log(`    text: ${f.rejectedText.slice(0, 500).replace(/\n/g, ' / ')}`);
+      console.log(`    text: ${f.rejectedText.slice(0, 4000).replace(/\n/g, ' / ')}`);
   }
 }
 console.log(

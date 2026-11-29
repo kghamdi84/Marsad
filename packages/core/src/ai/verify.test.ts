@@ -92,6 +92,32 @@ describe('direction', () => {
     expect(kinds('Operating margin changed by -2.5% [F7].')).toEqual([]);
     expect(kinds('Revenue rose 12.4% [F2].')).toEqual([]);
   });
+  it('checks a direction word only against the figure it is next to (live rejections, 2026-11-29)', () => {
+    // MARA: "down" is about the change (F7, negative), not the revenue level (F1, positive).
+    expect(kinds('Revenue was $4.18B, down 2.5% from a year earlier [F1, F7].')).toEqual([]);
+    // HIMS: "loss" at the end of the sentence is not about the positive gross margin earlier in it.
+    expect(
+      kinds(
+        'Gross margin was 61%, but operating margin changed by -2.5%, so the quarter was a loss [F3, F7].',
+      ),
+    ).toEqual([]);
+    // A comparative right after the figure counts.
+    expect(kinds('Operating margin was 2.5% lower than a year earlier [F7].')).toEqual([]);
+    expect(kinds('Operating margin was 2.5% higher than a year earlier [F7].')).toEqual([
+      'direction-mismatch',
+    ]);
+  });
+  it('still rejects a wrong direction next to its figure, whatever else the sentence holds', () => {
+    expect(kinds('Revenue was $4.18B, up 2.5% from a year earlier [F1, F7].')).toEqual([
+      'direction-mismatch',
+    ]);
+    expect(kinds('Revenue was $4.18B, and sales fell 12.4% [F1, F2].')).toEqual([
+      'direction-mismatch',
+    ]);
+    expect(kinds('Gross margin was 61% and revenue declined by 12.4% [F2, F3].')).toEqual([
+      'direction-mismatch',
+    ]);
+  });
   it('KNOWN LIMIT: a sentence with both rising and falling words is not direction-checked', () => {
     expect(kinds('Revenue rose while margin fell 12.4% [F2].')).toEqual([]);
   });
