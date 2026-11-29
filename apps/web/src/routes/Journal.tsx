@@ -43,7 +43,7 @@ export function Journal() {
       <PageTitle
         page="journal"
         aside={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
             <TabList
               label={j.ui.tabsLabel}
               idPrefix="journal"
