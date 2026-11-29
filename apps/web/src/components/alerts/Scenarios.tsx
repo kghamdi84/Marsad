@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useState, type FormEvent } from 'react';
 import { Info } from '../Info';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -300,7 +301,7 @@ export function Scenarios() {
     <section aria-labelledby="scenarios" className={cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="scenarios" className="text-[13px] leading-[1.4] font-semibold text-ink">
-          {x.title}
+          <Tr text={x.title} />
         </h2>
         <button
           type="button"

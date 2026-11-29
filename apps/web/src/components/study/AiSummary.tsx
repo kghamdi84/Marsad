@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useQuery } from '@tanstack/react-query';
 import { Info } from '../Info';
 import { ErrorText } from '../ui';
@@ -29,7 +30,7 @@ export function AiFilingSummary({ ticker }: { ticker: string }) {
     <section aria-labelledby="ai-summary" className={tileClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="ai-summary" className={panelTitle}>
-          {o && !isVerifiedModelText(o) ? k.templateTitle : k.title}
+          <Tr text={o && !isVerifiedModelText(o) ? k.templateTitle : k.title} />
         </h2>
         {isVerifiedModelText(o) && <Pill tone="neutral">{k.label}</Pill>}
       </div>

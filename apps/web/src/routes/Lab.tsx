@@ -1,3 +1,4 @@
+import { Tr } from '../lib/display';
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { LEFT_OUT, PLAYBOOKS, ruleLines, toFixedHalfUp, type Playbook } from '@marsad/core';
@@ -236,7 +237,7 @@ function Detail({ p, stage, run }: { p: Playbook; stage: Stage; run?: LabRun }) 
           <StagePill stage={stage} />
         </span>
         <h2 id="lab-detail-h" className="text-xl leading-[1.3] font-semibold text-ink">
-          {p.title}
+          <Tr text={p.title} />
         </h2>
         <p className="text-sm leading-[1.55] text-ink2">{p.summary}</p>
         <p className="sr-only">
@@ -363,7 +364,7 @@ export function Lab() {
       >
         <div className="flex min-w-0 flex-col gap-1.5">
           <h2 id="lab-list-h" className="pb-1 text-[13px] leading-[1.4] font-semibold text-ink">
-            {v.listTitle(PLAYBOOKS.length)}
+            <Tr text={v.listTitle(PLAYBOOKS.length)} />
           </h2>
           {shown.length === 0 && <p className="text-sm text-ink3">{v.noneAtStage}</p>}
           <ul aria-labelledby="lab-list-h" className="flex flex-col gap-1.5">

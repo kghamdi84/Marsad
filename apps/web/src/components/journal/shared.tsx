@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 /**
  * Formatting and small pieces the Journal panels share: money as the design writes it, the v2 stat tile, and the
  * per-holding inputs the exposure report, the KPI strip and the rotation flag all take.
@@ -49,7 +50,7 @@ export function CardHead({ id, title, aside }: { id: string; title: string; asid
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 id={id} className="text-[13px] leading-[1.4] font-semibold text-ink">
-        {title}
+        <Tr text={title} />
       </h2>
       {aside}
     </div>

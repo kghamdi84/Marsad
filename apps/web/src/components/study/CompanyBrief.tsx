@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
@@ -384,7 +385,7 @@ export function CompanyBrief({
     <section aria-labelledby="brief-h" className={`${cardClass} gap-2`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id="brief-h" className="text-[13px] leading-[1.4] font-semibold text-ink">
-          {b.title}
+          <Tr text={b.title} />
         </h2>
         <span className="text-xs text-ink3">{b.aside}</span>
       </div>

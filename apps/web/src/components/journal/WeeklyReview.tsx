@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useQuery } from '@tanstack/react-query';
 import { heldWeekReturn, toFixedHalfUp, weekReturn } from '@marsad/core';
 import { ErrorText } from '../ui';
@@ -62,7 +63,7 @@ export function WeeklyReview() {
     <section aria-labelledby="weekly-review" className={cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="weekly-review" className="text-[13px] leading-[1.4] font-semibold text-ink">
-          {q.data ? q.data.title : x.title}
+          <Tr text={q.data ? q.data.title : x.title} />
         </h2>
         {q.data && (
           <span className="text-xs text-ink3">{x.written(weekdayDayMonth(q.data.forDate))}</span>

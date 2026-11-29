@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Check } from 'lucide-react';
@@ -436,7 +437,7 @@ export function Cockpit({
     <section aria-labelledby="cockpit-h" className={cardClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="cockpit-h" className="text-[13px] leading-[1.4] font-semibold text-ink">
-          {k.title}
+          <Tr text={k.title} />
         </h2>
         <BriefLine briefs={briefs.data} />
       </div>

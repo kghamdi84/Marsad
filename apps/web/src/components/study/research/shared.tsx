@@ -1,3 +1,4 @@
+import { Tr } from '../../../lib/display';
 import type { ReactNode } from 'react';
 import { etDate, toFixedHalfUp } from '@marsad/core';
 import { dayMonthYear } from '../../../lib/dates';
@@ -80,7 +81,7 @@ export function Tile({
     <section aria-labelledby={id} className={tileClass}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className={panelTitle}>
-          {title}
+          <Tr text={title} />
         </h2>
         {aside}
       </div>
@@ -121,7 +122,7 @@ export function Choice<K extends string>({
               o.key === value ? 'bg-accent text-accent-ink' : 'text-ink3 hover:text-ink'
             }`}
           >
-            {o.label}
+            <Tr text={o.label} />
           </button>
         ))}
       </div>

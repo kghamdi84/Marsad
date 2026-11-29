@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { DEFAULT_LOCAL_ZONE } from '@marsad/core';
 import { ar, t } from '../strings';
+import { titlesAr } from '../strings/titlesAr';
 
 /**
  * Display preferences (Marsad v2): theme, language and the secondary time zone. They belong to the device, like
@@ -103,4 +104,18 @@ export function useDisplay(): Ctx {
 export function useShellText() {
   const { lang } = useDisplay();
   return lang === 'ar' ? ar : { nav: t.nav, pages: t.pages, footer: t.footer };
+}
+
+/**
+ * A card or section title in the chosen language (ADR 0058): the Arabic title when one is known for this exact
+ * English text, otherwise the text as given. Card bodies, company names and headlines stay as published.
+ */
+export function useTitle(): (text: string) => string {
+  const { lang } = useDisplay();
+  return useCallback((text: string) => (lang === 'ar' ? (titlesAr[text] ?? text) : text), [lang]);
+}
+
+/** `useTitle` as an element, for headings drawn inside components that do not hold the hook. */
+export function Tr({ text }: { text: string }) {
+  return <>{useTitle()(text)}</>;
 }

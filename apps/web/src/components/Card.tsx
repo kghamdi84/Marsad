@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { t } from '../strings';
+import { Tr } from '../lib/display';
 
 /** Home redesign cards (ADR 0056): 8 px radius, 12 px padding, one line border, no shadow. */
 export const cardClass = 'flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-3';
@@ -31,7 +32,7 @@ export function Card({
       <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-1 ps-3 pe-2">
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 id={id} className="text-[13px] leading-[1.4] font-semibold text-ink">
-            {title}
+            <Tr text={title} />
           </h2>
           {subtitle && <p className="text-[11px] leading-[1.4] text-ink3">{subtitle}</p>}
         </div>
@@ -95,7 +96,7 @@ export function Segmented<K extends string>({
             o.key === value ? 'bg-accent text-accent-ink' : 'text-ink3 hover:text-ink'
           }`}
         >
-          {o.label}
+          <Tr text={o.label} />
         </button>
       ))}
     </div>
@@ -284,7 +285,7 @@ export function Tabs<K extends string>({
                   }`
             }
           >
-            {o.label}
+            <Tr text={o.label} />
           </button>
         ))}
       </div>

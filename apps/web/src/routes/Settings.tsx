@@ -1,3 +1,4 @@
+import { Tr } from '../lib/display';
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { aiSpend, effectiveCaps, toFixedHalfUp } from '@marsad/core';
@@ -313,7 +314,7 @@ function PreferenceForms({ initial }: { initial: Prefs }) {
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="set-shariah" className="text-[13px] leading-[1.4] font-semibold text-ink">
-            {s.shariah.title}
+            <Tr text={s.shariah.title} />
           </h2>
           <span className="flex items-center gap-2">
             <Pill tone={sh.enabled ? 'up' : 'neutral'}>
@@ -420,7 +421,7 @@ function PreferenceForms({ initial }: { initial: Prefs }) {
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="set-ai" className="text-[13px] leading-[1.4] font-semibold text-ink">
-            {s.ai.title}
+            <Tr text={s.ai.title} />
           </h2>
           <Pill tone="neutral">
             {s.ai.inForce(toFixedHalfUp(inForce.dailyUsd, 2), toFixedHalfUp(inForce.monthlyUsd, 2))}

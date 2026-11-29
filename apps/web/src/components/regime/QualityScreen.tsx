@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { Link } from '@tanstack/react-router';
 import { Info } from '../Info';
 import { useQuery } from '@tanstack/react-query';
@@ -16,7 +17,7 @@ export function QualityScreen({ capitulationOn }: { capitulationOn: boolean }) {
   return (
     <section aria-labelledby="quality" className="flex flex-col gap-2">
       <h2 id="quality" className="font-semibold">
-        {q.title}
+        <Tr text={q.title} />
       </h2>
       <Info>{q.intro}</Info>
       <p className="text-sm font-medium">{capitulationOn ? q.active : q.inactive}</p>

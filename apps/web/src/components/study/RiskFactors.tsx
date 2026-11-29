@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useMemo, useState } from 'react';
 import { Info } from '../Info';
 import { useQuery } from '@tanstack/react-query';
@@ -187,7 +188,7 @@ export function RiskFactors({ cik }: { cik: string }) {
   return (
     <section aria-labelledby="risk" className={tileClass}>
       <h2 id="risk" className={panelTitle}>
-        {r.title}
+        <Tr text={r.title} />
       </h2>
       <Info>{r.intro}</Info>
       <details

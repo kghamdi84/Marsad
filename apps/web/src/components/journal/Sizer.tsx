@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useState } from 'react';
 import {
   CURRENT_CHECKLIST,
@@ -128,7 +129,7 @@ export function Sizer({ initialTicker = '' }: { initialTicker?: string }) {
       className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-5 rounded-lg border border-line bg-surface p-3"
     >
       <h2 id="sizer" className="sr-only">
-        {s.title}
+        <Tr text={s.title} />
       </h2>
       <div className="flex min-w-0 flex-col gap-3">
         <h3 className="text-base font-semibold text-ink">{s.sizerTitle}</h3>

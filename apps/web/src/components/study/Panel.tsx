@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import type { ReactNode } from 'react';
 import { formatFactValue, type Metric } from '@marsad/core';
 import { cardClass } from '../Card';
@@ -56,7 +57,7 @@ export function PanelShell({
           id={id}
           className={card ? 'text-[13px] leading-[1.4] font-semibold text-ink' : panelTitle}
         >
-          {title}
+          <Tr text={title} />
         </h2>
         {aside}
       </div>

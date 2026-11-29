@@ -1,3 +1,4 @@
+import { Tr } from '../../lib/display';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DEFAULT_LOCAL_ZONE, dualClock, etDate } from '@marsad/core';
@@ -292,7 +293,7 @@ export function NotificationsCard() {
   return (
     <section aria-labelledby="push" className={cardClass}>
       <h2 id="push" className="text-[13px] leading-[1.4] font-semibold text-ink">
-        {n.title}
+        <Tr text={n.title} />
       </h2>
       {q.isError && <ErrorText message={q.error.message} />}
       <div className="flex flex-col">
@@ -428,7 +429,7 @@ export function PushSetup() {
     <section aria-labelledby="push-setup" className={cardClass}>
       <div className="flex flex-col gap-0.5">
         <h2 id="push-setup" className="text-[13px] leading-[1.4] font-semibold text-ink">
-          {n.setup}
+          <Tr text={n.setup} />
         </h2>
         <span className="text-xs text-ink3">{d.sub}</span>
       </div>
