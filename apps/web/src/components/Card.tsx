@@ -224,6 +224,109 @@ export function useRemembered<K extends string>(key: string, allowed: readonly K
   return [v, set] as const;
 }
 
+type TabVariant = 'row' | 'pill' | 'header';
+const TAB_LIST: Record<TabVariant, string> = {
+  row: 'flex flex-wrap gap-1.5 border-b border-line pb-3',
+  /** The design's phone tab bar: a rounded track (3 px padding, surface) with the selected tab on raised. */
+  pill: 'flex overflow-x-auto rounded-xl bg-surface p-[3px] [scrollbar-width:none]',
+  /** The home redesign's header tabs (ADR 0059): the Segmented track, scrolling sideways on narrow screens. */
+  header:
+    'flex max-w-full gap-0.5 self-start overflow-x-auto rounded-md border border-line bg-elev p-0.5 [scrollbar-width:none]',
+};
+const TAB_BUTTON: Record<TabVariant, (on: boolean) => string> = {
+  row: (on) =>
+    `min-h-7 flex-none rounded px-2.5 text-xs font-semibold whitespace-nowrap pointer-coarse:min-h-11 pointer-coarse:text-[13px] ${
+      on ? 'bg-accent text-accent-ink' : 'text-ink3 hover:text-ink'
+    }`,
+  pill: (on) =>
+    `min-h-11 flex-[1_0_auto] rounded-[9px] px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap ${
+      on ? 'bg-accent text-accent-ink' : 'text-ink3'
+    }`,
+  header: (on) =>
+    `min-h-7 flex-none rounded px-2.5 text-xs font-semibold whitespace-nowrap pointer-coarse:min-h-11 pointer-coarse:text-[13px] ${
+      on ? 'bg-accent text-accent-ink' : 'text-ink3 hover:text-ink'
+    }`,
+};
+
+/**
+ * The tab row of accessible tabs: arrow keys move between tabs. Pair it with `TabPanel` (same `idPrefix`) when
+ * the row sits away from its panel, as in a page header; `Tabs` keeps both together.
+ */
+export function TabList<K extends string>({
+  label,
+  idPrefix,
+  options,
+  value,
+  onChange,
+  variant = 'row',
+}: {
+  label: string;
+  idPrefix: string;
+  options: readonly { key: K; label: string }[];
+  value: K;
+  onChange: (k: K) => void;
+  variant?: TabVariant;
+}) {
+  const move = (dir: number) => {
+    const i = options.findIndex((o) => o.key === value);
+    const next = options[(i + dir + options.length) % options.length];
+    if (!next) return;
+    onChange(next.key);
+    document.getElementById(`${idPrefix}-tab-${next.key}`)?.focus();
+  };
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className={TAB_LIST[variant]}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') move(1);
+        if (e.key === 'ArrowLeft') move(-1);
+      }}
+    >
+      {options.map((o) => (
+        <button
+          key={o.key}
+          id={`${idPrefix}-tab-${o.key}`}
+          type="button"
+          role="tab"
+          aria-selected={o.key === value}
+          aria-controls={`${idPrefix}-panel-${o.key}`}
+          tabIndex={o.key === value ? 0 : -1}
+          onClick={() => onChange(o.key)}
+          className={TAB_BUTTON[variant](o.key === value)}
+        >
+          <Tr text={o.label} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The panel of the selected tab, labelled by its tab in the `TabList` with the same `idPrefix`. */
+export function TabPanel({
+  idPrefix,
+  value,
+  className = 'flex flex-col gap-4',
+  children,
+}: {
+  idPrefix: string;
+  value: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      id={`${idPrefix}-panel-${value}`}
+      role="tabpanel"
+      aria-labelledby={`${idPrefix}-tab-${value}`}
+      className={className}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** Accessible tabs: one panel at a time, arrow keys move between tabs, the tab row scrolls on narrow screens. */
 export function Tabs<K extends string>({
   label,
@@ -243,60 +346,19 @@ export function Tabs<K extends string>({
   /** The design's phone tab bar: a rounded track (3 px padding, surface) with the selected tab on raised. */
   pill?: boolean;
 }) {
-  const move = (dir: number) => {
-    const i = options.findIndex((o) => o.key === value);
-    const next = options[(i + dir + options.length) % options.length];
-    if (!next) return;
-    onChange(next.key);
-    document.getElementById(`${idPrefix}-tab-${next.key}`)?.focus();
-  };
   return (
     <div className="flex flex-col gap-4">
-      <div
-        role="tablist"
-        aria-label={label}
-        className={
-          pill
-            ? 'flex overflow-x-auto rounded-xl bg-surface p-[3px] [scrollbar-width:none]'
-            : 'flex flex-wrap gap-1.5 border-b border-line pb-3'
-        }
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowRight') move(1);
-          if (e.key === 'ArrowLeft') move(-1);
-        }}
-      >
-        {options.map((o) => (
-          <button
-            key={o.key}
-            id={`${idPrefix}-tab-${o.key}`}
-            type="button"
-            role="tab"
-            aria-selected={o.key === value}
-            aria-controls={`${idPrefix}-panel-${o.key}`}
-            tabIndex={o.key === value ? 0 : -1}
-            onClick={() => onChange(o.key)}
-            className={
-              pill
-                ? `min-h-11 flex-[1_0_auto] rounded-[9px] px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap ${
-                    o.key === value ? 'bg-accent text-accent-ink' : 'text-ink3'
-                  }`
-                : `min-h-7 flex-none rounded px-2.5 text-xs font-semibold whitespace-nowrap pointer-coarse:min-h-11 pointer-coarse:text-[13px] ${
-                    o.key === value ? 'bg-accent text-accent-ink' : 'text-ink3 hover:text-ink'
-                  }`
-            }
-          >
-            <Tr text={o.label} />
-          </button>
-        ))}
-      </div>
-      <div
-        id={`${idPrefix}-panel-${value}`}
-        role="tabpanel"
-        aria-labelledby={`${idPrefix}-tab-${value}`}
-        className="flex flex-col gap-4"
-      >
+      <TabList
+        label={label}
+        idPrefix={idPrefix}
+        options={options}
+        value={value}
+        onChange={onChange}
+        variant={pill ? 'pill' : 'row'}
+      />
+      <TabPanel idPrefix={idPrefix} value={value}>
         {children}
-      </div>
+      </TabPanel>
     </div>
   );
 }

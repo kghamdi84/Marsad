@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -32,11 +32,11 @@ import {
   loadShortData,
 } from '../lib/studyPanels';
 import { StudyChart } from '../components/study/StudyChart';
-import { SkeletonCards, Tabs, cardClass } from '../components/Card';
+import { Card, SkeletonCards, TabList, TabPanel, cardClass } from '../components/Card';
 import { AutoGrid, Num, Pill, signedPct, type Tone } from '../components/ui/kit';
 import { panelTitle, tileClass } from '../components/study/Panel';
 import { useView } from '../lib/view';
-import { rememberViewed } from '../lib/recent';
+import { RECENT_MAX, readRecent, rememberViewed } from '../lib/recent';
 import { SizeTradeLink } from '../components/journal/SizeTradeLink';
 import { t } from '../strings';
 
@@ -125,8 +125,18 @@ function ShariahPill({ cik, bars }: { cik: string | undefined; bars: StudyData['
   );
 }
 
-/** The header: ticker, name, Shariah aid status, last close with its change, source and date, and the search. */
-function Header({ ticker, data, s }: { ticker: string; data: StudyData; s: BarSummary | null }) {
+/** The header: ticker, name, Shariah aid status, last close with its change, source and date; the section tabs at its end. */
+function Header({
+  ticker,
+  data,
+  s,
+  aside,
+}: {
+  ticker: string;
+  data: StudyData;
+  s: BarSummary | null;
+  aside: React.ReactNode;
+}) {
   const stale = !!s && !!data.lastCompletedDay && s.asOf < data.lastCompletedDay;
   // The viewer's quote source (ADR 0041): with Tauric, its latest price sits under the Massive close.
   const quotePoll = useQuotePoll();
@@ -182,7 +192,7 @@ function Header({ ticker, data, s }: { ticker: string; data: StudyData; s: BarSu
         )}
         <SizeTradeLink ticker={ticker} className="mt-1 self-start" />
       </div>
-      <CompanySearch id="company-search" label={ui.searchLabel} className="w-full tablet:w-80" />
+      {aside}
     </header>
   );
 }
@@ -202,30 +212,38 @@ const SECTIONS = [
 type SectionKey = (typeof SECTIONS)[number];
 
 /**
- * One view at a time behind accessible tabs (ADR 0048). The tab row wraps, so on phones it is a chip row like
- * Journal's; the choice is remembered on the device.
+ * The company switcher (home redesign, ADR 0059): the companies viewed on this device as chips, the open one
+ * first and marked current, then the search for any other.
  */
-function SectionTabs({
-  value,
-  onChange,
-  render,
-}: {
-  value: SectionKey;
-  onChange: (k: SectionKey) => void;
-  render: (k: SectionKey) => React.ReactNode;
-}) {
+function Switcher({ ticker }: { ticker: string }) {
+  const [recent] = useState(readRecent);
+  const chips = [ticker, ...recent.filter((x) => x !== ticker)].slice(0, RECENT_MAX);
   return (
-    <section aria-label={ui.details} className={`${cardClass} gap-3.5`}>
-      <Tabs
-        label={ui.sections}
-        idPrefix="study"
-        options={SECTIONS.map((k) => ({ key: k, label: ui.sectionNames[k] ?? k }))}
-        value={value}
-        onChange={onChange}
-      >
-        {render(value)}
-      </Tabs>
-    </section>
+    <Card id="study-company-h" title={ui.companyTitle}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <nav aria-label={ui.switcherLabel} className="min-w-0 flex-1">
+          <ul className="flex flex-wrap gap-1.5">
+            {chips.map((x) => (
+              <li key={x}>
+                <Link
+                  to="/study/$ticker"
+                  params={{ ticker: x }}
+                  aria-current={x === ticker ? 'page' : undefined}
+                  className={`inline-flex min-h-7 items-center rounded-md border px-2.5 text-xs font-semibold pointer-coarse:min-h-11 ${
+                    x === ticker
+                      ? 'border-accent bg-accent text-accent-ink'
+                      : 'border-line-strong text-ink2 hover:text-ink'
+                  }`}
+                >
+                  {x}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <CompanySearch id="company-search" label={ui.searchLabel} className="w-full tablet:w-80" />
+      </div>
+    </Card>
   );
 }
 
@@ -571,7 +589,7 @@ export function StudyCompany() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <Link
         to="/study"
         className="-mb-3 inline-flex min-h-11 items-center self-start text-sm text-ink3 underline underline-offset-4"
@@ -591,7 +609,24 @@ export function StudyCompany() {
         </p>
       )}
 
-      {q.data && <Header ticker={ticker} data={q.data} s={summary} />}
+      {q.data && (
+        <Header
+          ticker={ticker}
+          data={q.data}
+          s={summary}
+          aside={
+            <TabList
+              label={ui.sections}
+              idPrefix="study"
+              variant="header"
+              options={SECTIONS.map((k) => ({ key: k, label: ui.sectionNames[k] ?? k }))}
+              value={section}
+              onChange={setSection}
+            />
+          }
+        />
+      )}
+      <Switcher ticker={ticker} />
       {q.data && !q.data.company && <p className="text-sm text-ink3">{t.study.noCompany}</p>}
       {q.data && q.data.bars.length === 0 && <p className="text-sm text-ink3">{t.study.noBars}</p>}
 
@@ -600,15 +635,15 @@ export function StudyCompany() {
       )}
 
       {q.data && (
-        <div id="study-area" className="scroll-mt-4">
-          <SectionTabs
-            value={section}
-            onChange={setSection}
-            render={(k) => (
-              <Suspense fallback={<SkeletonCards heights={['14rem']} />}>{render(k)}</Suspense>
-            )}
-          />
-        </div>
+        <section
+          id="study-area"
+          aria-label={ui.details}
+          className={`${cardClass} scroll-mt-4 gap-3.5`}
+        >
+          <TabPanel idPrefix="study" value={section}>
+            <Suspense fallback={<SkeletonCards heights={['14rem']} />}>{render(section)}</Suspense>
+          </TabPanel>
+        </section>
       )}
     </div>
   );
