@@ -21,6 +21,7 @@ on:
           - record-10q-main.ts
           - record-13f-main.ts
           - record-nport-main.ts
+          - record-snapshot-main.ts
 
 permissions:
   contents: read
