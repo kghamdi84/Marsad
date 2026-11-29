@@ -15,6 +15,9 @@ export interface NumberToken {
   negative: boolean;
   /** The bare digits as written without sign, currency or magnitude (`4.2`), for label matching. */
   digits: string;
+  /** Where the figure starts and ends in the text after `stripNonFigures` (which keeps lengths). */
+  start: number;
+  end: number;
 }
 
 /** Names and codes whose digits are not figures: form types, index names, fiscal periods. */
@@ -54,7 +57,8 @@ const TOKEN =
 /** Removes names and codes that contain digits but are not figures. */
 export function stripNonFigures(text: string): string {
   let out = text;
-  for (const re of NOT_FIGURES) out = out.replace(re, ' ');
+  // Same-length blanks, so a figure's position is the same in the stripped and the original text.
+  for (const re of NOT_FIGURES) out = out.replace(re, (m) => ' '.repeat(m.length));
   return out;
 }
 
@@ -79,6 +83,8 @@ export function extractNumbers(text: string): NumberToken[] {
       multiple: times !== undefined,
       negative,
       digits: clean,
+      start: m.index,
+      end: m.index + raw.length,
     });
   }
   return out;

@@ -9,14 +9,15 @@
  * 3. that fact is one of the facts cited in the same sentence, so a true number cannot sit under a wrong source;
  *    a plain number that is part of a cited fact's label ("1-year" for "return over 1 year") is accepted;
  * 4. percent figures match only percent facts, dollar figures only dollar facts, multiples only ratio facts;
- * 5. a stated direction (rose, fell, a minus sign) agrees with the sign of the fact;
+ * 5. a stated direction agrees with the sign of the fact: a minus sign, or a rising or falling word right next to
+ *    the figure ("down 34.9%", "34.9% lower"), never a word that belongs to another figure in the sentence;
  * 6. no em dash, and no derived-comparison words (doubled, halved) that need arithmetic the payload lacks;
  * 7. an ISO date (2026-11-19) appears in a fact the sentence cites (its label or value), and is not read as
  *    three figures.
  *
  * What it cannot catch, stated plainly: numbers spelled as words ("three"), a figure that coincides with a
- * different cited fact of the same unit and value, and a sentence that mixes rising and falling words (the
- * direction is then not checked). Prompts forbid spelled-out figures, and the cost of a miss is bounded by the
+ * different cited fact of the same unit and value, a direction word more than four words before its figure, and
+ * a window that holds both a rising and a falling word (the direction is then not checked). Prompts forbid spelled-out figures, and the cost of a miss is bounded by the
  * fact that the citation shows where each figure came from.
  */
 import { citableIds, type Fact, type Payload } from './facts.js';
@@ -128,10 +129,32 @@ function valueMatches(token: NumberToken, fact: Fact): boolean {
   return Math.abs(Math.abs(fact.value) - Math.abs(token.value)) <= tolerance * (1 + 1e-9) + 1e-12;
 }
 
-function claimedDirection(sentence: string, token: NumberToken): 'up' | 'down' | null {
+/** The comparatives that follow a figure ("34.9% lower"); "up" and "down" come before it ("down 34.9%"). */
+const AFTER_WORDS = /^\s*(higher|lower)\b/i;
+const BEFORE_WORDS = 4;
+
+/**
+ * The direction the text states for this figure: a minus sign, a rising or falling word among the four words
+ * just before it (without crossing another figure: "down 34.9%", "a loss of $33.04M"), or "higher" or "lower"
+ * right after it. A direction word elsewhere in the sentence is about another figure ("revenue was $164.23M,
+ * down 34.9%": "down" is about 34.9%, not the revenue level), so it is not checked against this one.
+ */
+function claimedDirection(
+  text: string,
+  token: NumberToken,
+  previousEnd: number,
+): 'up' | 'down' | null {
   if (token.negative) return 'down';
-  const up = UP.test(sentence);
-  const down = DOWN.test(sentence);
+  const before = text
+    .slice(previousEnd, token.start)
+    .split(/\s+/)
+    .filter((w) => w !== '')
+    .slice(-BEFORE_WORDS)
+    .join(' ');
+  const after = AFTER_WORDS.exec(text.slice(token.end))?.[1] ?? '';
+  const window = `${before} ${after}`;
+  const up = UP.test(window);
+  const down = DOWN.test(window);
   if (up && !down) return 'up';
   if (down && !up) return 'down';
   return null;
@@ -216,8 +239,11 @@ export function verifyText(
           detail: `The date ${m[0]} is in ${ids.join(', ')} but the sentence does not cite it`,
         });
     }
-    bare = bare.replace(ISO_DATE, ' ');
-    for (const token of extractNumbers(stripNonFigures(bare))) {
+    bare = stripNonFigures(bare.replace(ISO_DATE, (m) => ' '.repeat(m.length)));
+    let previousEnd = 0;
+    for (const token of extractNumbers(bare)) {
+      const fromEnd = previousEnd;
+      previousEnd = token.end;
       numbersChecked += 1;
       const rawDigits = token.digits;
       // "the 1-year return [F7]" where F7 is "return over 1 year": a plain number written in the label of a fact
@@ -264,7 +290,7 @@ export function verifyText(
         });
         continue;
       }
-      const dir = claimedDirection(bare, token);
+      const dir = claimedDirection(bare, token, fromEnd);
       if (dir) {
         const signs = new Set(
           citedMatch.map((f) => Math.sign(f.value as number)).filter((s) => s !== 0),
