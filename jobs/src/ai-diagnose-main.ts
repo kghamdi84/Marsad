@@ -23,15 +23,6 @@ const { data, error } = await db
   .limit(limit);
 if (error) throw new Error(`ai_outputs read failed: ${error.message}`);
 
-// Temporary deployment check (ADR 0057): the migration that lets price_quotes take source 'massive' also inserts
-// this source_status row, in one file, so its presence shows the migration applied. Read only.
-{
-  const s = await db.from('source_status').select('source, plan_tier, note').eq('source', 'massive_quotes');
-  console.log(`MIGRATION CHECK source_status massive_quotes: ${s.error ? `error ${s.error.message}` : JSON.stringify(s.data)}`);
-  const q = await db.from('price_quotes').select('source').eq('source', 'massive').limit(1);
-  console.log(`MIGRATION CHECK price_quotes source=massive read: ${q.error ? `error ${q.error.message}` : `ok, ${q.data?.length ?? 0} rows`}`);
-}
-
 interface Failure {
   attempt?: number;
   kind?: string;
