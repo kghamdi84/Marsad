@@ -628,7 +628,12 @@ function Latency() {
 const DETAIL_TABS = ['overview', 'jobs', 'costs', 'alerts', 'latency'] as const;
 type DetailKey = Exclude<(typeof DETAIL_TABS)[number], 'overview'>;
 /** The card each summary row scrolls to when every card is on the page. */
-const CARD_ID: Record<DetailKey, string> = { jobs: 'h-jobs', costs: 'h-cost', alerts: 'sa-h', latency: 'lat-h' };
+const CARD_ID: Record<DetailKey, string> = {
+  jobs: 'h-jobs',
+  costs: 'h-cost',
+  alerts: 'sa-h',
+  latency: 'lat-h',
+};
 
 /**
  * Status (home redesign, ADR 0059): the summary card, every data source, then job runs, costs and caps, system
@@ -642,7 +647,11 @@ export function Status() {
   const go = (target: 'sources' | DetailKey) => {
     if (target !== 'sources' && tab !== 'overview') setTab(target);
     const id =
-      target === 'sources' ? 'status-sources' : tab === 'overview' ? CARD_ID[target] : 'status-details';
+      target === 'sources'
+        ? 'status-sources'
+        : tab === 'overview'
+          ? CARD_ID[target]
+          : 'status-details';
     requestAnimationFrame(() =>
       document.getElementById(id)?.scrollIntoView({
         block: 'start',
