@@ -148,6 +148,7 @@ const PAGES: {
     views: {
       group: 'Portfolio view',
       list: [
+        ['overview', 'Overview'],
         ['review', 'Review'],
         ['holdings', 'Holdings'],
         ['analysis', 'Analysis'],

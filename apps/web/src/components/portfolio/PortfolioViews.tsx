@@ -8,11 +8,12 @@ import { IncomeView } from './IncomeView';
 import { NewsView } from './NewsView';
 import { PerformanceView } from './PerformanceView';
 import { ReviewView } from './ReviewView';
-import { ExposurePanel } from './Summary';
+import { ExposureOnly, ExposurePanel, SummaryCard } from './Summary';
 import { AutoGrid } from '../ui/kit';
 
 /** The views ADR 0048 gives the Portfolio page, in its order; Review first. */
 export const PORTFOLIO_VIEWS = [
+  'overview',
   'review',
   'holdings',
   'analysis',
@@ -29,6 +30,19 @@ export type PortfolioViewKey = (typeof PORTFOLIO_VIEWS)[number];
  */
 export function PortfolioView({ view }: { view: PortfolioViewKey }) {
   const navigate = useNavigate();
+  // The home redesign's Portfolio page (ADR 0059): the summary, the positions table, then exposure (sectors,
+  // correlated pairs, stress scenarios) beside the review of what needs attention.
+  if (view === 'overview')
+    return (
+      <div className="flex flex-col gap-3">
+        <SummaryCard />
+        <HoldingsTable />
+        <AutoGrid min={380} className="items-start">
+          <ExposureOnly />
+          <ReviewView />
+        </AutoGrid>
+      </div>
+    );
   if (view === 'review') return <ReviewView />;
   if (view === 'holdings')
     return (

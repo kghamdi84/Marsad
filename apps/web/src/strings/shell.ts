@@ -54,7 +54,7 @@ export const pages = {
   portfolio: {
     title: 'Portfolio',
     subtitle:
-      'Review first: exit conditions and open risk against your limits, then holdings, analysis, performance, income and news. End of day.',
+      'Summary, holdings, exposure and what needs your review on one page; then each view in full. End of day.',
   },
   journal: {
     title: 'Journal',
@@ -189,7 +189,7 @@ export const ar: {
     portfolio: {
       title: 'المحفظة',
       subtitle:
-        'المراجعة أولاً: شروط الخروج والمخاطر المفتوحة مقابل حدودك، ثم المراكز والتحليل والأداء والدخل والأخبار.',
+        'الملخص والمراكز والتعرض وما يحتاج إلى مراجعتك في صفحة واحدة، ثم كل عرض بالتفصيل. بيانات نهاية اليوم.',
     },
     journal: {
       title: 'السجل',
