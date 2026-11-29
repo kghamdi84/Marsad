@@ -162,13 +162,17 @@ test('status: a summary first; healthy sources are one short row, stale ones sho
   await expect(ok.getByText('Plan tier: public')).toBeVisible();
   await expect(ok.getByText('Last message: 25 Nov 10:55 ET · 18:55 Riyadh')).toBeVisible();
   await expect(ok.getByText('RSS every 5 minutes')).toBeVisible();
-  // A summary row opens its detail in the switchable area, and the choice is remembered.
+  // The overview grid (home redesign, ADR 0059) shows every detail card; a summary row scrolls to its card.
   const details = page.getByRole('group', { name: 'Status details' });
-  await expect(details.getByRole('button', { name: 'Jobs' })).toHaveAttribute(
+  await expect(details.getByRole('button', { name: 'Overview' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
+  await expect(page.getByRole('region', { name: 'Job runs, last 24 hours' })).toBeVisible();
   await now.getByRole('button', { name: /^This month/ }).click();
+  await expect(page.getByRole('region', { name: 'Costs and caps' })).toBeInViewport();
+  // The header switch narrows the page to one card, and the choice is remembered.
+  await details.getByRole('button', { name: 'Costs' }).click();
   await expect(details.getByRole('button', { name: 'Costs' })).toHaveAttribute(
     'aria-pressed',
     'true',

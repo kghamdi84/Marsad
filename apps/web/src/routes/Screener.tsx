@@ -321,7 +321,7 @@ export function Screener() {
         title={sc.filtersTitle}
         subtitle={market > 0 ? sc.scopeMarket(rows.length) : sc.scopeTracked}
       >
-        <div role="group" aria-label={sc.presetsLabel} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={sc.presetsLabel} className="flex flex-wrap gap-1.5">
           {SCREEN_PRESETS.map((p) => (
             <button
               key={p.id}
@@ -330,7 +330,7 @@ export function Screener() {
                 setDrafts(p.filters.map(toDraft));
                 write(p.filters, p.sort);
               }}
-              className="min-h-11 rounded-[7px] border border-line bg-elev px-3 text-[13px] font-semibold text-ink2 hover:text-ink"
+              className="min-h-7 rounded-md border border-line bg-elev px-2.5 text-xs font-semibold text-ink2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:text-[13px]"
             >
               {sc.presets[p.id] ?? p.name}
             </button>

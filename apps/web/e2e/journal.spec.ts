@@ -913,10 +913,10 @@ test.describe('on a phone', () => {
     ).toBeVisible();
     // Bars on 2, 3, 4 and 5 October follow the 1 October open: 4 of 10 sessions used.
     await expect(card).toContainText('time stop 4 of 10 sessions');
-    // Portfolio's six views behind one switch, Review first (ADR 0048).
+    // Portfolio's views behind one switch in the header, the overview grid first (ADR 0048, ADR 0059).
     await expect(
       page.getByRole('group', { name: 'Portfolio view' }).getByRole('button'),
-    ).toHaveText(['Review', 'Holdings', 'Analysis', 'Performance', 'Income', 'News']);
+    ).toHaveText(['Overview', 'Review', 'Holdings', 'Analysis', 'Performance', 'Income', 'News']);
     // The page never scrolls sideways on a phone.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,

@@ -10,7 +10,7 @@ import { supabase } from '../lib/supabase';
 import { ZONES, useDisplay, type Lang, type Theme } from '../lib/display';
 import { NotificationsCard, PushSetup } from '../components/status/Notifications';
 import { Card, Segmented } from '../components/Card';
-import { PageTitle, Pill } from '../components/ui/kit';
+import { AutoGrid, PageTitle, Pill } from '../components/ui/kit';
 import { zoneName } from '../components/Clock';
 import { Info } from '../components/Info';
 import { LimitsCard } from '../components/portfolio/LimitsCard';
@@ -19,44 +19,52 @@ import { t } from '../strings';
 
 const s = t.settings;
 
-const SECTIONS = ['display', 'notifications', 'prefs', 'data'] as const;
+const SECTIONS = ['overview', 'display', 'notifications', 'prefs', 'data'] as const;
 type Section = (typeof SECTIONS)[number];
-const pair = 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-5';
 
 /**
- * Settings (Marsad v2, squeezed): four sections under one switch (display and security, notifications and push
- * setup, portfolio limits with the Shariah aid and AI caps, the quote source and weekly exports), the choice in the
- * URL (?view=) and remembered on this device.
- * Every section stays mounted and is only hidden, so an unsaved edit survives a switch. Display choices stay on
- * this device; everything else is saved to Supabase as before, with the same columns and values.
+ * Settings (home redesign, ADR 0059): every card in one 380 px grid (display, security, notifications and push
+ * setup, portfolio limits, the Shariah aid, AI caps, the quote source and weekly exports). The header switch
+ * narrows the grid to one section, the choice in the URL (?view=) and remembered on this device; Overview, the
+ * default, shows them all.
+ * Every card stays mounted and is only hidden, so an unsaved edit survives a switch: each section is a
+ * `display: contents` wrapper, so its cards sit in the one grid. Display choices stay on this device; everything
+ * else is saved to Supabase as before, with the same columns and values.
  */
 export function Settings() {
-  const [section, setSection] = useView<Section>('marsad.settings.section', SECTIONS, 'display');
+  const [section, setSection] = useView<Section>('marsad.settings.section', SECTIONS, 'overview');
+  const off = (key: Section) => section !== 'overview' && section !== key;
   return (
-    <div className="flex flex-col gap-5">
-      <PageTitle page="settings" />
-      <Segmented
-        label={s.sectionsLabel}
-        options={SECTIONS.map((key) => ({ key, label: s.sections[key] ?? key }))}
-        value={section}
-        onChange={setSection}
+    <div className="flex flex-col gap-3">
+      <PageTitle
+        page="settings"
+        aside={
+          <Segmented
+            label={s.sectionsLabel}
+            options={SECTIONS.map((key) => ({ key, label: s.sections[key] ?? key }))}
+            value={section}
+            onChange={setSection}
+          />
+        }
       />
-      <div hidden={section !== 'display'} className={pair}>
-        <DisplayCard />
-        <SecurityCard />
-      </div>
-      <div hidden={section !== 'notifications'} className="flex flex-col gap-5">
-        <NotificationsCard />
-        <PushSetup />
-      </div>
-      <div hidden={section !== 'prefs'} className={pair}>
-        <LimitsCard />
-        <PreferenceCards />
-      </div>
-      <div hidden={section !== 'data'} className={pair}>
-        <QuoteSourceCard />
-        <Exports />
-      </div>
+      <AutoGrid min={380} className="items-start">
+        <div hidden={off('display')} className="contents">
+          <DisplayCard />
+          <SecurityCard />
+        </div>
+        <div hidden={off('notifications')} className="contents">
+          <NotificationsCard />
+          <PushSetup />
+        </div>
+        <div hidden={off('prefs')} className="contents">
+          <LimitsCard />
+          <PreferenceCards />
+        </div>
+        <div hidden={off('data')} className="contents">
+          <QuoteSourceCard />
+          <Exports />
+        </div>
+      </AutoGrid>
     </div>
   );
 }

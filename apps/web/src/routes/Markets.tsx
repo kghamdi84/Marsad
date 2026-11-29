@@ -5,7 +5,8 @@ import { etDate } from '@marsad/core';
 import { Segmented, SkeletonCards } from '../components/Card';
 import { Info } from '../components/Info';
 import { PageTitle } from '../components/ui/kit';
-import { CALENDAR_DAYS, MarketsSummary } from '../components/markets/Summary';
+import { CALENDAR_DAYS } from '../components/markets/Summary';
+import { MarketsOverview } from '../components/markets/Overview';
 import type { MarketsView } from '../components/markets/SeeAll';
 import { RegimeView } from '../components/regime/RegimeView';
 import { CalendarCard } from '../components/watch/CalendarCard';
@@ -20,8 +21,11 @@ import { t } from '../strings';
 
 const mk = t.markets;
 
-/** The views ADR 0048 gives Markets, in order; it opens on the regime, never on movers. */
-export const MARKETS_VIEWS = ['regime', 'movers', 'sectors', 'calendar'] as const;
+/**
+ * The views of Markets, in order. The home redesign (ADR 0059) opens on the overview grid; the regime keeps its
+ * own view (the menu's Regime item opens `?view=regime`), then movers, sectors and the calendar.
+ */
+export const MARKETS_VIEWS = ['overview', 'regime', 'movers', 'sectors', 'calendar'] as const;
 
 /** Filings shown with company names: the same 10-day window as Watch, so the two pages share one read. */
 const FILING_DAYS = 10;
@@ -80,23 +84,27 @@ function SectorsView() {
  */
 export function Markets() {
   const now = useNow();
-  const [view, setView] = useView<MarketsView>('marsad.markets.view', MARKETS_VIEWS, 'regime');
+  const [view, setView] = useView<MarketsView>('marsad.markets.view', MARKETS_VIEWS, 'overview');
   const go = (k: MarketsView) => {
     setView(k);
-    requestAnimationFrame(() =>
-      document.getElementById('markets-area')?.scrollIntoView({ block: 'start' }),
-    );
+    requestAnimationFrame(() => window.scrollTo({ top: 0 }));
   };
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <PageTitle
-        page="markets"
+        page={view === 'regime' ? 'regime' : 'markets'}
         aside={
-          <span className="flex items-center gap-2">
-            {/* Desktop and iPad reach the Screener from here; phones from the More sheet (ADR 0048). */}
+          <span className="flex flex-wrap items-center gap-2">
+            <Segmented
+              label={mk.viewsLabel}
+              options={MARKETS_VIEWS.map((k) => ({ key: k, label: mk.views[k] }))}
+              value={view}
+              onChange={setView}
+            />
+            {/* Desktop and iPad reach the Screener from here; phones from the menu (ADR 0048). */}
             <Link
               to="/screener"
-              className="hidden min-h-11 items-center rounded-lg border border-line-strong px-3 text-[13px] font-semibold text-ink tablet:inline-flex"
+              className="hidden min-h-7 items-center rounded-md border border-line-strong px-2.5 text-xs font-semibold text-ink tablet:inline-flex pointer-coarse:min-h-11"
             >
               {mk.screenerLink}
             </Link>
@@ -104,14 +112,8 @@ export function Markets() {
           </span>
         }
       />
-      <MarketsSummary go={go} now={now} />
       <div id="markets-area" className="flex scroll-mt-20 flex-col gap-3">
-        <Segmented
-          label={mk.viewsLabel}
-          options={MARKETS_VIEWS.map((k) => ({ key: k, label: mk.views[k] }))}
-          value={view}
-          onChange={setView}
-        />
+        {view === 'overview' && <MarketsOverview go={go} now={now} />}
         {view === 'regime' && <RegimeView />}
         {view === 'movers' && <MarketMovers />}
         {view === 'sectors' && <SectorsView />}

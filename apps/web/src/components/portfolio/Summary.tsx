@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { exitSignals, exposureReport, portfolioTotals, toFixedHalfUp } from '@marsad/core';
 import { ErrorText } from '../ui';
-import { SkeletonCards } from '../Card';
+import { Card, SkeletonCards } from '../Card';
 import { EtfLookThrough } from '../journal/EtfLookThrough';
 import { Exposure } from '../journal/Exposure';
 import { StatTile, newestClose, positionsOf, signedPct1, signedUsd, usd0 } from '../journal/shared';
@@ -70,6 +70,25 @@ export function PortfolioSummary() {
       />
     </section>
   );
+}
+
+/** The summary tiles in the overview's Summary card; nothing while there are no holdings (the table says so). */
+export function SummaryCard() {
+  const q = useQuery({ queryKey: ['holdings'], queryFn: loadHoldings });
+  if (q.data && q.data.holdings.length === 0) return null;
+  return (
+    <Card id="portfolio-summary-h" title={t.portfolio.summaryTitle}>
+      <PortfolioSummary />
+    </Card>
+  );
+}
+
+/** Exposure alone (sectors, correlated pairs, stress scenarios), for the overview grid. */
+export function ExposureOnly() {
+  const q = useQuery({ queryKey: ['holdings'], queryFn: loadHoldings });
+  if (q.isError) return <ErrorText message={q.error.message} />;
+  if (!q.data) return <SkeletonCards heights={['16rem']} />;
+  return <Exposure holdings={q.data.holdings} bars={q.data.bars} vix={q.data.vix} />;
 }
 
 /** Exposure and the ETF look-through side by side (auto-fit, min 380 px), as the design pairs them. */

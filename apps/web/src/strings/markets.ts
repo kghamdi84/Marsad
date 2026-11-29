@@ -10,6 +10,7 @@ export const markets = {
   viewsLabel: 'Markets view',
   screenerLink: 'Open the screener',
   views: {
+    overview: 'Overview',
     regime: 'Regime',
     movers: 'Movers',
     sectors: 'Sectors',
@@ -38,6 +39,24 @@ export const markets = {
     when: (day: string, et: string) => `${day} ${et} ET`,
     unavailable: 'Data unavailable',
     loading: 'Loading',
+  },
+  overview: {
+    indexes: 'Indexes and macro',
+    indexesNote: 'Point at a tile for its source',
+    names: {
+      SPY: 'S&P 500 ETF',
+      QQQ: 'Nasdaq-100 ETF',
+      IWM: 'Russell 2000 ETF',
+      DIA: 'Dow Jones ETF',
+      VIX: 'Volatility index',
+      '10Y': '10-year Treasury yield',
+      WTI: 'WTI crude oil',
+      GLD: 'Gold ETF',
+      USD: 'Broad dollar index',
+    } as Record<string, string>,
+    endOfDay: (date: string) => `End of day, ${date}`,
+    fredAsOf: (date: string) => `FRED, ${date}`,
+    unavailable: 'Data unavailable',
   },
   calendarIntro:
     'The next 30 days: macro releases with their ET and local times, estimated earnings for your tickers, and ex-dividend dates by day. Watch shows the next 14.',

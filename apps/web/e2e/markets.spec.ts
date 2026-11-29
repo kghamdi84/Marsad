@@ -66,16 +66,18 @@ async function stub(page: Page) {
   );
 }
 
-test('markets: the summary first, each row from stored rows with its date, opening on the regime', async ({
+test('markets: the overview grid, its summary rows from stored rows with their dates (ADR 0059)', async ({
   page,
 }) => {
   await stub(page);
   await page.goto('/markets');
   await expect(page.getByRole('heading', { level: 1, name: 'Markets' })).toBeVisible();
-  // Opens on the regime, never on movers.
+  // Opens on the overview grid (home redesign): indexes and macro, the summary, sectors, movers and breadth.
   await expect(
-    page.getByRole('group', { name: 'Markets view' }).getByRole('button', { name: 'Regime' }),
+    page.getByRole('group', { name: 'Markets view' }).getByRole('button', { name: 'Overview' }),
   ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('region', { name: 'Indexes and macro' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'US sectors' })).toContainText('XLK');
   const summary = page.getByRole('region', { name: 'Markets today' });
   // No stored regime rows: the row says so instead of guessing.
   await expect(summary.getByRole('button', { name: /^Regime/ })).toContainText('Data unavailable');
@@ -139,7 +141,8 @@ test('regime: the old page redirects to the Markets regime view and keeps the ha
   await stub(page);
   await page.goto('/regime');
   await expect(page).toHaveURL(/\/markets\?view=regime$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Markets' })).toBeVisible();
+  // The regime view carries the Regime title, as the menu item that opens it (home redesign).
+  await expect(page.getByRole('heading', { level: 1, name: 'Regime' })).toBeVisible();
   await page.goto('/regime#regime-risk');
   await expect(page).toHaveURL(/\/markets\?view=regime#regime-risk$/);
 });

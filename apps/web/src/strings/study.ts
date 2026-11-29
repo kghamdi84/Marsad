@@ -536,6 +536,8 @@ export const study = {
   summary: 'Summary',
   ui: {
     searchLabel: 'Search ticker or company',
+    companyTitle: 'Company',
+    switcherLabel: 'Recently viewed companies',
     searchNone: (q: string) => `No company matches "${q}".`,
     searchMatches: 'Matching companies',
     searching: 'Searching',

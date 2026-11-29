@@ -323,23 +323,29 @@ export function Lab() {
       );
   };
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <PageTitle page="lab" />
       {q.isError && (
         <p role="alert" className="text-crit">
           {q.error.message}
         </p>
       )}
-      <section aria-label={v.counts} className="flex flex-col gap-1.5">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,110px),1fr))] gap-2">
+      <section aria-labelledby="lab-stages-h" className={`${cardClass} gap-2.5`}>
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <h2 id="lab-stages-h" className="text-[13px] leading-[1.4] font-semibold text-ink">
+            <Tr text={v.counts} />
+          </h2>
+          <Info>{l.ui.gateNote}</Info>
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,120px),1fr))] gap-2">
           {STAGES.map((k) => (
             <button
               key={k}
               type="button"
               aria-pressed={filter === k}
               onClick={() => setFilter((f) => (f === k ? null : k))}
-              className={`flex min-h-11 flex-col items-center gap-0.5 rounded-lg border bg-surface p-3 text-center ${
-                filter === k ? 'border-ink3 bg-elev' : 'border-line'
+              className={`flex min-h-11 flex-col items-start gap-0.5 rounded-md border bg-elev px-2.5 py-2 text-start ${
+                filter === k ? 'border-ink3' : 'border-transparent hover:border-line'
               }`}
             >
               <span className="text-xs text-ink3">{v.count[k]}</span>
@@ -351,18 +357,14 @@ export function Lab() {
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-3">
-          <p role="status" className="text-xs text-ink3">
-            {filter ? v.showingStage(l.stage[filter] ?? filter) : v.showingAll}
-          </p>
-          <Info>{l.ui.gateNote}</Info>
-        </div>
+        <p role="status" className="text-xs text-ink3">
+          {filter ? v.showingStage(l.stage[filter] ?? filter) : v.showingAll}
+        </p>
       </section>
-      <section
-        aria-labelledby="lab-list-h"
-        className={`${cardClass} grid! gap-4! p-3! ${wide ? 'grid-cols-[minmax(0,4fr)_minmax(0,7fr)]' : 'grid-cols-1'}`}
+      <div
+        className={`grid items-start gap-3 ${wide ? 'grid-cols-[minmax(0,4fr)_minmax(0,7fr)]' : 'grid-cols-1'}`}
       >
-        <div className="flex min-w-0 flex-col gap-1.5">
+        <section aria-labelledby="lab-list-h" className={`${cardClass} min-w-0 gap-1.5`}>
           <h2 id="lab-list-h" className="pb-1 text-[13px] leading-[1.4] font-semibold text-ink">
             <Tr text={v.listTitle(PLAYBOOKS.length)} />
           </h2>
@@ -397,13 +399,13 @@ export function Lab() {
               );
             })}
           </ul>
-        </div>
-        <div ref={detailRef} className="min-w-0 scroll-mt-4">
+        </section>
+        <div ref={detailRef} className={`${cardClass} min-w-0 scroll-mt-4`}>
           {selP && (
             <Detail p={selP} stage={stages[sel] ?? 'notRun'} {...(selRun ? { run: selRun } : {})} />
           )}
         </div>
-      </section>
+      </div>
       <Card id="left-out" title={l.leftOut}>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-2.5">
           {LEFT_OUT.map((x) => (

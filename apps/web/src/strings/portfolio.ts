@@ -73,6 +73,7 @@ export const portfolio = {
   },
   viewsLabel: 'Portfolio view',
   views: {
+    overview: 'Overview',
     review: 'Review',
     holdings: 'Holdings',
     analysis: 'Analysis',
@@ -80,6 +81,7 @@ export const portfolio = {
     income: 'Income',
     news: 'News',
   },
+  summaryTitle: 'Summary',
   mix: {
     title: 'Portfolio vs SPY',
     label: 'Current holdings at today’s weights, not your actual result',

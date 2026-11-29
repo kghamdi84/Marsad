@@ -5,6 +5,7 @@
  */
 export const titlesAr: Readonly<Record<string, string>> = {
   // Alerts
+  'Playbooks by stage': 'الأدلة حسب المرحلة',
   '5-item checklist': 'قائمة تحقق من 5 بنود',
   'Plan levels (you place orders by hand in Sahm)': 'مستويات الخطة (تضع الأوامر يدويًا في سهم)',
   'Risk by horizon (this rule’s history, 90% Wilson interval)':

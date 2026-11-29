@@ -21,7 +21,7 @@ import {
 } from '../lib/status';
 import { useDisplay } from '../lib/display';
 import { Card, ScrollX, Segmented } from '../components/Card';
-import { Num, PageTitle, Pill, type Tone } from '../components/ui/kit';
+import { AutoGrid, Num, PageTitle, Pill, type Tone } from '../components/ui/kit';
 import { zoneName } from '../components/Clock';
 import { useView } from '../lib/view';
 import { t } from '../strings';
@@ -625,35 +625,53 @@ function Latency() {
   );
 }
 
-const DETAIL_TABS = ['jobs', 'costs', 'alerts', 'latency'] as const;
-type DetailKey = (typeof DETAIL_TABS)[number];
+const DETAIL_TABS = ['overview', 'jobs', 'costs', 'alerts', 'latency'] as const;
+type DetailKey = Exclude<(typeof DETAIL_TABS)[number], 'overview'>;
+/** The card each summary row scrolls to when every card is on the page. */
+const CARD_ID: Record<DetailKey, string> = {
+  jobs: 'h-jobs',
+  costs: 'h-cost',
+  alerts: 'sa-h',
+  latency: 'lat-h',
+};
 
 /**
- * Status (Marsad v2, squeezed): a summary card first (healthy sources and the ones that need a look, heartbeat,
- * scheduler, this month's cost, the latest system alert), then every source (healthy ones as one short row each),
- * then one switchable area for job runs, costs and caps, system alerts and alert latency. Nothing is dropped:
- * every view is one tap away and the choice is remembered on this device.
+ * Status (home redesign, ADR 0059): the summary card, every data source, then job runs, costs and caps, system
+ * alerts and alert latency in the 380 px grid. The header switch narrows the page to one of those cards (the
+ * choice in the URL and remembered on this device); Overview, the default, shows them all.
  */
 export function Status() {
   const q = useQuery({ queryKey: ['status'], queryFn: loadStatus, refetchInterval: 30_000 });
-  const [tab, setTab] = useView('marsad.status.detail', DETAIL_TABS, 'jobs');
+  const [tab, setTab] = useView('marsad.status.detail', DETAIL_TABS, 'overview');
   const x = s.squeeze;
   const go = (target: 'sources' | DetailKey) => {
-    if (target !== 'sources') setTab(target);
+    if (target !== 'sources' && tab !== 'overview') setTab(target);
+    const id =
+      target === 'sources'
+        ? 'status-sources'
+        : tab === 'overview'
+          ? CARD_ID[target]
+          : 'status-details';
     requestAnimationFrame(() =>
-      document
-        .getElementById(target === 'sources' ? 'status-sources' : 'status-details')
-        ?.scrollIntoView({
-          block: 'start',
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 'auto'
-            : 'smooth',
-        }),
+      document.getElementById(id)?.scrollIntoView({
+        block: 'start',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      }),
     );
   };
   return (
-    <div className="flex flex-col gap-5">
-      <PageTitle page="status" />
+    <div className="flex flex-col gap-3">
+      <PageTitle
+        page="status"
+        aside={
+          <Segmented
+            label={x.detailLabel}
+            options={DETAIL_TABS.map((key) => ({ key, label: x.detail[key] ?? key }))}
+            value={tab}
+            onChange={setTab}
+          />
+        }
+      />
       {q.data ? (
         <>
           <Summary data={q.data} go={go} />
@@ -666,17 +684,22 @@ export function Status() {
           {q.isError ? s.dbError(q.error.message) : t.loading}
         </p>
       )}
-      <div id="status-details" className="flex scroll-mt-4 flex-col gap-2.5">
-        <Segmented
-          label={x.detailLabel}
-          options={DETAIL_TABS.map((key) => ({ key, label: x.detail[key] ?? key }))}
-          value={tab}
-          onChange={setTab}
-        />
-        {tab === 'jobs' && <JobStrips />}
-        {tab === 'costs' && <Costs />}
-        {tab === 'alerts' && <SystemAlerts data={q.data} />}
-        {tab === 'latency' && <Latency />}
+      <div id="status-details" className="scroll-mt-4">
+        {tab === 'overview' ? (
+          <AutoGrid min={380} className="items-start">
+            <JobStrips />
+            <Costs />
+            <SystemAlerts data={q.data} />
+            <Latency />
+          </AutoGrid>
+        ) : (
+          <>
+            {tab === 'jobs' && <JobStrips />}
+            {tab === 'costs' && <Costs />}
+            {tab === 'alerts' && <SystemAlerts data={q.data} />}
+            {tab === 'latency' && <Latency />}
+          </>
+        )}
       </div>
     </div>
   );
