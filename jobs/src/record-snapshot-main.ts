@@ -29,4 +29,15 @@ console.log(
   }),
 );
 console.log('FIXTURE_END massive-snapshot-stocks');
+
+// The official daily bars for the same session, to see which snapshot field equals the close of record.
+const day = process.env['SNAPSHOT_COMPARE_DATE']?.trim() || '2026-11-27';
+for (const t of ['SPY', 'NVDA', 'GLD', 'AAPL']) {
+  await new Promise((r) => setTimeout(r, 13_000)); // about 5 calls a minute
+  const path = `/v2/aggs/ticker/${t}/range/1/day/${day}/${day}?adjusted=true`;
+  const r = await fetch(`https://api.massive.com${path}`, {
+    headers: { Authorization: `Bearer ${key}` },
+  });
+  console.log(`daily ${t} ${day}: status ${r.status} ${(await r.text()).slice(0, 600)}`);
+}
 export {};
