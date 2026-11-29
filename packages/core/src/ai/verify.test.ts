@@ -123,6 +123,19 @@ describe('direction', () => {
   });
 });
 
+describe('names with a number are not figures (live AI runs, 2026-11-29)', () => {
+  it('lets GLP-1, Stage 1, Phase 3 and fiscal year 2027 stand in a cited sentence', () => {
+    expect(kinds('The shift is toward branded GLP-1 medications [D1].')).toEqual([]);
+    expect(kinds('A Stage 1 tank rupture delayed the launch [D1].')).toEqual([]);
+    expect(kinds('The Phase 3 trial is ongoing [D1].')).toEqual([]);
+    expect(kinds('The charge was taken in the first half of fiscal year 2027 [D1].')).toEqual([]);
+  });
+  it('still checks a real figure in the same sentence', () => {
+    expect(kinds('Revenue grew 15% in fiscal 2026 [F2].')).toEqual(['number-not-in-payload']);
+    expect(kinds('GLP-1 sales grew 12.4% year over year [F2].')).toEqual([]);
+  });
+});
+
 describe('citations and style', () => {
   it('requires a citation in every sentence', () => {
     expect(kinds('Revenue was $4.18B [F1]. The outlook is mixed.')).toEqual(['uncited-sentence']);
