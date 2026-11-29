@@ -178,6 +178,7 @@ const PAGES: {
     views: {
       group: 'Status details',
       list: [
+        ['overview', 'Overview'],
         ['jobs', 'Jobs'],
         ['costs', 'Costs'],
         ['alerts', 'System alerts'],
@@ -191,6 +192,7 @@ const PAGES: {
     views: {
       group: 'Settings sections',
       list: [
+        ['overview', 'Overview'],
         ['display', 'Display and security'],
         ['notifications', 'Notifications'],
         ['prefs', 'Limits, Shariah and AI caps'],

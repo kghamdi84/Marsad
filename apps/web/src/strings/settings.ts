@@ -18,6 +18,7 @@ export const settings = {
   displayNote: 'Display choices are kept on this device only.',
   sectionsLabel: 'Settings sections',
   sections: {
+    overview: 'Overview',
     display: 'Display and security',
     notifications: 'Notifications',
     prefs: 'Limits, Shariah and AI caps',

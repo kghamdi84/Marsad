@@ -85,6 +85,7 @@ export const status = {
     latency: (ms: string) => `Latency: ${ms}`,
     detailLabel: 'Status details',
     detail: {
+      overview: 'Overview',
       jobs: 'Jobs',
       costs: 'Costs',
       alerts: 'System alerts',
