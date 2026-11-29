@@ -29,3 +29,4 @@ console.log(
   }),
 );
 console.log('FIXTURE_END massive-snapshot-stocks');
+export {};
