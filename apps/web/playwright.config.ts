@@ -12,6 +12,11 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: `http://localhost:${port}`,
+    // The PWA service worker precaches 67 files (about 1.5 MB) on every fresh page. With two workers on one preview
+    // server that backlog sometimes kept the network busy past the test timeout, so the after-each accessibility
+    // scan's wait for an idle network failed at random (journal.spec:508, nav.spec:98, screener.spec:46 on iPad).
+    // Tests measure the page, not the offline cache, so service workers are blocked; a file that needs one opts in.
+    serviceWorkers: 'block',
     launchOptions: existsSync(preinstalled) ? { executablePath: preinstalled } : {},
   },
   // Desktop, and an iPad-sized touch screen (Khaled's device, Phase 8 pass): every test and scan runs on both.

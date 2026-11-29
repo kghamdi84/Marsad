@@ -35,7 +35,8 @@
     "breadth-check": "tsx src/breadth-check-main.ts",
     "ai-diagnose": "tsx src/ai-diagnose-main.ts",
     "ask-smoke": "tsx src/ask-smoke-main.ts",
-    "set-password": "tsx src/set-password-main.ts"
+    "set-password": "tsx src/set-password-main.ts",
+    "massive-quotes": "tsx src/massive-quotes-main.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

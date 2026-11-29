@@ -274,14 +274,14 @@ describe('system tables', () => {
   it('the owner with MFA reads job runs and source status', async () => {
     await as(owner2, async (tx) => {
       expect(await count(tx, 'public.job_runs')).toBe(1);
-      expect(await count(tx, 'public.source_status')).toBe(15); // five seeded sources plus massive_reference, massive_bars, the four Study sources, massive_sections, massive_breadth, massive_topics and tauric
+      expect(await count(tx, 'public.source_status')).toBe(16); // five seeded sources plus massive_reference, massive_bars, the four Study sources, massive_sections, massive_breadth, massive_topics, tauric and massive_quotes (ADR 0057)
     });
   });
 
   it('a member account (a friend, ADR 0040) reads the shared job runs and source status', async () => {
     await as(other2, async (tx) => {
       expect(await count(tx, 'public.job_runs')).toBe(1);
-      expect(await count(tx, 'public.source_status')).toBe(15);
+      expect(await count(tx, 'public.source_status')).toBe(16);
     });
   });
 

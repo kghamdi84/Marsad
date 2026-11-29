@@ -17,7 +17,7 @@ import { QuickLookProvider, useQuickLook } from './QuickLook';
 import { loadPulse, viewPulse, type PulseView } from '../lib/pulse';
 import { loadStrip, loadWatch } from '../lib/watch';
 import { countRecentAlerts } from '../lib/alerts';
-import { stripAsOf, stripCells } from '../lib/strip';
+import { stripAsOf, stripCells, withDelayed } from '../lib/strip';
 import { supabase } from '../lib/supabase';
 import { t } from '../strings';
 import { zoneName } from './Clock';
@@ -327,8 +327,9 @@ function sessionChip(
 }
 
 /**
- * The freshness of the strip's prices, judged by `@marsad/core` (`evaluateFreshness`). Prices are Massive daily
- * bars today, so the label reads "End of day, DATE" and is drawn neutral: never "Live" (handoff rule 1).
+ * The freshness of the strip's prices, judged by `@marsad/core` (`evaluateFreshness`): "Delayed 15 min" (or
+ * "Market closed, last value 16:00 ET") while a current delayed snapshot is shown (ADR 0057), otherwise "End of
+ * day, DATE" from the daily bars. Drawn neutral, never "Live" (handoff rule 1).
  */
 function freshChip(
   asOf: string | null,
@@ -337,10 +338,20 @@ function freshChip(
   state: { loading: boolean; failed: boolean },
   h: HomeText,
   lang: 'en' | 'ar',
+  delayed: { label: string; at: string } | null = null,
 ): FreshChip {
   const tail = `${h.fresh.tipFilings}|${h.fresh.tipHalts}`;
   if (state.loading || (!calendar && !state.failed))
     return { label: h.fresh.checking, tone: 'neutral', tip: h.fresh.checking };
+  // A delayed snapshot price is on the strip (ADR 0057): core already called it current, with its own words.
+  if (delayed && !state.failed) {
+    const label = localFresh(delayed.label, lang);
+    return {
+      label,
+      tone: 'neutral',
+      tip: `${h.fresh.tipPrices(label)}|${h.fresh.tipDelayed}|${tail}`,
+    };
+  }
   if (state.failed || !asOf || !calendar)
     return { label: h.fresh.unavailable, tone: 'crit', tip: `${h.fresh.tipNone}|${tail}` };
   const f = evaluateFreshness({
@@ -402,8 +413,11 @@ function ShellFrame() {
   const alerts = alertsQ.data ?? 0;
   const view_ = (location.search as { view?: unknown }).view;
   const active = activeKey(location.pathname, typeof view_ === 'string' ? view_ : undefined);
-  const cells = useMemo(() => (watch.data ? stripCells(watch.data) : []), [watch.data]);
   const calendar = q.data?.calendar ?? null;
+  const cells = useMemo(
+    () => (watch.data ? withDelayed(stripCells(watch.data), watch.data.quotes, now, calendar) : []),
+    [watch.data, now, calendar],
+  );
   const fresh = freshChip(
     stripAsOf(cells),
     calendar,
@@ -411,6 +425,7 @@ function ShellFrame() {
     { loading: watch.isPending, failed: watch.isError },
     h,
     lang,
+    cells.find((c) => c.delayed)?.delayed ?? null,
   );
   const session = sessionChip(view, calendar, now, zone, h, lang);
   const signOut = useCallback(() => void supabase?.auth.signOut(), []);

@@ -304,6 +304,7 @@ export function Watch() {
                 summary={sel ? wq.data?.summary[sel] : undefined}
                 now={now}
                 calendar={calendar}
+                quote={sel ? wq.data?.quotes?.[sel] : undefined}
               />
             )}
           </Panel>

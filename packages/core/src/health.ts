@@ -81,7 +81,7 @@ export function assessSources(
 }
 
 /** Version of `DEFAULT_SOURCE_POLICIES`. Stored with every alert so a replay uses the same limits. */
-export const SOURCE_POLICY_VERSION = '2026-12-03.1';
+export const SOURCE_POLICY_VERSION = '2026-12-03.2';
 
 export interface SystemAlert {
   kind: 'system';
@@ -280,6 +280,15 @@ export const DEFAULT_SOURCE_POLICIES: readonly SourcePolicy[] = [
     label: 'Geopolitical Risk Index',
     dependentRules: ['group:geopolitics'],
     maxSilenceSec: { 'pre-market': 345600, regular: 345600, 'after-hours': 345600, closed: 345600 },
+    required: false,
+  },
+  {
+    source: 'massive_quotes',
+    label: 'Massive delayed quotes',
+    // Display only (ADR 0057): no rule reads the delayed quotes, so silence pauses nothing. Polled every 5 minutes
+    // in the regular session; 30 minutes of silence there means the job stopped. Not polled outside it.
+    dependentRules: [],
+    maxSilenceSec: { 'pre-market': null, regular: 1800, 'after-hours': null, closed: null },
     required: false,
   },
 ];

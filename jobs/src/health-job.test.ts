@@ -14,6 +14,7 @@ const beat = (source: string, sec: number | null) => ({
 const healthy = [
   beat('massive', 20),
   beat('tauric', 300),
+  beat('massive_quotes', 300),
   beat('nasdaq_halts', 120),
   beat('sec_edgar', 900),
   beat('fred', 3600),

@@ -65,6 +65,26 @@ describe('evaluateFreshness: delayed tier', () => {
   it('is stale once older than the delay plus the grace', () => {
     expect(fresh('2026-11-24T14:30:00Z', '2026-11-24T15:01:00Z', 'delayed').state).toBe('stale'); // 31 min
   });
+  it('a polled delayed source may be two poll intervals plus the delay old (ADR 0057)', () => {
+    const at = (asOf: string, now: string) =>
+      evaluateFreshness({
+        asOf: new Date(asOf),
+        now: new Date(now),
+        planTier: 'delayed',
+        calendar: cal,
+        pollIntervalSeconds: 300,
+      });
+    // 20 minutes old in the regular session: 15 minutes of delay plus one poll interval. Without the poll
+    // interval this is stale (limit 16.5 minutes); with it, delayed.
+    expect(fresh('2026-11-24T14:41:00Z', '2026-11-24T15:01:00Z', 'delayed').state).toBe('stale');
+    expect(at('2026-11-24T14:41:00Z', '2026-11-24T15:01:00Z')).toMatchObject({
+      state: 'delayed',
+      label: 'Delayed 15 min',
+    });
+    // 25 minutes is the limit (2 x 5 + 15); 26 minutes is stale: two polls were missed.
+    expect(at('2026-11-24T14:36:00Z', '2026-11-24T15:01:00Z').state).toBe('delayed');
+    expect(at('2026-11-24T14:35:00Z', '2026-11-24T15:01:00Z').state).toBe('stale');
+  });
 });
 
 describe('evaluateFreshness: unknown tier (vendor delay not measured, ADR 0041)', () => {

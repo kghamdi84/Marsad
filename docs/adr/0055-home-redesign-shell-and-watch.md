@@ -55,9 +55,7 @@ rebuilt in the existing stack and never imported.
 
 ## Not done yet (honest scope)
 
-- Intraday prices. Massive Stocks Starter (15-minute delayed) is bought, but no job stores intraday quotes yet, so
-  the 1D chart range says so and prices are end of day. A Massive snapshot step in the existing 5-minute quotes
-  workflow is the planned source; until then nothing is labelled delayed or live.
+- Intraday prices: built in ADR 0057 (delayed snapshot every 5 minutes in the session, labelled "Delayed 15 min").
 - Phases C to E (the PageView and PageCard restyle of the other pages).
 
 ## Consequences

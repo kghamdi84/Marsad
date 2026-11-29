@@ -1,4 +1,5 @@
-import { toFixedHalfUp, type DailyBar, type Obs } from '@marsad/core';
+import { toFixedHalfUp, type DailyBar, type MarketCalendar, type Obs } from '@marsad/core';
+import { currentDelayed, type DelayedQuote } from './delayed';
 import type { WatchData } from './watch';
 
 /**
@@ -19,6 +20,8 @@ export interface StripCell {
   /** The date of the newest value (YYYY-MM-DD), or null when none is stored. */
   asOf: string | null;
   source: 'massive' | 'fred';
+  /** Set when the price is the 15-minute-delayed snapshot (ADR 0057): core's label and the snapshot time. */
+  delayed?: { label: string; at: string };
   /** FRED series id, for the provenance tooltip. */
   series?: string;
   /** True for the first watchlist cell (drawn after the divider). */
@@ -140,4 +143,42 @@ export function sparkPath(values: readonly number[], width = 40, height = 14, pa
 export function stripAsOf(cells: readonly StripCell[]): string | null {
   const dates = cells.filter((c) => c.source === 'massive' && c.asOf).map((c) => c.asOf as string);
   return dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : null;
+}
+
+/**
+ * Puts the delayed snapshot over each Massive cell whose quote core calls current (ADR 0057): the price, the change
+ * from the previous close and the label; a new session's price is added to the sparkline. Every other cell keeps
+ * its newest stored close. Pure: `now` and the calendar come from the caller.
+ */
+export function withDelayed(
+  cells: readonly StripCell[],
+  quotes: Readonly<Record<string, DelayedQuote>> | undefined,
+  now: Date,
+  calendar: MarketCalendar | null,
+): StripCell[] {
+  if (!quotes) return [...cells];
+  return cells.map((c) => {
+    if (c.source !== 'massive' || !c.ticker) return c;
+    const d = currentDelayed(quotes[c.ticker], c.asOf, now, calendar);
+    if (!d) return c;
+    const change = d.changePct === null ? null : signedChange(d.changePct);
+    const dir: StripCell['dir'] =
+      change === null
+        ? null
+        : change.startsWith('▲')
+          ? 'up'
+          : change.startsWith('▼')
+            ? 'down'
+            : 'flat';
+    const newSession = d.sessionDate !== null && (c.asOf === null || d.sessionDate > c.asOf);
+    return {
+      ...c,
+      price: toFixedHalfUp(d.price, 2),
+      change,
+      dir,
+      spark: newSession ? [...c.spark, d.price].slice(-SPARK) : c.spark,
+      asOf: d.sessionDate ?? c.asOf,
+      delayed: { label: d.label, at: d.asOf },
+    };
+  });
 }
