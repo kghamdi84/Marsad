@@ -24,7 +24,7 @@ the end of the header, and the first view of a page is a grid of cards that show
   - Status: the summary, every data source, then job runs, costs and caps, system alerts and latency.
   - Settings: every card. Each section is a `display: contents` wrapper, so its cards sit in the one grid and stay
     mounted (an unsaved edit survives a switch).
-    The other views stay and keep their `?view=` URLs, so links from alerts, briefs and push still open them.
+  - Every other view stays and keep their `?view=` URLs, so links from alerts, briefs and push still open them.
 - **Regime** (the Markets regime view) drops its area switch: the label card, then every gauge and context card in the
   grid; a summary row scrolls to its card and moves focus there. The view carries the Regime title, as the menu item
   that opens it.
