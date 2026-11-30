@@ -17,6 +17,10 @@ export const homeWatch = {
     `${n} opinion or lower-tier ${n === 1 ? 'piece' : 'pieces'} hidden. Show`,
   hideNews: 'Hide opinion and lower-tier pieces',
   newTag: 'New',
+  /** Filings in Latest news (ADR 0061): "TSLA files 8-K, item 5.02: Executive or director change". */
+  secEdgar: 'SEC EDGAR',
+  filingTitle: (tk: string, form: string, items: string, plain: string) =>
+    `${tk} files ${form}${items ? `, item ${items}` : ''}${plain ? `: ${plain}` : ''}`,
   /** The realtime state of Latest news (ADR 0061 confirmation round). */
   newsLive: 'Updating: new stories appear as they are stored',
   since: 'Since last close',
@@ -139,6 +143,9 @@ export const homeWatchAr: Widen<typeof homeWatch> = {
   hiddenNews: (n: number) => `${n} من مقالات الرأي والمستويين 3 و4 مخفية. اعرض`,
   hideNews: 'أخف مقالات الرأي والمستويين 3 و4',
   newTag: 'جديد',
+  secEdgar: 'SEC EDGAR',
+  filingTitle: (tk: string, form: string, items: string, plain: string) =>
+    `${tk} يقدم ${form}${items ? `، البند ${items}` : ''}${plain ? `: ${plain}` : ''}`,
   newsLive: 'تحديث تلقائي: تظهر الأخبار الجديدة فور تخزينها',
   since: 'منذ آخر إغلاق',
   clustered: 'مجمعة',

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { DailyBar } from '@marsad/core';
-import { buildFeed, feedTime, filingLabel, impactCandidates, moveOf, signedPctText } from './home';
+import {
+  buildFeed,
+  feedTime,
+  filingLabel,
+  impactCandidates,
+  moveOf,
+  newsFilings,
+  signedPctText,
+} from './home';
 import type { StoredFiling } from './watch';
 
 const bar = (date: string, close: number, volume: number): DailyBar => ({
@@ -110,5 +118,36 @@ describe('impactCandidates and the feed', () => {
     const now = new Date('2026-11-27T17:41:00Z');
     expect(feedTime('2026-11-27T17:36:00Z', now)).toBe('12:36');
     expect(feedTime('2026-11-25T17:36:00Z', now)).toBe('25 Nov');
+  });
+});
+
+describe('newsFilings (ADR 0061)', () => {
+  it('lists filings newest first and leaves out one already pinned as Highest impact', () => {
+    const old = filing({
+      accession: 'a0',
+      acceptedAt: '2026-11-26T14:00:00.000Z',
+      tickers: ['NVDA'],
+    });
+    const pinnedOne = filing({ accession: 'a1' });
+    const fresh = filing({
+      accession: 'a2',
+      acceptedAt: '2026-11-27T20:00:00.000Z',
+      tickers: ['RKLB'],
+    });
+    const out = newsFilings(
+      [old, pinnedOne, fresh],
+      [{ kind: 'filing', ticker: 'HLX', at: '2026-11-27T16:52:00.000Z', form: '8-K' }],
+    );
+    expect(out.map((f) => f.accession)).toEqual(['a2', 'a0']);
+  });
+  it('dates a filing without an acceptance time at the close of its filing date', () => {
+    const f = filing({ acceptedAt: null, filingDate: '2026-11-25' });
+    expect(newsFilings([f], [])[0]?.accession).toBe('a1');
+    expect(
+      newsFilings(
+        [f],
+        [{ kind: 'filing', ticker: 'HLX', at: '2026-11-25T21:00:00.000Z', form: '8-K' }],
+      ),
+    ).toEqual([]);
   });
 });

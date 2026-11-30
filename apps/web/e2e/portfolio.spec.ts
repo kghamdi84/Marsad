@@ -419,7 +419,7 @@ test('watch dividends: the day strip, an ex-date with its yield, and an empty da
   );
   await page.goto('/');
   await page
-    .getByRole('group', { name: 'Filings, calendar or dividends' })
+    .getByRole('group', { name: 'Calendar or dividends' })
     .getByRole('button', { name: 'Dividends' })
     .click();
   const card = page.getByRole('region', { name: 'Ex-dividend calendar' });

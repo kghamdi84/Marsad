@@ -64,7 +64,7 @@ test('watch: the economic calendar with ET and local times, a countdown, and est
     ),
   );
   await page.goto('/');
-  await show(page, 'Filings, calendar or dividends', 'Calendar');
+  await show(page, 'Calendar or dividends', 'Calendar');
   const agenda = page.getByRole('region', { name: 'Economic and earnings calendar' });
   await expect(agenda.getByText('ET · Riyadh')).toBeVisible();
   await expect(agenda.getByRole('heading', { name: 'Today, Wed 25 Nov' })).toBeVisible();
@@ -103,7 +103,7 @@ test('watch: before the calendar job has run, the page says so', async ({ page }
     r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
   );
   await page.goto('/');
-  await show(page, 'Filings, calendar or dividends', 'Calendar');
+  await show(page, 'Calendar or dividends', 'Calendar');
   await expect(page.getByText(/No calendar yet/)).toBeVisible();
   await expect(page.getByText(/No estimates yet/)).toBeVisible();
 });
@@ -240,9 +240,8 @@ test('watch: market strip, watchlist, sector heatmap, movers, gap scanner and ne
   await expect(gaps.getByRole('row').first()).toContainText('+2.50%');
 
   // News has one place, Latest news (ADR 0061 confirmation round); the lower card ranks filings only.
-  await expect(page.getByRole('region', { name: 'Filings ranked by impact' })).not.toContainText(
-    'NVDA headline',
-  );
+  // News and filings are both in Latest news (ADR 0061); the lower filings card is gone.
+  await expect(page.getByRole('region', { name: 'Filings ranked by impact' })).toHaveCount(0);
   const latest = page.getByRole('region', { name: 'Latest news' });
   // Both stories are tier 3 opinion (Zacks) or tier 4 (Odd), so Latest news hides them behind one row and says that
   // no wire or primary-source story exists; shown on request, each keeps its label and tier.
@@ -549,29 +548,25 @@ for (const theme of ['dark', 'light'] as const)
     // impact-1 by hand: the TSLA 8-K is Tier 1 (3) + item 5.02, high (3) + a holding (3) = 9, high. The Reuters
     // story is Tier 2 (2) + a holding (3) = 5, medium.
     // The filings card (ADR 0061 confirmation round): ranked by impact, filings only.
-    const news = page.getByRole('region', { name: 'Filings ranked by impact' });
-    const hl = news.getByRole('article');
-    await expect(hl).toContainText('Highlight of the day');
-    await expect(hl).toContainText('High impact');
+    // News and filings share Latest news (ADR 0061), and nothing appears twice. The TSLA 8-K is high impact on a
+    // holding, so it is pinned at the top of Events (impact-1) and left out of Latest news.
+    const latestNews = page.getByRole('region', { name: 'Latest news' });
     await expect(
-      hl.getByRole('link', { name: 'TSLA files 8-K, item 5.02: Executive or director change' }),
-    ).toHaveAttribute(
-      'href',
-      'https://www.sec.gov/Archives/edgar/data/1318605/000131860526000123/tsla-8k.htm',
-    );
-    await expect(hl).toContainText('SEC EDGAR');
-    await expect(hl).toContainText('Tier 1');
-    await expect(hl).toContainText('Touches your holdings: TSLA.');
-    await expect(hl).toContainText('Impact score 9 (impact-1).');
-    // The Reuters story (tier 2) is news, so it is in Latest news at the top, once, with its outlet and tier.
-    await expect(news).not.toContainText('NVIDIA supplier');
-    const reuters = page
-      .getByRole('region', { name: 'Latest news' })
-      .getByRole('listitem')
-      .filter({ hasText: 'NVIDIA supplier' });
+      page
+        .getByRole('region', { name: 'Events' })
+        .getByText('8-K filed: Executive or director change'),
+    ).toBeVisible();
+    await expect(
+      latestNews.getByRole('listitem').filter({ hasText: 'TSLA files 8-K' }),
+    ).toHaveCount(0);
+    const reuters = latestNews.getByRole('listitem').filter({ hasText: 'NVIDIA supplier' });
+    await expect(reuters).toHaveCount(1);
     await expect(reuters).toContainText('Reuters');
     await expect(reuters).toContainText('Tier 2');
-    await expect(news).not.toContainText(/\bLive\b/);
+    // The Events tape carries no filing or news row, so neither appears twice.
+    await expect(
+      page.getByRole('region', { name: 'Events' }).getByText('Filing', { exact: true }),
+    ).toHaveCount(0);
     if (process.env.SHOT_DIR)
       await page.screenshot({
         path: `${process.env.SHOT_DIR}/watch-v2-${theme}.png`,
