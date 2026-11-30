@@ -568,6 +568,9 @@ export const study = {
       volume: 'Volume (own pane)',
     },
     resetView: 'Reset view',
+    done: 'Done',
+    /** The chart's freshness, naming what it is about (ADR 0061 final review). */
+    barsCurrent: (d: string) => `Daily bars up to date: last session ${d}`,
     /** The three lines under the chart (ADR 0061, chart-summary-1). */
     lines: {
       close: (
@@ -599,17 +602,21 @@ export const study = {
             : `typical daily range (ATR 14) ${atr}${atrPct === null ? '' : `, ${atrPct}% of the close`}`
         }`,
       trend: (
-        trend: string,
-        s50: string | null,
         v50: string | null,
-        s200: string | null,
+        s50: string | null,
         v200: string | null,
+        s200: string | null,
         rvol: string | null,
       ) =>
         [
-          trend,
-          s50 === null ? 'SMA 50: insufficient history' : `SMA 50 ${s50} (close ${v50})`,
-          s200 === null ? 'SMA 200: insufficient history' : `SMA 200 ${s200} (close ${v200})`,
+          [
+            v50 === null || s50 === null
+              ? 'SMA 50: insufficient history'
+              : `${v50} the 50-day average (${s50})`,
+            v200 === null || s200 === null
+              ? 'SMA 200: insufficient history'
+              : `${v200} the 200-day (${s200})`,
+          ].join(' and '),
           rvol === null
             ? 'volume: insufficient history'
             : `volume ${rvol} times its 20-session average`,
@@ -625,6 +632,29 @@ export const study = {
         `nearest ${kind} ${low === high ? low : `${low} to ${high}`}, ${pct}% ${kind === 'support' ? 'below' : 'above'}${
           ranges === null ? '' : ` (about ${ranges} daily ranges)`
         }`,
+      /** No level on a side (ADR 0061 final review): the window's extreme is named, so the side is never blank. */
+      noLevelWindow: (
+        kind: 'support' | 'resistance',
+        window: string,
+        price: string,
+        date: string,
+        pct: string,
+        ranges: string | null,
+      ) =>
+        `no repeated turning point ${kind === 'support' ? 'below' : 'above'}; the ${window} ${
+          kind === 'support' ? 'low' : 'high'
+        } ${price} (${date}) is ${pct}% ${kind === 'support' ? 'below' : 'above'}${
+          ranges === null ? '' : ` (about ${ranges} daily ranges)`
+        }`,
+      windows: {
+        '1m': '1-month',
+        '3m': '3-month',
+        '6m': '6-month',
+        ytd: 'year-to-date',
+        '1y': '1-year',
+        '5y': '5-year',
+        all: 'stored-history',
+      } as Record<string, string>,
       noLevel: (kind: 'support' | 'resistance') =>
         kind === 'support'
           ? 'no support level below in the stored bars'

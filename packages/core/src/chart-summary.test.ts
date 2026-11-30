@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CHART_SUMMARY_VERSION, chartSummary, windowExtremes } from './chart-summary.js';
+import {
+  CHART_SUMMARY_VERSION,
+  chartSummary,
+  distanceFromClose,
+  windowExtremes,
+} from './chart-summary.js';
 import type { PriceLevel } from './levels.js';
 import type { DailyBar } from './study.js';
 
@@ -111,5 +116,21 @@ describe('windowExtremes', () => {
 
   it('is null when no bar is in the window', () => {
     expect(windowExtremes(rows, '2027-01-01')).toBeNull();
+  });
+});
+
+describe('distanceFromClose', () => {
+  it('matches NVDA on 27 Nov 2026: the 3M low 124.50 against the close 150.49, ATR 12.90', () => {
+    const d = distanceFromClose(150.49, 124.5, 12.9);
+    expect(d.pct).toBeCloseTo((124.5 / 150.49 - 1) * 100, 9); // -17.2703
+    expect(d.pct).toBeCloseTo(-17.27, 2);
+    expect(d.atrMultiple).toBeCloseTo((150.49 - 124.5) / 12.9, 9); // 2.0147
+    expect(d.atrMultiple).toBeCloseTo(2.01, 2);
+  });
+  it('has no daily ranges without ATR', () => {
+    const d = distanceFromClose(100, 110, null);
+    expect(d.pct).toBeCloseTo(10, 9);
+    expect(d.atrMultiple).toBeNull();
+    expect(distanceFromClose(100, 110, 0).atrMultiple).toBeNull();
   });
 });

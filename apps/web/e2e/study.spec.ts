@@ -103,11 +103,14 @@ test('the company page shows the summary, a drawn chart, labelled filings and ho
   // Summary: last close $300.00, up 0.17% (a 299.50 prior close), trend and provenance in words.
   await expect(page.getByText('$300.00').first()).toBeVisible();
   await expect(page.getByText('▲ +0.17%')).toBeVisible();
-  await expect(page.getByText('Above the 50- and 200-day averages')).toBeVisible();
+  // The trend in words (ADR 0061 final review): 300 against SMA 50 287.75 (300 - 0.5 x 24.5) and SMA 200 250.25.
+  await expect(page.getByTestId('chart-lines')).toContainText(
+    '4.3% above the 50-day average ($287.75) and 19.9% above the 200-day ($250.25)',
+  );
   await expect(
     page.getByText(/Source: Massive daily bars, end-of-day, split-adjusted/),
   ).toBeVisible();
-  await expect(page.getByText('Current: the latest completed session is stored')).toBeVisible();
+  await expect(page.getByText('Daily bars up to date: last session 24 Nov 2026')).toBeVisible();
 
   // The chart really draws (canvas elements exist and have size).
   const canvas = page
@@ -141,7 +144,16 @@ test('the company page shows the summary, a drawn chart, labelled filings and ho
     'Close $300.00 (24 Nov 2026) · 0.7% below the 52-week high $302.00',
   );
   await expect(chartLines).toContainText('typical daily range (ATR 14) $4.00, 1.3% of the close');
-  await expect(chartLines).toContainText('SMA 200 $250.25 (close 19.9% above)');
+  await expect(chartLines).toContainText('volume 1.00 times its 20-session average');
+  // A steady rise has no repeated turning point, so the side is never blank (ADR 0061 final review): the 1-year low
+  // is the low of the first bar in the window, 172.00 (close 174 - 2), 42.7% below 300 and (300 - 172) / 4 = 32.0
+  // daily ranges away.
+  await expect(page.getByTestId('chart-levels-line')).toContainText(
+    'no repeated turning point below; the 1-year low 172.00',
+  );
+  await expect(page.getByTestId('chart-levels-line')).toContainText(
+    'is 42.7% below (about 32.0 daily ranges)',
+  );
   await expect(page.getByTestId('short-sma200')).toHaveCount(0);
   // Chart details: the 52-week range (closes rise 0.5 a day for 252 sessions, highs 2 above and lows 2 below) and the
   // readouts, with relative volume the last volume over the 20 before it (1,000,000 / 1,000,010.5).

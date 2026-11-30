@@ -147,3 +147,18 @@ export function windowExtremes(bars: readonly DailyBar[], from: string): WindowE
   if (hi === null || lo === null) return null;
   return { high: { value: hi.high, date: hi.date }, low: { value: lo.low, date: lo.date } };
 }
+
+/**
+ * How far a price is from the close: percent (signed, positive above) and in daily ranges (|price - close| / ATR 14,
+ * null without ATR). Used for the window's high or low when no level exists on that side (ADR 0061).
+ */
+export function distanceFromClose(
+  close: number,
+  price: number,
+  atr14: number | null,
+): { pct: number; atrMultiple: number | null } {
+  return {
+    pct: (price / close - 1) * 100,
+    atrMultiple: atr14 === null || atr14 <= 0 ? null : Math.abs(price - close) / atr14,
+  };
+}

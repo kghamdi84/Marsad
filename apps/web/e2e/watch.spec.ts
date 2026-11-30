@@ -241,10 +241,12 @@ test('watch: market strip, watchlist, sector heatmap, movers, gap scanner and ne
 
   const news = page.getByRole('region', { name: 'News and filings' });
   // Both stories score 2 (impact-1): Zacks is Tier 3 opinion (0) and Odd is Tier 4 (0), each naming a watchlist
-  // ticker (2). The newer one is the highlight.
-  await expect(news.getByRole('article')).toContainText('Highlight of the day');
-  await expect(news.getByRole('article')).toContainText('NVDA headline');
-  await expect(news.getByRole('article')).toContainText('Impact score 2 (impact-1).');
+  // ticker (2). Neither is tier 1 or 2, so neither can lead (ADR 0061): no highlight, and both wait behind one row,
+  // still labelled with their tier and impact.
+  await expect(news.getByRole('article')).toHaveCount(0);
+  await expect(news).toContainText('No tier 1 or 2 story since the last close, so no highlight.');
+  await news.locator('summary', { hasText: '2 opinion and tier 3 or 4 pieces, hidden' }).click();
+  await expect(news.locator('summary', { hasText: 'Hide the 2 opinion' })).toBeVisible();
   await expect(news.getByText('Low', { exact: true })).toHaveCount(2);
   await expect(news.getByRole('link', { name: 'NVDA headline' })).toHaveAttribute(
     'href',
