@@ -168,12 +168,14 @@ export const watch = {
   },
   news: {
     title: 'News and filings',
-    none: 'No news stored for the watchlist yet.',
+    /** ADR 0061: the lower card ranks filings only; news is in Latest news. */
+    filingsTitle: 'Filings ranked by impact',
+    none: 'No filings stored for the watchlist yet.',
   },
   v2: {
     switch: {
-      feedLabel: 'News, calendar or dividends',
-      feed: { news: 'Latest news', calendar: 'Calendar', dividends: 'Dividends' },
+      feedLabel: 'Filings, calendar or dividends',
+      feed: { news: 'Filings', calendar: 'Calendar', dividends: 'Dividends' },
       marketLabel: 'Sectors, movers or gaps',
       market: { sectors: 'US sectors', movers: 'Movers', gaps: 'Gaps' },
     },

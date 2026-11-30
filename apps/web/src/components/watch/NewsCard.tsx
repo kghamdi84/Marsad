@@ -227,8 +227,9 @@ export function NewsCard({
   /** The realtime state (migration 20270101000000); new rows refetch the queries above. */
   live: LiveNews;
 }) {
+  // Filings only (ADR 0061 confirmation round): news has one place, Latest news at the top of Watch.
   const ranked = useMemo(
-    () => rankNews(data, filings, holdings, topics),
+    () => rankNews({ ...data, news: [] }, filings, holdings, topics),
     [data, filings, holdings, topics],
   );
   // ADR 0061: only a tier 1 or 2 story that is not opinion can be the highlight or sit in the list; opinion and tier
@@ -241,7 +242,7 @@ export function NewsCard({
   return (
     <Card
       id="watch-news-h"
-      title={w.news.title}
+      title={w.news.filingsTitle}
       aside={
         <span role="status" className="flex items-center gap-1.5">
           {live.live && <span aria-hidden="true" className="size-2 rounded-full bg-up" />}

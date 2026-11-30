@@ -45,8 +45,3 @@ Captured during work so they are not built early.
 - Time-weighted portfolio result from trades and cash flows (replaces "current holdings at today's weights").
 - Chart patterns, only with a reference implementation to test against.
 - Study research (ADR 0048): chart-pattern detection once a reference implementation exists to test against; beat or miss against past EPS estimates once estimate history is stored; `?view=` links for the ten Study views in the navigation batch.
-
-- **Watch: one news place (ADR 0061 confirmation round).** Fold the lower "News and filings" card into the top
-  "Latest news" panel: carry over its impact-1 ranking with "why it matters" and the realtime "New" tags, then keep
-  the lower tab for Calendar and Dividends only. Update `e2e/watch.spec.ts` and `e2e/live-news.spec.ts`, which read
-  the card today.

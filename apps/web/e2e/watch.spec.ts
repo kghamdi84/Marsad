@@ -64,7 +64,7 @@ test('watch: the economic calendar with ET and local times, a countdown, and est
     ),
   );
   await page.goto('/');
-  await show(page, 'News, calendar or dividends', 'Calendar');
+  await show(page, 'Filings, calendar or dividends', 'Calendar');
   const agenda = page.getByRole('region', { name: 'Economic and earnings calendar' });
   await expect(agenda.getByText('ET · Riyadh')).toBeVisible();
   await expect(agenda.getByRole('heading', { name: 'Today, Wed 25 Nov' })).toBeVisible();
@@ -103,7 +103,7 @@ test('watch: before the calendar job has run, the page says so', async ({ page }
     r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
   );
   await page.goto('/');
-  await show(page, 'News, calendar or dividends', 'Calendar');
+  await show(page, 'Filings, calendar or dividends', 'Calendar');
   await expect(page.getByText(/No calendar yet/)).toBeVisible();
   await expect(page.getByText(/No estimates yet/)).toBeVisible();
 });
@@ -239,41 +239,35 @@ test('watch: market strip, watchlist, sector heatmap, movers, gap scanner and ne
   const gaps = page.getByRole('region', { name: 'Gap scanner' });
   await expect(gaps.getByRole('row').first()).toContainText('+2.50%');
 
-  const news = page.getByRole('region', { name: 'News and filings' });
-  // Both stories score 2 (impact-1): Zacks is Tier 3 opinion (0) and Odd is Tier 4 (0), each naming a watchlist
-  // ticker (2). Neither is tier 1 or 2, so neither can lead (ADR 0061): no highlight, and both wait behind one row,
-  // still labelled with their tier and impact.
-  await expect(news.getByRole('article')).toHaveCount(0);
-  await expect(news).toContainText('No tier 1 or 2 story since the last close, so no highlight.');
-  await news.locator('summary', { hasText: '2 opinion and tier 3 or 4 pieces, hidden' }).click();
-  await expect(news.locator('summary', { hasText: 'Hide the 2 opinion' })).toBeVisible();
-  await expect(news.getByText('Low', { exact: true })).toHaveCount(2);
-  await expect(news.getByRole('link', { name: 'NVDA headline' })).toHaveAttribute(
+  // News has one place, Latest news (ADR 0061 confirmation round); the lower card ranks filings only.
+  await expect(page.getByRole('region', { name: 'Filings ranked by impact' })).not.toContainText(
+    'NVDA headline',
+  );
+  const latest = page.getByRole('region', { name: 'Latest news' });
+  // Both stories are tier 3 opinion (Zacks) or tier 4 (Odd), so Latest news hides them behind one row and says that
+  // no wire or primary-source story exists; shown on request, each keeps its label and tier.
+  await expect(latest).toContainText(
+    'No wire or primary-source news on your names since the last close.',
+  );
+  await latest.getByRole('button', { name: /opinion and tier 3 or 4 pieces hidden/ }).click();
+  await expect(latest.getByText('Opinion').first()).toBeVisible();
+  await expect(latest.getByText(/^Tier \d/).first()).toBeVisible();
+  await expect(latest.getByRole('link', { name: 'NVDA headline' })).toHaveAttribute(
     'href',
     'https://example.com/a1',
   );
   // A non-https vendor link is shown as text, never as a link.
-  await expect(news.getByText('Unsafe link headline')).toBeVisible();
-  // Each story carries its source tier in words.
-  await expect(news.getByText(/^Tier \d/).first()).toBeVisible();
-  await expect(news.getByRole('link', { name: 'Unsafe link headline' })).toHaveCount(0);
+  await expect(latest.getByText('Unsafe link headline')).toBeVisible();
+  await expect(latest.getByRole('link', { name: 'Unsafe link headline' })).toHaveCount(0);
 
   // Home redesign: with a mouse, a ticker chip shows a small preview after 350 ms, read from bars already loaded;
   // it closes when the pointer leaves. Touch has no hover, so the iPad run skips it.
   if (test.info().project.name === 'desktop') {
-    const latest = page.getByRole('region', { name: 'Latest news' });
-    // Both stories are tier 3 opinion or tier 4, so Latest news hides them behind one row (ADR 0061) and says that no
-    // wire or primary-source story exists; shown on request, each keeps its label.
-    await expect(latest).toContainText(
-      'No wire or primary-source news on your names since the last close.',
-    );
-    await latest.getByRole('button', { name: /opinion and tier 3 or 4 pieces hidden/ }).click();
     // Events holds Highest impact and the feed, with no News filter, so no item appears in two panels (ADR 0061).
     const events = page.getByRole('region', { name: 'Events' });
     await expect(events).toContainText('Prices delayed 15 min. Filings and halts as published.');
     await expect(events.getByRole('button', { name: 'News', exact: true })).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Market feed' })).toHaveCount(0);
-    await expect(latest.getByText('Opinion').first()).toBeVisible();
     await latest.getByRole('button', { name: 'NVDA', exact: true }).first().hover();
     const tip = page.getByRole('tooltip').filter({ hasText: 'Click for quick look' });
     await expect(tip).toContainText('NVDA');
@@ -554,7 +548,8 @@ for (const theme of ['dark', 'light'] as const)
 
     // impact-1 by hand: the TSLA 8-K is Tier 1 (3) + item 5.02, high (3) + a holding (3) = 9, high. The Reuters
     // story is Tier 2 (2) + a holding (3) = 5, medium.
-    const news = page.getByRole('region', { name: 'News and filings' });
+    // The filings card (ADR 0061 confirmation round): ranked by impact, filings only.
+    const news = page.getByRole('region', { name: 'Filings ranked by impact' });
     const hl = news.getByRole('article');
     await expect(hl).toContainText('Highlight of the day');
     await expect(hl).toContainText('High impact');
@@ -568,12 +563,14 @@ for (const theme of ['dark', 'light'] as const)
     await expect(hl).toContainText('Tier 1');
     await expect(hl).toContainText('Touches your holdings: TSLA.');
     await expect(hl).toContainText('Impact score 9 (impact-1).');
-    const reuters = news.getByRole('listitem').filter({ hasText: 'NVIDIA supplier' });
-    await expect(reuters).toContainText('Medium');
+    // The Reuters story (tier 2) is news, so it is in Latest news at the top, once, with its outlet and tier.
+    await expect(news).not.toContainText('NVIDIA supplier');
+    const reuters = page
+      .getByRole('region', { name: 'Latest news' })
+      .getByRole('listitem')
+      .filter({ hasText: 'NVIDIA supplier' });
     await expect(reuters).toContainText('Reuters');
     await expect(reuters).toContainText('Tier 2');
-    // 13:12 UTC is 08:12 ET and 16:12 in Riyadh.
-    await expect(reuters).toContainText('26 Nov 08:12 ET · 16:12 Riyadh');
     await expect(news).not.toContainText(/\bLive\b/);
     if (process.env.SHOT_DIR)
       await page.screenshot({

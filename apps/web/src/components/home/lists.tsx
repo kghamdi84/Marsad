@@ -16,6 +16,7 @@ import {
   type FeedKind,
 } from '../../lib/home';
 import { weekdayDayMonth } from '../../lib/dates';
+import { isNew, type LiveNews } from '../../lib/liveNews';
 import { useQuickLook } from '../QuickLook';
 import { useHomeWatch } from '../shell/prefs';
 import { HoverPreview } from './HoverPreview';
@@ -208,7 +209,16 @@ function ago(iso: string, now: Date): string {
  * the age, ticker chips and the similar count. Opinion and tier 3 or 4 pieces are hidden behind one row: they frame
  * a stock as a buy or not and push primary sources out of view. Shown on request, each stays labelled.
  */
-export function NewsList({ news, now }: { news: readonly NewsItem[]; now: Date }) {
+export function NewsList({
+  news,
+  now,
+  live,
+}: {
+  news: readonly NewsItem[];
+  now: Date;
+  /** The realtime state: a story stored while the page is open is marked New for a minute. */
+  live?: LiveNews;
+}) {
   const h = useHomeWatch();
   const [showRest, setShowRest] = useState(false);
   const all = clusterNews(news).sort(
@@ -244,22 +254,42 @@ export function NewsList({ news, now }: { news: readonly NewsItem[]; now: Date }
                   {h.opinion}
                 </span>
               )}
+              {live &&
+                isNew(
+                  c.articles.map((a) => a.id),
+                  live,
+                ) && (
+                  <span className="rounded bg-up-soft px-1.5 py-px font-semibold text-up">
+                    {h.newTag}
+                  </span>
+                )}
               <span>{head.publisher}</span>
               <span aria-hidden="true">·</span>
               <span>{h.tier(c.bestTier)}</span>
               <span aria-hidden="true">·</span>
               <span>{ago(newest.publishedAt, now)}</span>
             </span>
-            <a
-              href={head.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`text-[13px] leading-snug no-underline hover:underline ${
-                c.bestTier <= 2 && !c.opinionOnly ? 'font-semibold text-ink' : 'text-ink2'
-              }`}
-            >
-              {head.title}
-            </a>
+            {/^https:\/\//.test(head.url) ? (
+              <a
+                href={head.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`text-[13px] leading-snug no-underline hover:underline ${
+                  c.bestTier <= 2 && !c.opinionOnly ? 'font-semibold text-ink' : 'text-ink2'
+                }`}
+              >
+                {head.title}
+              </a>
+            ) : (
+              // A vendor link that is not https is shown as text, never as a link.
+              <span
+                className={`text-[13px] leading-snug ${
+                  c.bestTier <= 2 && !c.opinionOnly ? 'font-semibold text-ink' : 'text-ink2'
+                }`}
+              >
+                {head.title}
+              </span>
+            )}
             <span className="flex flex-wrap items-center gap-1.5">
               {tickers.map((t) => (
                 <TickerChip key={t} ticker={t} />

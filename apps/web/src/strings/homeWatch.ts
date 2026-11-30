@@ -16,6 +16,9 @@ export const homeWatch = {
   hiddenNews: (n: number) =>
     `${n} opinion and tier 3 or 4 ${n === 1 ? 'piece' : 'pieces'} hidden. Show`,
   hideNews: 'Hide opinion and tier 3 or 4 pieces',
+  newTag: 'New',
+  /** The realtime state of Latest news (ADR 0061 confirmation round). */
+  newsLive: 'Updating: new stories appear as they are stored',
   since: 'Since last close',
   clustered: 'Clustered',
   collapse: 'Collapse panel',
@@ -135,6 +138,8 @@ export const homeWatchAr: Widen<typeof homeWatch> = {
   noPrimaryNews: 'لا أخبار من الوكالات أو المصادر الأولية عن رموزك منذ آخر إغلاق.',
   hiddenNews: (n: number) => `${n} من مقالات الرأي والمستويين 3 و4 مخفية. اعرض`,
   hideNews: 'أخف مقالات الرأي والمستويين 3 و4',
+  newTag: 'جديد',
+  newsLive: 'تحديث تلقائي: تظهر الأخبار الجديدة فور تخزينها',
   since: 'منذ آخر إغلاق',
   clustered: 'مجمعة',
   collapse: 'طي اللوحة',
