@@ -59,7 +59,7 @@ delayed prices, labelled as such. The first live check is the first weekday sess
   first 15 minutes after the open (no call), and an empty snapshot up to 20 minutes after the open is recorded as
   skipped; later in the session an empty snapshot is still an error. Tests pin both.
 - Still to check against the official daily bar after the close: one ticker's last delayed price and the day's
-  close (the 2026-11-27 recording matched; ADR 0057 above).
+  close (the 2026-11-27 recording matched; ADR 0057 above). Now a nightly check (addendum 3).
 
 ## Addendum 2, 2026-11-30: strip prices owner-only
 
@@ -71,3 +71,14 @@ delayed prices, labelled as such. The first live check is the first weekday sess
   day": a failed or empty read of the quotes already falls back to it. The RLS test pins the new rule (a member
   reads 0 rows; checked failing without the migration).
 - To reopen it: Khaled confirms the terms allow display to members, then a migration restores the member policy.
+
+## Addendum 3, 2026-11-30: the nightly close check
+
+- The nightly reconcile job (`reconcile-nightly`, 00:45 UTC, also run by hand) now compares SPY's stored delayed
+  price in `price_quotes` (the strip) and in `market_quotes` (search) with Massive's official daily close for the
+  same session, within the project's close tolerance (0.05%, at least 0.01).
+- A copy whose session has not finished, or whose session is older than the 14 days of bars fetched, is named in
+  the run's details (`quoteSkipped`) instead of compared. A difference beyond tolerance fails the run, which the
+  Status page shows like any failed job.
+- Why it matters: after the bell the strip keeps the delayed price next to the stored daily bar of the same
+  session, so a delayed price that is not the close would sit beside the real close unnoticed.

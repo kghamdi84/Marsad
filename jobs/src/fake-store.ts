@@ -47,6 +47,7 @@ import type {
   SentimentBreadthRow,
   SourceStatusUpdate,
   Store,
+  StoredDelayedQuote,
   StoredMovers,
   UniverseRow,
 } from './store.js';
@@ -99,6 +100,8 @@ export interface FakeLog {
 
 export interface FakeSeed {
   fred?: Record<string, FredObservation[]>;
+  /** What getDelayedQuotes returns, for any ticker. */
+  delayedQuotes?: StoredDelayedQuote[];
   heartbeats?: SourceHeartbeat[];
   holidays?: UpcomingRow[];
   /** Previous stale/recovered state per source, as stored by earlier runs. */
@@ -139,6 +142,7 @@ export function fakeStore(seed: FakeSeed | Record<string, FredObservation[]> = {
     typeof x === 'object' &&
     x !== null &&
     ('fred' in x ||
+      'delayedQuotes' in x ||
       'heartbeats' in x ||
       'holidays' in x ||
       'health' in x ||
@@ -326,6 +330,7 @@ export function fakeStore(seed: FakeSeed | Record<string, FredObservation[]> = {
       log.splits.push([...splits]);
       return Promise.resolve(splits.length);
     },
+    getDelayedQuotes: () => Promise.resolve([...(s.delayedQuotes ?? [])]),
     getFredRange: (series, from, to) =>
       Promise.resolve((fred[series] ?? []).filter((o) => o.date >= from && o.date <= to)),
     upsertInstruments: (companies: readonly CompanyRef[]) => {
