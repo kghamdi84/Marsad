@@ -49,6 +49,13 @@ export const homeWatch = {
           resistance === null ? 'no resistance level above' : `resistance ${resistance}`,
         ].join(' · ') + '. Where price turned before, not a forecast.',
   emptyImp: 'Nothing high impact since the last close.',
+  /** Silence is never calm (ADR 0060): the empty list says whether the feeds behind it are current. */
+  impFeeds: (stale: readonly string[], unknown: boolean) =>
+    unknown
+      ? 'Feed status not loaded, so an empty list may be a quiet feed.'
+      : stale.length === 0
+        ? 'Every feed behind this list is current.'
+        : `Stale, so this list may be missing items: ${stale.join(', ')}.`,
   emptyNews: 'No news for your watchlist yet.',
   emptyFeed: 'No events in the last two days.',
   loading: 'Loading',
@@ -148,6 +155,12 @@ export const homeWatchAr: Widen<typeof homeWatch> = {
           resistance === null ? 'لا مقاومة أعلى' : `المقاومة ${resistance}`,
         ].join(' · ') + '. حيث انعكس السعر سابقًا، وليس توقعًا.',
   emptyImp: 'لا شيء عالي التأثير منذ آخر إغلاق.',
+  impFeeds: (stale: readonly string[], unknown: boolean) =>
+    unknown
+      ? 'لم تُحمّل حالة المصادر، لذا قد تكون القائمة الفارغة مصدرًا متوقفًا.'
+      : stale.length === 0
+        ? 'كل المصادر وراء هذه القائمة محدّثة.'
+        : `مصادر متأخرة، لذا قد تنقص القائمة عناصر: ${stale.join('، ')}.`,
   emptyNews: 'لا أخبار لقائمتك بعد.',
   emptyFeed: 'لا أحداث خلال آخر يومين.',
   loading: 'جار التحميل',

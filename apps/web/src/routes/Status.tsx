@@ -21,7 +21,8 @@ import {
 } from '../lib/status';
 import { useDisplay } from '../lib/display';
 import { Card, ScrollX, Segmented } from '../components/Card';
-import { AutoGrid, Num, PageTitle, Pill, type Tone } from '../components/ui/kit';
+import { Num, PageTitle, Pill, type Tone } from '../components/ui/kit';
+import { CardGrid } from '../components/ui/SummaryCard';
 import { zoneName } from '../components/Clock';
 import { useView } from '../lib/view';
 import { t } from '../strings';
@@ -686,12 +687,12 @@ export function Status() {
       )}
       <div id="status-details" className="scroll-mt-4">
         {tab === 'overview' ? (
-          <AutoGrid min={380} className="items-start">
+          <CardGrid>
             <JobStrips />
             <Costs />
             <SystemAlerts data={q.data} />
             <Latency />
-          </AutoGrid>
+          </CardGrid>
         ) : (
           <>
             {tab === 'jobs' && <JobStrips />}

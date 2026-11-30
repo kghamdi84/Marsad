@@ -181,7 +181,7 @@ function EventStudySummary({ data }: { data: RegimeData }) {
   );
 }
 
-function BreadthSummary({ data }: { data: RegimeData }) {
+export function BreadthSummary({ data }: { data: RegimeData }) {
   const last = data.breadth.at(-1);
   const now = last ? breadthReading(last) : null;
   const pctText = (v: number | null) => (v === null ? r.noData : `${fixed(v, 1)}%`);
@@ -337,7 +337,7 @@ function MeasureRow({ label, obs, digits = 2 }: { label: string; obs: Obs[]; dig
   );
 }
 
-function MeasureSummary({
+export function MeasureSummary({
   id,
   card,
   title,
