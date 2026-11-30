@@ -136,6 +136,9 @@ test('the company page shows the summary, a drawn chart, labelled filings and ho
   ).toHaveAttribute('aria-pressed', 'true');
   // 52-week range in the legend: closes rise 0.5 a day for 252 sessions, highs 2 above and lows 2 below the close.
   await expect(page.getByText(/52-week range \$172\.50 to \$302\.00/)).toBeVisible();
+  // Readouts (ADR 0060): relative volume is the last volume over the 20 before it (1,000,000 / 1,000,010.5).
+  await expect(page.getByText(/Relative volume: 1\.00x the 20-session average/)).toBeVisible();
+  await expect(page.getByTestId('short-sma200')).toHaveCount(0);
 
   // 08:57 ET pre-market on the 23rd, so the 8-K marker sits on the 23rd's bar. It is the newest marker, so its
   // detail line shows under the chart until another is picked; F is an 8-K that is not results.
@@ -237,6 +240,18 @@ test('silence never looks like calm: a bar older than the last finished session 
   await expect(
     page.getByText('STALE: latest bar is 2026-11-23, expected 2026-11-24'),
   ).toBeVisible();
+});
+
+test('an average without enough stored history says so instead of drawing a short line (ADR 0060)', async ({
+  page,
+}) => {
+  await mock(page, '2026-11-24');
+  await page.route('**/rest/v1/daily_bars**', (r) => json(r, bars('2026-11-24').slice(-150)));
+  await page.goto('/study/NVDA');
+  await expect(page.getByTestId('short-sma200')).toHaveText(
+    'SMA 200: insufficient history (150 of 200)',
+  );
+  await expect(page.getByTestId('short-sma50')).toHaveCount(0);
 });
 
 test('a ticker with no stored bars says so instead of showing an empty chart', async ({ page }) => {

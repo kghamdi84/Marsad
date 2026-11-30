@@ -438,6 +438,19 @@ export function CompanyOverview({
               {h.sma200}
             </span>
           )}
+          {year.isSuccess &&
+            (
+              [
+                [prefs.sma50, h.sma50, 50],
+                [prefs.sma200, h.sma200, 200],
+              ] as const
+            )
+              .filter(([on, , need]) => on && full.length < need)
+              .map(([, name, need]) => (
+                <span key={need} data-testid={`co-short-${need}`}>
+                  {h.shortHistory(name, full.length, need)}
+                </span>
+              ))}
           {prefs.levels && levelsQuery.data && (
             <span data-testid="co-levels">
               {h.nearest(levelText(nearest.support), levelText(nearest.resistance))}

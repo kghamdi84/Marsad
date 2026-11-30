@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { AlertTriangle, ChevronRight } from 'lucide-react';
 import { Tr } from '../../lib/display';
@@ -57,6 +57,13 @@ export function MoreLink({
 }
 
 /**
+ * Set on a detail page that shows a card's summary above its full content (ADR 0060): the summary keeps its
+ * headline, warning and provenance, drops its "More details" link (it would point at the page itself) and takes
+ * `-summary` ids, so they never clash with the full card's ids below it.
+ */
+export const SummaryOnDetail = createContext(false);
+
+/**
  * A summary card (ADR 0060), top to bottom: the title and a state chip in words; one headline figure or state;
  * one line of why; a warning line whenever an input is missing, stale, under 30 cases or lagged; at most five rows;
  * a footer with the source and as-of at the start and "More details" at the end.
@@ -92,6 +99,8 @@ export function SummaryCard({
   span?: 1 | 2;
   children?: ReactNode;
 }) {
+  const onDetail = useContext(SummaryOnDetail);
+  if (onDetail) id = `${id}-summary`;
   return (
     <section
       aria-labelledby={id}
@@ -101,6 +110,7 @@ export function SummaryCard({
       <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-1 ps-3 pe-2">
         <h2 id={id} className="min-w-0 flex-1 text-[13px] leading-[1.4] font-semibold text-ink">
           <Tr text={title} />
+          {onDetail && <span className="sr-only">{t.common.summarySuffix}</span>}
         </h2>
         {state}
       </div>
@@ -121,7 +131,7 @@ export function SummaryCard({
         <span className="py-2 text-[11px] text-ink3">
           {asOf ? t.common.sourceAsOf(source, asOf) : t.common.sourceUnavailable(source)}
         </span>
-        {more}
+        {!onDetail && more}
       </div>
     </section>
   );

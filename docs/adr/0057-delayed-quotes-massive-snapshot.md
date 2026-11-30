@@ -60,3 +60,14 @@ delayed prices, labelled as such. The first live check is the first weekday sess
   skipped; later in the session an empty snapshot is still an error. Tests pin both.
 - Still to check against the official daily bar after the close: one ticker's last delayed price and the day's
   close (the 2026-11-27 recording matched; ADR 0057 above).
+
+## Addendum 2, 2026-11-30: strip prices owner-only
+
+- Khaled, 2026-11-30: "make strip prices owner-only for now". Showing Massive Stocks Starter prices to members may
+  count as redistribution under the plan terms, the reason `market_quotes` is owner-only (ADR 0060).
+- Migration `20270114000000_price_quotes_owner_only.sql` replaces the member read policy on `price_quotes` with an
+  owner read policy (`private.is_mfa() and private.is_app_owner()`). No rows change.
+- Members keep the stored daily close on the strip, the freshness chip and the company overview, labelled "End of
+  day": a failed or empty read of the quotes already falls back to it. The RLS test pins the new rule (a member
+  reads 0 rows; checked failing without the migration).
+- To reopen it: Khaled confirms the terms allow display to members, then a migration restores the member policy.
