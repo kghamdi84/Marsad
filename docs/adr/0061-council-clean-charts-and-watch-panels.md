@@ -215,3 +215,10 @@ Khaled asked to fold the filings card into Latest news as well. Watch now has on
 - **The lower tabs** hold Calendar and Dividends only. The old "News and filings" card (`NewsCard.tsx`) is removed.
 - **What was given up:** the per-item impact score and the "why it matters" line for news and filings outside the
   pinned top three. The pinned rows still say why (for example "8-K filed: Executive or director change").
+
+The four members reviewed Watch after the fold, on desktop and phone. All four failed it on one contradiction: the
+tape said "No events in the last two days" directly under a pinned 8-K. Fixed:
+
+- The tape's empty line now reads "No halts, alerts or movers in the last two days".
+- Its note now reads "Prices delayed 15 min. Halts as published."
+- The cockpit names every filing it counts, up to three, so "2 Tier 1 filings" lists both.

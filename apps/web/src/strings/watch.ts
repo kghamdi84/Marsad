@@ -212,10 +212,10 @@ export const watch = {
       moreToday: (n: number) => `${n} more today`,
       noEvents: 'No scheduled releases today',
       calendarNone: 'Calendar not stored yet',
-      filings: (n: number, first: string) =>
+      filings: (n: number, names: string, more: number) =>
         n === 0
           ? 'No Tier 1 filing since the last close'
-          : `${n} Tier 1 filing${n === 1 ? '' : 's'}: ${first}`,
+          : `${n} Tier 1 filing${n === 1 ? '' : 's'}: ${names}${more > 0 ? ` and ${more} more` : ''}`,
       filingsUnavailable: 'Filings unavailable',
       exitsNone: 'No holdings recorded',
       exitsNoneSub: 'Add holdings on Portfolio to check their exit rules.',

@@ -264,7 +264,9 @@ test('watch: market strip, watchlist, sector heatmap, movers, gap scanner and ne
   if (test.info().project.name === 'desktop') {
     // Events holds Highest impact and the feed, with no News filter, so no item appears in two panels (ADR 0061).
     const events = page.getByRole('region', { name: 'Events' });
-    await expect(events).toContainText('Prices delayed 15 min. Filings and halts as published.');
+    await expect(events).toContainText('Prices delayed 15 min. Halts as published.');
+    // The tape holds halts, alerts and movers only, so its empty line names them (ADR 0061 review).
+    await expect(events).toContainText('No halts, alerts or movers in the last two days.');
     await expect(events.getByRole('button', { name: 'News', exact: true })).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Market feed' })).toHaveCount(0);
     await latest.getByRole('button', { name: 'NVDA', exact: true }).first().hover();
