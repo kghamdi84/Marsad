@@ -70,6 +70,13 @@ export interface SourceStatusUpdate {
 }
 
 /** The writes jobs need. Implemented over Supabase here and by fakes in tests. */
+export interface StoredDelayedQuote {
+  table: 'price_quotes' | 'market_quotes';
+  price: number;
+  /** The US Eastern session the price belongs to. */
+  sessionDate: string | null;
+}
+
 export interface Store {
   upsertGprDays(days: readonly GprDay[], fetchedAt: Date): Promise<number>;
   upsertFredObservations(
@@ -81,6 +88,11 @@ export interface Store {
   upsertSplits(splits: readonly Split[], fetchedAt: Date): Promise<number>;
   /** Stored FRED observations for a series between two dates, inclusive, oldest first. */
   getFredRange(series: string, from: string, to: string): Promise<FredObservation[]>;
+  /**
+   * The stored delayed quote of a ticker in each table that holds one: the strip's `price_quotes` (Massive rows,
+   * ADR 0057) and search's `market_quotes` (ADR 0060). For the nightly check against the official daily close.
+   */
+  getDelayedQuotes(ticker: string): Promise<StoredDelayedQuote[]>;
   upsertInstruments(companies: readonly CompanyRef[]): Promise<number>;
   upsertFilings(cik: string, filings: readonly Filing[], fetchedAt: Date): Promise<number>;
   upsertHalts(halts: readonly Halt[], seenAt: Date): Promise<number>;
@@ -437,6 +449,32 @@ export function supabaseStore(url: string, secretKey: string): Store {
         for (const r of rows)
           out.push({ date: r.date as string, value: r.value === null ? null : Number(r.value) });
         if (rows.length < 1000) break;
+      }
+      return out;
+    },
+    async getDelayedQuotes(ticker) {
+      const [strip, search] = await Promise.all([
+        db
+          .from('price_quotes')
+          .select('price, session_date')
+          .eq('ticker', ticker)
+          .eq('source', 'massive')
+          .maybeSingle(),
+        db.from('market_quotes').select('price, session_date').eq('ticker', ticker).maybeSingle(),
+      ]);
+      if (strip.error) throw new Error(`price_quotes read failed: ${strip.error.message}`);
+      if (search.error) throw new Error(`market_quotes read failed: ${search.error.message}`);
+      const out: StoredDelayedQuote[] = [];
+      for (const [table, row] of [
+        ['price_quotes', strip.data],
+        ['market_quotes', search.data],
+      ] as const) {
+        if (!row) continue;
+        out.push({
+          table,
+          price: Number(row.price),
+          sessionDate: (row.session_date as string | null) ?? null,
+        });
       }
       return out;
     },

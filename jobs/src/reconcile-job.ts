@@ -151,6 +151,33 @@ export async function runReconcileJob(deps: ReconcileDeps): Promise<JobRunRecord
             : `minute bars unavailable: ${minutes.display} (${minutes.kind})`,
         });
       }
+      // Delayed quotes (ADR 0057): after the bell the stored delayed price is stamped at the close, so for a completed
+      // session it must equal the official daily close. Checked for the strip's and search's copies of SPY. A copy
+      // whose session is not finished, or older than the bars fetched, is named in the details, not compared.
+      const closes = new Map((daily.data.value ?? []).map((b) => [etDate(new Date(b.t)), b.c]));
+      const quoteChecks: string[] = [];
+      const quoteSkipped: string[] = [];
+      for (const q of await store.getDelayedQuotes(VWAP_TICKER)) {
+        const copy = q.table === 'price_quotes' ? 'strip' : 'search';
+        const close = q.sessionDate === null ? undefined : closes.get(q.sessionDate);
+        if (q.sessionDate === null || lastDay === null || q.sessionDate > lastDay) {
+          quoteSkipped.push(`${copy}: session ${q.sessionDate ?? 'unknown'} not finished`);
+          continue;
+        }
+        if (close === undefined) {
+          quoteSkipped.push(`${copy}: no daily bar for ${q.sessionDate} in the last 14 days`);
+          continue;
+        }
+        quoteChecks.push(`${copy} ${q.sessionDate}`);
+        checks.push(
+          compareValues(
+            `Delayed ${copy} price ${VWAP_TICKER} ${q.sessionDate}`,
+            { label: `stored ${q.table}`, value: q.price },
+            { label: 'Massive daily close', value: close },
+            { abs: TOLERANCES.closeAbs, rel: TOLERANCES.closeRel },
+          ),
+        );
+      }
       const report = buildReport(checks, now());
       if (report.failed.length > 0) {
         throw new Error(
@@ -162,7 +189,7 @@ export async function runReconcileJob(deps: ReconcileDeps): Promise<JobRunRecord
       }
       return {
         rows: checks.length,
-        details: { checks: checks.length, dates: compared, vwapDates },
+        details: { checks: checks.length, dates: compared, vwapDates, quoteChecks, quoteSkipped },
       };
     },
     () => now().getTime(),

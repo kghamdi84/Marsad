@@ -173,6 +173,38 @@ describe('runReconcileJob', () => {
     });
   });
 
+  it('checks the stored delayed SPY prices against the official close of their session (ADR 0057)', async () => {
+    // 2026-11-23 closed at 102 (the hand-built bars); 2026-11-24 is today's unfinished session.
+    const { store } = fakeStore({
+      fred: matching,
+      delayedQuotes: [
+        { table: 'price_quotes', price: 102, sessionDate: '2026-11-23' },
+        { table: 'market_quotes', price: 102.04, sessionDate: '2026-11-23' },
+      ],
+    });
+    const run = await runReconcileJob({ http: http(), cfg, store, now: () => NOW });
+    expect(run.status).toBe('ok');
+    expect(run.rows_written).toBe(14);
+    expect(run.details).toMatchObject({
+      quoteChecks: ['strip 2026-11-23', 'search 2026-11-23'],
+      quoteSkipped: [],
+    });
+  });
+
+  it('fails when a stored delayed price differs from the close by more than 0.05%, and skips an unfinished session', async () => {
+    const { store } = fakeStore({
+      fred: matching,
+      delayedQuotes: [
+        { table: 'price_quotes', price: 101.8, sessionDate: '2026-11-23' },
+        { table: 'market_quotes', price: 103.5, sessionDate: '2026-11-24' },
+      ],
+    });
+    const run = await runReconcileJob({ http: http(), cfg, store, now: () => NOW });
+    expect(run.status).toBe('error');
+    expect(run.error).toContain('Delayed strip price SPY 2026-11-23');
+    expect(run.error).not.toContain('search');
+  });
+
   it('fails loudly when a value disagrees beyond tolerance', async () => {
     const bad = {
       ...matching,
