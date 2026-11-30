@@ -14,8 +14,8 @@ export const homeWatch = {
   showMore: (n: number) => `Show ${n} more`,
   noPrimaryNews: 'No wire or primary-source news on your names since the last close.',
   hiddenNews: (n: number) =>
-    `${n} opinion and tier 3 or 4 ${n === 1 ? 'piece' : 'pieces'} hidden. Show`,
-  hideNews: 'Hide opinion and tier 3 or 4 pieces',
+    `${n} opinion or lower-tier ${n === 1 ? 'piece' : 'pieces'} hidden. Show`,
+  hideNews: 'Hide opinion and lower-tier pieces',
   newTag: 'New',
   /** The realtime state of Latest news (ADR 0061 confirmation round). */
   newsLive: 'Updating: new stories appear as they are stored',

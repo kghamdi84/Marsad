@@ -179,3 +179,20 @@ News in one place (momentum trader and coach, done in the same round):
   only, and its tab reads Filings.
 - **What was given up:** impact scores are no longer shown for news items. Every news item is still labelled with
   its tier and, where it applies, as opinion.
+
+### Final build and phone review
+
+The four members reviewed the exact build that went live, at commit e80a35d, on desktop, iPad and a 390 by 844
+phone.
+
+- **Verdict:** Study and Watch PASS from all four, with nothing blocking.
+- **What they read on Study in five seconds:**
+  - NVDA fell from 243.37 to 150.49, about 26% under both averages;
+  - resistance at 170.31, about 1.6 daily ranges above;
+  - the 3-month low about 2 daily ranges below;
+  - an 8.6% daily range;
+  - nothing that prompts a trade.
+- **Watch on the phone:** stale data and empty states are stated, every story appears once, and opinion stays
+  collapsed.
+- **Wording change:** three members asked to reword the hidden row. It now reads "1 opinion or lower-tier piece
+  hidden. Show".

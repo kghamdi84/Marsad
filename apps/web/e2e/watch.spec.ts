@@ -249,7 +249,7 @@ test('watch: market strip, watchlist, sector heatmap, movers, gap scanner and ne
   await expect(latest).toContainText(
     'No wire or primary-source news on your names since the last close.',
   );
-  await latest.getByRole('button', { name: /opinion and tier 3 or 4 pieces hidden/ }).click();
+  await latest.getByRole('button', { name: /opinion or lower-tier pieces hidden/ }).click();
   await expect(latest.getByText('Opinion').first()).toBeVisible();
   await expect(latest.getByText(/^Tier \d/).first()).toBeVisible();
   await expect(latest.getByRole('link', { name: 'NVDA headline' })).toHaveAttribute(

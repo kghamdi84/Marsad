@@ -271,9 +271,9 @@ export const watch = {
       highlight: 'Highlight of the day',
       /** ADR 0061: opinion and tier 3 or 4 never lead. */
       noPrimary: 'No tier 1 or 2 story since the last close, so no highlight.',
-      hidden: (k: number) => `${k} opinion and tier 3 or 4 ${k === 1 ? 'piece' : 'pieces'}, hidden`,
+      hidden: (k: number) => `${k} opinion or lower-tier ${k === 1 ? 'piece' : 'pieces'} hidden`,
       hideRest: (k: number) =>
-        `Hide the ${k} opinion and tier 3 or 4 ${k === 1 ? 'piece' : 'pieces'}`,
+        `Hide the ${k} opinion or lower-tier ${k === 1 ? 'piece' : 'pieces'}`,
       impact: { high: 'High impact', medium: 'Medium', low: 'Low' } as Record<string, string>,
       secEdgar: 'SEC EDGAR',
       tier: (n: number) => `Tier ${n}`,
