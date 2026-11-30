@@ -118,4 +118,21 @@ describe('runMassiveQuotesJob', () => {
     expect(t.log.quotes).toHaveLength(0);
     expect(t.log.status).toHaveLength(0);
   });
+  // Seen live on 2026-11-30: at 09:30, 09:35 and 09:40 ET the 15-minute-delayed snapshot had no trade of the day.
+  it('in the first 15 minutes after the open the delay has not reached the open: skipped, no call', async () => {
+    const t = setup(new Date('2026-11-24T14:35:00Z')); // 09:35 ET
+    const run = await runMassiveQuotesJob(t.deps);
+    expect(run.status).toBe('skipped');
+    expect(run.details).toMatchObject({
+      skipped: 'the 15-minute delay has not reached the open yet',
+    });
+    expect(t.log.urls).toHaveLength(0);
+  });
+  it('an empty snapshot a few minutes later is still expected; later in the day it is an error', async () => {
+    const empty = JSON.stringify({ status: 'OK', count: 0, tickers: [] });
+    const early = setup(new Date('2026-11-24T14:47:00Z'), 200, empty); // 09:47 ET
+    expect((await runMassiveQuotesJob(early.deps)).status).toBe('skipped');
+    const late = setup(new Date('2026-11-24T16:00:00Z'), 200, empty); // 11:00 ET
+    expect((await runMassiveQuotesJob(late.deps)).status).toBe('error');
+  });
 });

@@ -56,6 +56,8 @@ export async function runMarketQuotesJob(deps: MarketDeps): Promise<JobRunRecord
       const r = await fetchMarketSnapshot(http, cfg);
       if (!r.ok) throw new Error(`Massive market snapshot unavailable: ${r.display} (${r.kind})`);
       const quotes = (r.data.value ?? []).map((q) => stampAtClose(q, window.sessionClose));
+      if (quotes.length === 0 && window.warmingUp)
+        return { rows: 0, skipped: 'no delayed trade yet in the first minutes after the open' };
       if (quotes.length < MIN_MARKET_QUOTES)
         throw new Error(
           `Massive market snapshot priced only ${quotes.length} tickers (expected at least ${MIN_MARKET_QUOTES})`,
