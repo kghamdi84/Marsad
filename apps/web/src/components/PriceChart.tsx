@@ -12,8 +12,10 @@ import {
   type Time,
 } from 'lightweight-charts';
 import {
+  atr,
   bollinger as bands,
   ema,
+  macd,
   rsi,
   sma,
   toFixedHalfUp,
@@ -40,6 +42,9 @@ export interface ChartToggles {
   ema20: boolean;
   rsi: boolean;
   volume: boolean;
+  /** Study only (ADR 0060): MACD (12, 26, 9) and ATR 14 in lower panes, at most two lower panes. */
+  macd?: boolean;
+  atr?: boolean;
 }
 
 function token(name: string, fallback: string): string {
@@ -173,6 +178,8 @@ export default function PriceChart({
         .addSeries(LineSeries, {
           color: warn,
           lineWidth: 2,
+          // Long dash, so the two averages differ without colour (ADR 0060).
+          lineStyle: 3,
           title: 'SMA 200',
           lastValueVisible: false,
         })
@@ -182,7 +189,7 @@ export default function PriceChart({
         .addSeries(LineSeries, {
           color: emaColor,
           lineWidth: 1,
-          lineStyle: 2,
+          lineStyle: 1,
           title: 'EMA 20',
           lastValueVisible: false,
         })
@@ -224,11 +231,55 @@ export default function PriceChart({
           light: document.documentElement.dataset['theme'] === 'light',
         }),
       );
+    // Lower panes in a fixed order (RSI, MACD, ATR); the Study switch keeps at most two on.
+    let pane = 0;
     if (toggles.rsi) {
-      const r = chart.addSeries(LineSeries, { color: fg, lineWidth: 1, title: 'RSI 14' }, 1);
+      pane += 1;
+      const r = chart.addSeries(LineSeries, { color: fg, lineWidth: 1, title: 'RSI 14' }, pane);
       r.setData(line(dates, rsi(closes, 14)));
       r.createPriceLine({ price: 70, color: down, lineStyle: 2, lineWidth: 1, title: '70' });
       r.createPriceLine({ price: 30, color: up, lineStyle: 2, lineWidth: 1, title: '30' });
+    }
+    if (toggles.macd) {
+      pane += 1;
+      const m = macd(closes, 12, 26, 9);
+      chart
+        .addSeries(
+          HistogramSeries,
+          { title: 'MACD hist', priceLineVisible: false, lastValueVisible: false },
+          pane,
+        )
+        .setData(
+          m.histogram.flatMap((v, i) =>
+            v === null
+              ? []
+              : [{ time: dates[i] as Time, value: v, color: v >= 0 ? `${up}99` : `${down}99` }],
+          ),
+        );
+      chart
+        .addSeries(LineSeries, { color: fg, lineWidth: 1, title: 'MACD 12, 26' }, pane)
+        .setData(line(dates, m.line));
+      chart
+        .addSeries(
+          LineSeries,
+          { color: text, lineWidth: 1, lineStyle: 2, title: 'Signal 9', lastValueVisible: false },
+          pane,
+        )
+        .setData(line(dates, m.signal));
+    }
+    if (toggles.atr) {
+      pane += 1;
+      chart.addSeries(LineSeries, { color: fg, lineWidth: 1, title: 'ATR 14' }, pane).setData(
+        line(
+          dates,
+          atr(
+            bars.map((b) => b.high),
+            bars.map((b) => b.low),
+            closes,
+            14,
+          ),
+        ),
+      );
     }
 
     const barDates = new Set(dates);

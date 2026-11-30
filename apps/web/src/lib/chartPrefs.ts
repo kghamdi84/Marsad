@@ -11,6 +11,9 @@ export interface ChartPrefs {
   ema20: boolean;
   rsi: boolean;
   volume: boolean;
+  /** Study only: MACD (12, 26, 9) and ATR 14 panes. */
+  macd: boolean;
+  atr: boolean;
   /** Support and resistance zones (levels-2). */
   levels: boolean;
 }
@@ -21,8 +24,26 @@ export const DEFAULT_CHART_PREFS: ChartPrefs = {
   ema20: false,
   rsi: false,
   volume: true,
+  macd: false,
+  atr: false,
   levels: true,
 };
+
+/** The lower panes, in the order the chart draws them; at most two are on at once. */
+export const LOWER_PANES = ['rsi', 'macd', 'atr'] as const;
+export const MAX_LOWER_PANES = 2;
+
+/** Turning a lower pane on when two are on turns off the first of the others, so the price stays readable. */
+export function toggleLowerPane(p: ChartPrefs, k: (typeof LOWER_PANES)[number]): ChartPrefs {
+  const next = { ...p, [k]: !p[k] };
+  if (!next[k]) return next;
+  const on = LOWER_PANES.filter((x) => next[x]);
+  if (on.length > MAX_LOWER_PANES) {
+    const drop = on.find((x) => x !== k);
+    if (drop) next[drop] = false;
+  }
+  return next;
+}
 
 const KEY = 'marsad.study.toggles';
 const EVENT = 'marsad:chart-prefs';

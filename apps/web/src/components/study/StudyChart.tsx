@@ -1,5 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import {
+  adx,
+  atr,
   priceLevels,
   resampleBars,
   toFixedHalfUp,
@@ -11,7 +13,7 @@ import {
 } from '@marsad/core';
 import type { ChartToggles, PriceLine } from '../PriceChart';
 import type { ChartZone } from '../chart/zones';
-import { useChartPrefs } from '../../lib/chartPrefs';
+import { LOWER_PANES, toggleLowerPane, useChartPrefs, type ChartPrefs } from '../../lib/chartPrefs';
 import { Info } from '../Info';
 import { Segmented, SkeletonCards, cardClass, useRemembered, useWide } from '../Card';
 import { Num, signedPct } from '../ui/kit';
@@ -159,6 +161,21 @@ export function StudyChart({
       });
   }, [markers, ov, shown, tf]);
   const levels = useMemo(() => priceLevels(bars), [bars]);
+  // ADX 14 and ATR 14 as readouts (ADR 0060): trend strength and the day's typical range, for sizing a stop.
+  const readouts = useMemo(() => {
+    const hi = bars.map((b) => b.high);
+    const lo = bars.map((b) => b.low);
+    const cl = bars.map((b) => b.close);
+    const lastOf = (v: readonly (number | null)[]) => v.at(-1) ?? null;
+    const adxV = lastOf(adx(hi, lo, cl, 14).adx);
+    const atrV = lastOf(atr(hi, lo, cl, 14));
+    const close = cl.at(-1) ?? null;
+    return {
+      adx: adxV === null ? null : toFixedHalfUp(adxV, 1),
+      atr: atrV === null ? null : usd(atrV),
+      atrPct: atrV === null || !close ? null : toFixedHalfUp((atrV / close) * 100, 1),
+    };
+  }, [bars]);
   // Ranked by distance from the close on each side: R1 and S1 are the nearest. Phones show only those two.
   const ranked = useMemo(() => {
     const rank = (kind: 'support' | 'resistance') =>
@@ -230,8 +247,18 @@ export function StudyChart({
       {label}
     </button>
   );
-  const chip = (k: keyof ChartToggles, label: string) =>
-    pill(toggles[k], label, () => setToggles({ ...toggles, [k]: !toggles[k] }), k);
+  const chip = (k: keyof ChartPrefs, label: string) =>
+    pill(
+      toggles[k],
+      label,
+      () =>
+        setToggles(
+          (LOWER_PANES as readonly string[]).includes(k)
+            ? toggleLowerPane(toggles, k as (typeof LOWER_PANES)[number])
+            : { ...toggles, [k]: !toggles[k] },
+        ),
+      k,
+    );
 
   return (
     <section aria-labelledby="chart-h" className={`${cardClass} gap-2.5`}>
@@ -244,6 +271,8 @@ export function StudyChart({
           {chip('sma200', t.study.sma200)}
           {chip('ema20', t.study.ema20)}
           {chip('rsi', ui.rsiChip(summary.rsi14 === null ? null : toFixedHalfUp(summary.rsi14, 1)))}
+          {chip('macd', ui.macdChip)}
+          {chip('atr', ui.atrChip)}
           {chip('volume', t.study.volume)}
           {pill(bollinger, rc.indicatorNames['bollinger'] ?? '', () => setBollinger(!bollinger))}
         </div>
@@ -287,7 +316,10 @@ export function StudyChart({
             bars={shown}
             markers={placed}
             toggles={toggles}
-            height={wide ? 300 : 240}
+            // Each lower pane adds room, so the price keeps its height (ADR 0060).
+            height={
+              (wide ? 300 : 240) + (wide ? 100 : 80) * LOWER_PANES.filter((k) => toggles[k]).length
+            }
             visibleSessions={visible}
             onPick={setPicked}
             bollinger={bollinger}
@@ -308,6 +340,9 @@ export function StudyChart({
           </Num>
         </span>
       </div>
+      <p className="text-xs text-ink2">
+        <Num>{ui.readouts(readouts.adx, readouts.atr, readouts.atrPct)}</Num>
+      </p>
       <p className="text-xs text-ink2">
         {ui.trendLine(
           t.study.trendLabels[summary.trend],
