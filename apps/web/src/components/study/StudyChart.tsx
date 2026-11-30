@@ -341,7 +341,14 @@ export function StudyChart({
         </span>
       </div>
       <p className="text-xs text-ink2">
-        <Num>{ui.readouts(readouts.adx, readouts.atr, readouts.atrPct)}</Num>
+        <Num>
+          {ui.readouts(
+            readouts.adx,
+            readouts.atr,
+            readouts.atrPct,
+            summary.rvol20 === null ? null : toFixedHalfUp(summary.rvol20, 2),
+          )}
+        </Num>
       </p>
       <p className="text-xs text-ink2">
         {ui.trendLine(
@@ -350,6 +357,19 @@ export function StudyChart({
           summary.sma200 === null ? t.study.unavailable : usd(summary.sma200),
         )}
       </p>
+      {(
+        [
+          ['sma50', t.study.sma50, 50],
+          ['sma200', t.study.sma200, 200],
+          ['ema20', t.study.ema20, 20],
+        ] as const
+      )
+        .filter(([k, , need]) => toggles[k] && bars.length < need)
+        .map(([k, name, need]) => (
+          <p key={k} data-testid={`short-${k}`} className="text-xs text-warn">
+            <Num>{ui.shortHistory(name, bars.length, need)}</Num>
+          </p>
+        ))}
       {levelsOn && (
         <p className="text-xs text-ink3">
           <Num>

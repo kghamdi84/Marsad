@@ -191,3 +191,23 @@ Each batch is typechecked, tested, run through e2e and checked against the bundl
 The grid reads evenly because each card holds its summary, and its detail has a page built for it. Warnings never
 move behind a tap. Search answers "what is it trading at" for any listed ticker or ETF on the plan already paid for,
 always labelled as delayed. The work is large, so it ships in the batches above.
+
+## Addendum, 2026-11-30: closing the gaps
+
+Khaled asked to complete every pending redesign phase. An audit of this ADR against the code found three items
+not yet built; they are now built:
+
+- **Relative volume** (section 6): Study's readouts add "Relative volume: 1.40x the 20-session average" from core's
+  `rvol` (the last volume over the 20 sessions before it), or "insufficient history".
+- **Insufficient history** (section 6): when SMA 50, SMA 200 or EMA 20 is on and fewer bars are stored than its
+  period, Study says "SMA 200: insufficient history (150 of 200)" in the warning colour, and the Watch overview
+  says the same under its chart, instead of leaving the line silently missing.
+- **Detail page structure** (section 4): each Regime detail page now opens with the card's summary (headline,
+  coverage warning, source and as-of), then the history chart, then the full card. On the detail page the summary
+  drops its "More details" link, takes `-summary` ids and is named "<title> summary" for screen readers, so it
+  never clashes with the full card below it (`SummaryOnDetail` context in `ui/SummaryCard.tsx`).
+
+Checked and already in place: the levels caption and text list, S1 and R1 only on phones, the overview's shared
+hatch pattern, the event study's 90% interval bars (drawn inside the event-study card), the search labels, and
+Highest impact's one-line empty state. Everything else open on the checklist needs a paid plan (Supabase Pro,
+Massive options or real-time data).

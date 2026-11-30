@@ -41,6 +41,9 @@ export const homeWatch = {
   /** The overview chart's lines and nearest levels (ADR 0060). */
   sma50: 'SMA 50',
   sma200: 'SMA 200',
+  /** An average with too little stored history draws no line and says so (ADR 0060). */
+  shortHistory: (name: string, n: number, need: number) =>
+    `${name}: insufficient history (${n} of ${need})`,
   nearest: (support: string | null, resistance: string | null) =>
     support === null && resistance === null
       ? 'No support or resistance level in the stored bars.'
@@ -147,6 +150,8 @@ export const homeWatchAr: Widen<typeof homeWatch> = {
   emptyCo: 'لا رموز بعد. أضف رموزا إلى قائمة المراقبة من صفحة الدراسة.',
   sma50: 'المتوسط 50',
   sma200: 'المتوسط 200',
+  shortHistory: (name: string, n: number, need: number) =>
+    `${name}: تاريخ غير كافٍ (${n} من ${need})`,
   nearest: (support: string | null, resistance: string | null) =>
     support === null && resistance === null
       ? 'لا يوجد مستوى دعم أو مقاومة في الأسعار المخزنة.'

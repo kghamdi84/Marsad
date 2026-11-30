@@ -552,7 +552,12 @@ export const study = {
     /** Study's extra panes and readouts (ADR 0060). At most two lower panes at once. */
     macdChip: 'MACD (12, 26, 9)',
     atrChip: 'ATR 14',
-    readouts: (adx: string | null, atr: string | null, atrPct: string | null) =>
+    readouts: (
+      adx: string | null,
+      atr: string | null,
+      atrPct: string | null,
+      rvol: string | null,
+    ) =>
       [
         adx === null
           ? 'ADX 14: insufficient history'
@@ -560,7 +565,13 @@ export const study = {
         atr === null
           ? 'ATR 14: insufficient history'
           : `ATR 14: ${atr}${atrPct === null ? '' : ` (${atrPct}% of the close)`}, the typical daily range`,
+        rvol === null
+          ? 'Relative volume: insufficient history'
+          : `Relative volume: ${rvol}x the 20-session average`,
       ].join(' · '),
+    /** A moving average with too little history draws no line and says so (ADR 0060). */
+    shortHistory: (name: string, n: number, need: number) =>
+      `${name}: insufficient history (${n} of ${need})`,
     markerPrompt:
       'Tap a marker on the chart, or choose one from the list below, to see its detail here.',
     nextSession: (pct: string) => `${pct} next session`,

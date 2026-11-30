@@ -14,7 +14,9 @@ import { MeasuresCard } from '../components/regime/Measures';
 import { QualityScreen } from '../components/regime/QualityScreen';
 import { Recession } from '../components/regime/Recession';
 import { Rotation } from '../components/regime/Rotation';
+import { RegimeSummary } from '../components/regime/SummaryCards';
 import { REGIME_CARDS, isRegimeCard, type RegimeCard } from '../components/regime/cards';
+import { SummaryOnDetail } from '../components/ui/SummaryCard';
 import { PageHeader } from '../components/ui/kit';
 import { loadRegime, type RegimeData } from '../lib/regime';
 import { t } from '../strings';
@@ -190,8 +192,8 @@ function content(card: RegimeCard, d: RegimeData): { chart?: ReactNode; body: Re
 }
 
 /**
- * A Regime card's detail page (ADR 0060): the back link to the grid, the card's title, a history chart where a
- * year of stored data exists, then the full card as before, with every figure, source, date and warning. It reads
+ * A Regime card's detail page (ADR 0060): the back link to the grid, the card's title, its summary (the headline,
+ * any warning, the source and as-of), a history chart where a year of stored data exists, then the full card as before, with every figure, source, date and warning. It reads
  * the same query as the grid, so it opens at once from there and loads on its own from a link.
  */
 export function RegimeDetail() {
@@ -223,6 +225,11 @@ export function RegimeDetail() {
         <p role="alert" className="text-down">
           {q.error.message}
         </p>
+      )}
+      {q.data && (
+        <SummaryOnDetail.Provider value={true}>
+          <RegimeSummary card={card} data={q.data} />
+        </SummaryOnDetail.Provider>
       )}
       {view?.chart && <section className={cardClass}>{view.chart}</section>}
       {view?.body}

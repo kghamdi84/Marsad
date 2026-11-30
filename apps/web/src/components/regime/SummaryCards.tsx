@@ -375,56 +375,97 @@ export function MeasureSummary({
   );
 }
 
+/** One Regime card's summary, for the grid and for the top of its detail page. */
+export function RegimeSummary({ card, data }: { card: RegimeCard; data: RegimeData }) {
+  const v = r.volatility;
+  const cr = r.credit;
+  const un = r.uncertainty;
+  switch (card) {
+    case 'recession':
+      return <RecessionSummary data={data} />;
+    case 'fear-greed':
+      return <FearGreedSummary data={data} />;
+    case 'capitulation':
+      return <CapitulationSummary data={data} />;
+    case 'event-study':
+      return <EventStudySummary data={data} />;
+    case 'breadth':
+      return <BreadthSummary data={data} />;
+    case 'rotation':
+      return <RotationSummary data={data} />;
+    case 'geopolitics':
+      return <GeopoliticsSummary data={data} />;
+    case 'quality':
+      return <QualitySummary />;
+    case 'volatility':
+      return (
+        <MeasureSummary
+          id="volatility"
+          card="volatility"
+          title={v.title}
+          data={data}
+          rows={[
+            { label: v.vix, key: 'VIXCLS' },
+            { label: v.vix3m, key: 'VXVCLS' },
+          ]}
+        />
+      );
+    case 'credit':
+      return (
+        <MeasureSummary
+          id="credit"
+          card="credit"
+          title={cr.title}
+          data={data}
+          rows={[
+            { label: cr.hy, key: 'BAMLH0A0HYM2' },
+            { label: cr.ig, key: 'BAMLC0A0CM' },
+            { label: cr.dgs10, key: 'DGS10' },
+            { label: cr.curve3m, key: 'T10Y3M' },
+          ]}
+        />
+      );
+    case 'uncertainty':
+      return (
+        <MeasureSummary
+          id="uncertainty"
+          card="uncertainty"
+          title={un.title}
+          data={data}
+          rows={[
+            { label: un.gpr, key: 'gpr', obs: data.gpr, digits: 1 },
+            { label: un.epu, key: 'USEPUINDXD', digits: 1 },
+          ]}
+        />
+      );
+  }
+}
+
+/** The grid's order: the regime calls first, then the measures. */
+const GRID_ORDER: readonly RegimeCard[] = [
+  'recession',
+  'fear-greed',
+  'capitulation',
+  'event-study',
+  'breadth',
+  'rotation',
+  'geopolitics',
+  'quality',
+  'volatility',
+  'credit',
+  'uncertainty',
+];
+
 /**
  * The Regime grid (ADR 0060): one summary card per gauge, even in height, each opening its own detail page. Every
  * value comes from the same stored rows and core functions as the detail cards; warnings stay on the summary.
  */
 export function RegimeSummaryGrid({ data }: { data: RegimeData }) {
-  const v = r.volatility;
-  const cr = r.credit;
-  const un = r.uncertainty;
   return (
     <CardGrid>
-      <RecessionSummary data={data} />
-      <FearGreedSummary data={data} />
-      <CapitulationSummary data={data} />
-      <EventStudySummary data={data} />
-      <BreadthSummary data={data} />
-      <RotationSummary data={data} />
-      <GeopoliticsSummary data={data} />
-      <QualitySummary />
-      <MeasureSummary
-        id="volatility"
-        card="volatility"
-        title={v.title}
-        data={data}
-        rows={[
-          { label: v.vix, key: 'VIXCLS' },
-          { label: v.vix3m, key: 'VXVCLS' },
-        ]}
-      />
-      <MeasureSummary
-        id="credit"
-        card="credit"
-        title={cr.title}
-        data={data}
-        rows={[
-          { label: cr.hy, key: 'BAMLH0A0HYM2' },
-          { label: cr.ig, key: 'BAMLC0A0CM' },
-          { label: cr.dgs10, key: 'DGS10' },
-          { label: cr.curve3m, key: 'T10Y3M' },
-        ]}
-      />
-      <MeasureSummary
-        id="uncertainty"
-        card="uncertainty"
-        title={un.title}
-        data={data}
-        rows={[
-          { label: un.gpr, key: 'gpr', obs: data.gpr, digits: 1 },
-          { label: un.epu, key: 'USEPUINDXD', digits: 1 },
-        ]}
-      />
+      {GRID_ORDER.map((card) => (
+        <RegimeSummary key={card} card={card} data={data} />
+      ))}
     </CardGrid>
   );
 }
