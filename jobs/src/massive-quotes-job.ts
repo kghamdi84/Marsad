@@ -42,6 +42,9 @@ export interface MassiveQuotesDeps {
 /** The strip's funds that are not on the starting list (QQQ, IWM, DIA and SPY are). */
 export const STRIP_FUNDS = ['SPY', 'QQQ', 'IWM', 'DIA', 'GLD'] as const;
 const AFTER_CLOSE_MINUTES = 15;
+/** The plan's delay, and the minutes after the open in which an empty snapshot is expected (ADR 0057). */
+const DELAY_MINUTES = 15;
+const WARMUP_MINUTES = 20;
 /** The workflow's schedule: every 5 minutes. Freshness allows two missed polls (ADR 0057). */
 export const QUOTE_POLL_SECONDS = 300;
 
@@ -65,11 +68,27 @@ export function quoteWindow(holidays: UpcomingRow[], at: Date) {
     close !== null &&
     at.getTime() >= close.getTime() &&
     at.getTime() - close.getTime() <= AFTER_CLOSE_MINUTES * 60_000;
+  // Stocks Starter is 15 minutes delayed: until 15 minutes after the open the snapshot has no trade of the day, so
+  // the run skips instead of failing (seen live on 2026-11-30: 09:30, 09:35 and 09:40 ET returned no price).
+  const sinceOpen =
+    info.state === 'regular' && info.regularOpen
+      ? at.getTime() - info.regularOpen.getTime()
+      : Number.POSITIVE_INFINITY;
   const skip =
     info.calendarCovered && info.state !== 'regular' && !justClosed
       ? `outside the regular session (${info.state})`
-      : null;
-  return { calendar, info, close, skip, sessionClose: info.state === 'regular' ? null : close };
+      : sinceOpen < DELAY_MINUTES * 60_000
+        ? 'the 15-minute delay has not reached the open yet'
+        : null;
+  return {
+    calendar,
+    info,
+    close,
+    skip,
+    sessionClose: info.state === 'regular' ? null : close,
+    // A few minutes after that, an empty answer still means the first delayed trade has not arrived.
+    warmingUp: sinceOpen < WARMUP_MINUTES * 60_000,
+  };
 }
 
 export async function runMassiveQuotesJob(deps: MassiveQuotesDeps): Promise<JobRunRecord> {
@@ -99,8 +118,11 @@ export async function runMassiveQuotesJob(deps: MassiveQuotesDeps): Promise<JobR
         const sessionClose = info.state === 'regular' ? null : close;
         quotes.push(...(r.data.value ?? []).map((q) => stampAtClose(q, sessionClose)));
       }
-      if (quotes.length === 0)
+      if (quotes.length === 0) {
+        if (window.warmingUp)
+          return { rows: 0, skipped: 'no delayed trade yet in the first minutes after the open' };
         throw new Error(`Massive returned no usable quote for ${tickers.length} tickers`);
+      }
       const fetchedAt = at;
       const rows = await store.upsertQuotes(quotes, fetchedAt);
       const states = quotes.map(

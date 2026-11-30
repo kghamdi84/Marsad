@@ -49,3 +49,14 @@ A real response was recorded first (record-fixtures runs 46206317647 and 4620646
 During the session the strip, the freshness chip and the company overview move every 5 minutes with 15-minute
 delayed prices, labelled as such. The first live check is the first weekday session after merge (Monday
 2026-11-30 from 14:30 UTC). The hover preview keeps the stored close (labelled "End of day").
+
+## Addendum, 2026-11-30: the first live session
+
+- From 09:45 ET the job ran every 5 minutes with status ok: 22 of 22 strip and watchlist tickers priced, and the
+  whole-market run for search (ADR 0060) priced 9,658 tickers, the newest price stamped 15 minutes before the run.
+- The runs at 09:30, 09:35 and 09:40 ET failed: with a 15-minute delay the snapshot holds no trade of the day until
+  15 minutes after the open, so every day price was empty. That is the plan, not a fault. The jobs now skip in the
+  first 15 minutes after the open (no call), and an empty snapshot up to 20 minutes after the open is recorded as
+  skipped; later in the session an empty snapshot is still an error. Tests pin both.
+- Still to check against the official daily bar after the close: one ticker's last delayed price and the day's
+  close (the 2026-11-27 recording matched; ADR 0057 above).
