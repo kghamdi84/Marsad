@@ -1,16 +1,23 @@
 import { Suspense, lazy } from 'react';
+import type { TickerHit } from '../../lib/tickerSearch';
 
-// The dialog is its own chunk: it loads on the first `/` or Cmd+K, not with the app (bundle budget, ADR 0053).
-const PaletteDialog = lazy(() =>
-  import('./PaletteDialog').then((m) => ({ default: m.PaletteDialog })),
-);
+// The dialog is its own chunk: it is not in the app's entry (bundle budget, ADR 0053). It is fetched once the
+// browser is idle after the first load, so keys typed right after `/` reach the search box (ADR 0060).
+const loadDialog = () => import('./PaletteDialog').then((m) => ({ default: m.PaletteDialog }));
+const PaletteDialog = lazy(loadDialog);
+if (typeof window !== 'undefined') {
+  const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 2000));
+  idle(() => void loadDialog().catch(() => undefined));
+}
 
 export interface PaletteItem {
   id: string;
-  group: 'pages' | 'tickers' | 'actions';
+  group: 'pages' | 'tickers' | 'market' | 'actions';
   label: string;
   /** Shortcut or note shown at the end of the row. */
   hint?: string;
+  /** A market search result (ADR 0060): drawn with its name, type and delayed price. */
+  hit?: TickerHit;
   run: () => void;
 }
 

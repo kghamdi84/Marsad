@@ -263,29 +263,63 @@ test('the Study list opens a company and rejects a bad ticker', async ({ page })
   await expect(page).toHaveURL(/\/study\/RKLB$/);
 });
 
-test('search finds a company by name: one match opens it, several are listed to choose from', async ({
+test('search lists stocks and ETFs with their delayed price while typing; Enter opens a single match (ADR 0060)', async ({
   page,
 }) => {
   await mock(page, '2026-11-24');
   await page.goto('/study/NVDA');
-  // The header search (v2) asks for the ticker or a name match in one query, and never passes the raw text through.
-  await page.route('**/rest/v1/instruments**', (r) => {
-    const url = decodeURIComponent(r.request().url()).replaceAll('+', ' ');
-    if (url.includes('ilike."*semi*"'))
+  // One call to search_tickers with the cleaned text; the browser never sees the vendor or its key.
+  const asked: string[] = [];
+  const row = (
+    ticker: string,
+    name: string,
+    kind: string | null,
+    price: number | null,
+    change: number | null,
+  ) => ({
+    ticker,
+    name,
+    kind,
+    cik: null,
+    figi: null,
+    price,
+    previous_close: price,
+    change,
+    quote_kind: price === null ? null : 'snapshot',
+    // 16:00 ET close on Tuesday 2026-11-24; the page clock is 20:00 ET that evening.
+    price_time: price === null ? null : '2026-11-24T21:00:00Z',
+    fetched_at: '2026-11-24T21:05:00Z',
+    plan_tier: 'delayed',
+  });
+  await page.route('**/rest/v1/rpc/search_tickers**', async (r) => {
+    const q = (r.request().postDataJSON() as { q: string }).q;
+    asked.push(q);
+    if (q.toLowerCase() === 'semi')
       return json(r, [
-        { ticker: 'AMD', name: 'ADVANCED MICRO DEVICES INC' },
-        { ticker: 'MU', name: 'MICRON TECHNOLOGY INC' },
+        row('SMH', 'VanEck Semiconductor ETF', 'ETF', 312.5, 0.0123),
+        row('AMD', 'Advanced Micro Devices', 'CS', 141.2, -0.0211),
+        row('SEMI', 'Old Semi Holdings', null, null, null),
+        row('VWAV', 'Tiny Semi Corp', 'CS', 0.0261, -0.3316),
       ]);
-    if (url.includes('ilike."*Rocket Lab*"'))
-      return json(r, [{ ticker: 'RKLB', name: 'ROCKET LAB CORP' }]);
-    return json(r, [{ cik: '0001045810', name: 'NVIDIA CORP' }]);
+    if (q === 'Rocket Lab') return json(r, [row('RKLB', 'Rocket Lab Corp', 'CS', 52.1, 0.031)]);
+    return json(r, []);
   });
   const search = page.getByRole('searchbox', { name: 'Search ticker or company' });
   await search.fill('semi');
-  await search.press('Enter');
   const matches = page.getByRole('navigation', { name: 'Matching companies' });
-  await expect(matches.getByRole('link', { name: /AMD/ })).toBeVisible();
-  await expect(matches.getByRole('link', { name: /MU/ })).toBeVisible();
+  const smh = matches.getByRole('link', { name: /SMH/ });
+  await expect(smh).toContainText('VanEck Semiconductor ETF');
+  await expect(smh).toContainText('ETF');
+  await expect(smh).toContainText('312.50');
+  await expect(smh).toContainText('▲ +1.23%');
+  await expect(smh).toContainText('Market closed, last value 16:00 ET');
+  await expect(matches.getByRole('link', { name: /AMD/ })).toContainText('▼ −2.11%');
+  // No stored price reads as unavailable, never zero; a move above 25% asks for a check.
+  await expect(matches.getByRole('link', { name: /SEMI/ })).toContainText('Price unavailable');
+  await expect(matches.getByRole('link', { name: /VWAV/ })).toContainText('Check');
+  await expect(matches).not.toContainText(/live/i);
+  expect(asked).toContain('semi');
+  // Enter with a single match opens it.
   await search.fill('Rocket Lab');
   await search.press('Enter');
   await expect(page).toHaveURL(/\/study\/RKLB$/);

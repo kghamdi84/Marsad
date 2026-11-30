@@ -1,45 +1,22 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { normalizeTicker } from '@marsad/core';
-import { supabase } from '../../lib/supabase';
+import {
+  loadMarketCalendar,
+  searchText,
+  searchTickers,
+  type TickerHit,
+} from '../../lib/tickerSearch';
+import { TickerHitRow } from '../search/TickerHitRow';
 import { t } from '../../strings';
 
 const s = t.study;
 
-interface Match {
-  ticker: string;
-  name: string | null;
-}
-
 /**
- * Companies whose ticker is the text, or whose stored name contains it. Only letters, digits, spaces and a few
- * name characters reach the query, so the text cannot change the filter's syntax.
- */
-async function findCompanies(text: string): Promise<Match[]> {
-  if (!supabase) return [];
-  const words = text
-    .replace(/[^A-Za-z0-9 .&-]/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
-  if (words === '') return [];
-  const asTicker = normalizeTicker(words);
-  const filters = [`name.ilike."*${words}*"`];
-  if (asTicker) filters.push(`ticker.eq.${asTicker}`);
-  const r = await supabase
-    .from('instruments')
-    .select('ticker, name')
-    .or(filters.join(','))
-    .limit(8);
-  if (r.error) return [];
-  return ((r.data ?? []) as { ticker: unknown; name: unknown }[])
-    .filter((x) => typeof x.ticker === 'string')
-    .map((x) => ({ ticker: x.ticker as string, name: typeof x.name === 'string' ? x.name : null }));
-}
-
-/**
- * Search by ticker or company name (v2 header search). An exact ticker opens it; one name match opens that
- * company; several are listed to choose from; no match opens the text as a ticker when it is a valid one.
+ * Search by ticker or company name. Stocks and ETFs with their delayed prices appear while you type (ADR 0060);
+ * Enter opens an exact ticker, or the only match, or the text as a ticker when it is a valid one.
  */
 export function CompanySearch({
   id,
@@ -59,12 +36,23 @@ export function CompanySearch({
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [matches, setMatches] = useState<Match[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(searchText(text)), 200);
+    return () => clearTimeout(id);
+  }, [text]);
+  const found = useQuery({
+    queryKey: ['ticker-search', term],
+    queryFn: () => searchTickers(term),
+    enabled: term !== '',
+    staleTime: 60_000,
+  });
+  const calendar = useQuery({ queryKey: ['market-calendar'], queryFn: loadMarketCalendar });
+  const matches: TickerHit[] = term !== '' ? (found.data ?? []) : [];
 
   const go = (ticker: string) => {
-    setMatches([]);
     setText('');
+    setTerm('');
     void navigate({ to: '/study/$ticker', params: { ticker } });
   };
 
@@ -73,16 +61,13 @@ export function CompanySearch({
     const q = text.trim();
     if (q === '') return;
     setError(null);
-    setBusy(true);
-    const found = await findCompanies(q);
-    setBusy(false);
+    const hits = await searchTickers(q).catch(() => [] as TickerHit[]);
     const asTicker = normalizeTicker(q);
-    const exact = found.find((m) => m.ticker === asTicker);
+    const exact = hits.find((m) => m.ticker === asTicker);
     if (exact) return go(exact.ticker);
-    if (found.length === 1 && found[0]) return go(found[0].ticker);
-    if (found.length > 1) return setMatches(found);
+    if (hits.length === 1 && hits[0]) return go(hits[0].ticker);
+    if (hits.length > 1) return setTerm(searchText(q));
     if (asTicker) return go(asTicker);
-    setMatches([]);
     setError(/^[A-Za-z0-9 .&-]+$/.test(q) ? s.ui.searchNone(q) : s.badTicker(q));
   }
 
@@ -106,7 +91,6 @@ export function CompanySearch({
               onChange={(e) => {
                 setText(e.target.value);
                 setError(null);
-                setMatches([]);
               }}
               placeholder={s.search}
               autoCapitalize="characters"
@@ -126,7 +110,7 @@ export function CompanySearch({
           )}
         </div>
       </form>
-      {busy && (
+      {term !== '' && found.isFetching && (
         <p role="status" className="text-xs text-ink3">
           {s.ui.searching}
         </p>
@@ -144,11 +128,10 @@ export function CompanySearch({
                 <Link
                   to="/study/$ticker"
                   params={{ ticker: m.ticker }}
-                  onClick={() => setMatches([])}
-                  className="flex min-h-11 items-center gap-3 px-3 text-sm"
+                  onClick={() => go(m.ticker)}
+                  className="flex min-h-11 items-center gap-3 px-3 py-1 text-sm"
                 >
-                  <span className="font-semibold text-ink">{m.ticker}</span>
-                  {m.name && <span className="truncate text-ink3">{m.name}</span>}
+                  <TickerHitRow hit={m} now={new Date()} calendar={calendar.data ?? null} />
                 </Link>
               </li>
             ))}

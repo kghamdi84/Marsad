@@ -1,5 +1,5 @@
 /**
- * Entry point for the Massive jobs (run by GitHub Actions): `reference`, `reconcile`, `bars`, `news`, `study`, `sections`, `breadth` or `topics`.
+ * Entry point for the Massive jobs (run by GitHub Actions): `reference`, `reconcile`, `bars`, `news`, `study`, `sections`, `breadth`, `topics` or `directory`.
  * Reads MASSIVE_API_KEY, SUPABASE_URL and SUPABASE_SECRET_KEY from the environment; never logs them.
  */
 import {
@@ -17,6 +17,8 @@ import { runNewsJob } from './news-job.js';
 import { runSectionsJob } from './sections-job.js';
 import { runStudyDataJob } from './study-data-job.js';
 import { runMassiveReferenceJob } from './massive-reference-job.js';
+import { runDirectoryJob } from './market-jobs.js';
+import { supabaseMarketStore } from './market-store.js';
 import { runReconcileJob } from './reconcile-job.js';
 import { supabaseStore } from './store.js';
 
@@ -36,6 +38,7 @@ const MODES = [
   'sections',
   'breadth',
   'topics',
+  'directory',
 ] as const;
 type Mode = (typeof MODES)[number];
 if (!MODES.includes(which as Mode)) throw new Error(`usage: massive-main.ts ${MODES.join('|')}`);
@@ -86,6 +89,13 @@ const jobs = {
   sections: () => runSectionsJob({ http, cfg, store, now }),
   breadth: () => runBreadthJob({ http, cfg, store, now }),
   topics: () => runTopicsJob({ http, cfg, store, now }),
+  directory: () =>
+    runDirectoryJob({
+      http,
+      cfg,
+      store: supabaseMarketStore(need('SUPABASE_URL'), need('SUPABASE_SECRET_KEY')),
+      now,
+    }),
 } satisfies Record<Mode, () => Promise<unknown>>;
 const run = await jobs[which as Mode]();
 console.log(

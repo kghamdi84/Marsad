@@ -53,21 +53,34 @@ export function snapshotTickers(
   return [...new Set([...STRIP_FUNDS, ...STARTING_TICKERS, ...watchlists, ...holdings])];
 }
 
+/**
+ * When the delayed-quote jobs run (ADR 0057): in the regular session and for 15 minutes after the close. Outside
+ * that, `skip` says why and nothing is called. `sessionClose` is the close a price is stamped at after the bell.
+ */
+export function quoteWindow(holidays: UpcomingRow[], at: Date) {
+  const calendar = buildCalendar(holidays, 'NYSE');
+  const info = sessionInfo(at, calendar);
+  const close = lastRegularClose(at, calendar);
+  const justClosed =
+    close !== null &&
+    at.getTime() >= close.getTime() &&
+    at.getTime() - close.getTime() <= AFTER_CLOSE_MINUTES * 60_000;
+  const skip =
+    info.calendarCovered && info.state !== 'regular' && !justClosed
+      ? `outside the regular session (${info.state})`
+      : null;
+  return { calendar, info, close, skip, sessionClose: info.state === 'regular' ? null : close };
+}
+
 export async function runMassiveQuotesJob(deps: MassiveQuotesDeps): Promise<JobRunRecord> {
   const { store, now, http, cfg } = deps;
   const run = await runJob(
     'massive-quotes',
     async () => {
       const at = now();
-      const calendar = buildCalendar(await store.getHolidays('NYSE'), 'NYSE');
-      const info = sessionInfo(at, calendar);
-      const close = lastRegularClose(at, calendar);
-      const justClosed =
-        close !== null &&
-        at.getTime() >= close.getTime() &&
-        at.getTime() - close.getTime() <= AFTER_CLOSE_MINUTES * 60_000;
-      if (info.calendarCovered && info.state !== 'regular' && !justClosed)
-        return { rows: 0, skipped: `outside the regular session (${info.state})` };
+      const window = quoteWindow(await store.getHolidays('NYSE'), at);
+      if (window.skip) return { rows: 0, skipped: window.skip };
+      const { calendar, info, close } = window;
       const tickers = snapshotTickers(
         await store.getWatchlistTickers(),
         await store.getHoldingTickers(),

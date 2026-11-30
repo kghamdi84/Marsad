@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { filterPalette, type PaletteItem } from './CommandPalette';
 import { useHome } from './prefs';
+import { TickerHitRow } from '../search/TickerHitRow';
+import { loadMarketCalendar, searchText, searchTickers } from '../../lib/tickerSearch';
+
+/** Wait this long after the last key before asking the database (ADR 0060). */
+const SEARCH_DEBOUNCE_MS = 200;
 
 /** The open command palette; see `CommandPalette`. */
 export function PaletteDialog({
@@ -17,7 +23,33 @@ export function PaletteDialog({
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const list = useMemo(() => filterPalette(items, query, adhoc), [items, query, adhoc]);
+  // Stocks and ETFs with their delayed prices (ADR 0060), asked for once typing pauses.
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(searchText(query)), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(id);
+  }, [query]);
+  const market = useQuery({
+    queryKey: ['ticker-search', term],
+    queryFn: () => searchTickers(term),
+    enabled: term !== '',
+    staleTime: 60_000,
+  });
+  const calendar = useQuery({ queryKey: ['market-calendar'], queryFn: loadMarketCalendar });
+  const now = new Date();
+  const list = useMemo(() => {
+    const local = filterPalette(items, query, adhoc);
+    const hits: PaletteItem[] = (term !== '' ? (market.data ?? []) : []).map((hit) => ({
+      id: `m:${hit.ticker}`,
+      group: 'market',
+      label: hit.ticker,
+      hit,
+      // Study opens it; Quick look stays in the ticker rows.
+      run: adhoc(hit.ticker).find((i) => i.id.startsWith('s:'))?.run ?? (() => undefined),
+    }));
+    // The local order stays (pages first, so "Ask" then Enter opens Ask); market results follow it.
+    return [...local, ...hits];
+  }, [items, query, adhoc, term, market.data]);
   useEffect(() => {
     const back = document.activeElement;
     requestAnimationFrame(() => input.current?.focus());
@@ -30,10 +62,15 @@ export function PaletteDialog({
     onClose();
     i.run();
   };
-  const groups = (['tickers', 'pages', 'actions'] as const).filter((g) =>
+  const groups = (['tickers', 'pages', 'market', 'actions'] as const).filter((g) =>
     list.some((i) => i.group === g),
   );
-  const label = { tickers: h.palette.tickers, pages: h.palette.pages, actions: h.palette.actions };
+  const label = {
+    tickers: h.palette.tickers,
+    market: h.palette.market,
+    pages: h.palette.pages,
+    actions: h.palette.actions,
+  };
   return (
     <>
       <div aria-hidden="true" onClick={onClose} className="fixed inset-0 z-[100] bg-scrim" />
@@ -82,8 +119,18 @@ export function PaletteDialog({
           aria-label={h.palette.title}
           className="max-h-[52vh] overflow-y-auto p-1.5"
         >
-          {list.length === 0 && (
+          {list.length === 0 && !market.isFetching && (
             <p className="px-2.5 py-3 text-[13px] text-ink3">{h.palette.none}</p>
+          )}
+          {term !== '' && market.isFetching && (
+            <p role="status" className="px-2.5 py-1.5 text-[11px] text-ink3">
+              {h.palette.searching}
+            </p>
+          )}
+          {market.isError && (
+            <p role="alert" className="px-2.5 py-1.5 text-[11px] text-warn">
+              {h.palette.searchFailed}
+            </p>
           )}
           {groups.map((g) => (
             <div key={g} role="group" aria-label={label[g]}>
@@ -97,12 +144,18 @@ export function PaletteDialog({
                     aria-selected={idx === cursor}
                     onMouseEnter={() => setCursor(idx)}
                     onClick={() => run(it)}
-                    className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 text-[13px] pointer-coarse:min-h-11 ${
+                    className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 text-[13px] pointer-coarse:min-h-11 ${it.hit ? 'min-h-11 py-1' : ''} ${
                       idx === cursor ? 'bg-elev text-ink' : 'text-ink2'
                     }`}
                   >
-                    <span className="min-w-0 flex-1 truncate">{it.label}</span>
-                    {it.hint && <span className="text-[11px] text-ink3">{it.hint}</span>}
+                    {it.hit ? (
+                      <TickerHitRow hit={it.hit} now={now} calendar={calendar.data ?? null} />
+                    ) : (
+                      <>
+                        <span className="min-w-0 flex-1 truncate">{it.label}</span>
+                        {it.hint && <span className="text-[11px] text-ink3">{it.hint}</span>}
+                      </>
+                    )}
                   </div>
                 ),
               )}

@@ -80,6 +80,11 @@ beforeAll(async () => {
       values ('NVDA', date '2026-11-20', 188.0, 190.0, 186.0, 189.0, 1000000);
     insert into public.price_quotes (ticker, source, price, quote_kind, price_time, session_date, fetched_at)
       values ('NVDA', 'tauric', 149.3, 'snapshot', '2026-11-25T21:00:01Z', date '2026-11-25', now());
+    insert into public.market_quotes (ticker, price, previous_close, change, quote_kind, price_time, session_date, fetched_at)
+      values ('SPY', 728.32, 716.7, 0.016213, 'snapshot', '2026-11-27T18:00:00Z', date '2026-11-27', now());
+    insert into public.market_tickers (ticker, name, type, cik, composite_figi, seen_at)
+      values ('SPY', 'State Street SPDR S&P 500 ETF Trust', 'ETF', '0000884394', 'BBG000BDTBL9', now()),
+             ('SPYA', 'Twin Oak Endure ETF', 'ETF', null, 'BBG01V9WRHX7', now());
     insert into public.company_research (ticker, analyst, analyst_refreshed_at, errors)
       values ('NVDA', '{"recommendation": "buy", "target_mean_price": 242.4278}'::jsonb, '2026-11-28T01:46:14Z', '{"thesis": "temporarily_unavailable"}'::jsonb);
     insert into public.financial_facts (fact_key, cik, taxonomy, concept, unit, period_end, value, accession, form, filed)
@@ -274,14 +279,14 @@ describe('system tables', () => {
   it('the owner with MFA reads job runs and source status', async () => {
     await as(owner2, async (tx) => {
       expect(await count(tx, 'public.job_runs')).toBe(1);
-      expect(await count(tx, 'public.source_status')).toBe(16); // five seeded sources plus massive_reference, massive_bars, the four Study sources, massive_sections, massive_breadth, massive_topics, tauric and massive_quotes (ADR 0057)
+      expect(await count(tx, 'public.source_status')).toBe(18); // five seeded sources plus massive_reference, massive_bars, the four Study sources, massive_sections, massive_breadth, massive_topics, tauric, massive_quotes (ADR 0057), massive_market and massive_directory (ADR 0060)
     });
   });
 
   it('a member account (a friend, ADR 0040) reads the shared job runs and source status', async () => {
     await as(other2, async (tx) => {
       expect(await count(tx, 'public.job_runs')).toBe(1);
-      expect(await count(tx, 'public.source_status')).toBe(16);
+      expect(await count(tx, 'public.source_status')).toBe(18);
     });
   });
 
@@ -320,6 +325,41 @@ describe('system tables', () => {
         /permission denied/,
       );
     }
+  });
+
+  it('search prices (ADR 0060): market quotes owner-only, the directory for members, search_tickers merges both', async () => {
+    await as(owner2, async (tx) => expect(await count(tx, 'public.market_quotes')).toBe(1));
+    await as(other2, async (tx) => expect(await count(tx, 'public.market_quotes')).toBe(0));
+    await as(other2, async (tx) => expect(await count(tx, 'public.market_tickers')).toBe(2));
+    await as(owner1, async (tx) => expect(await count(tx, 'public.market_tickers')).toBe(0));
+    await expect(as(anon, (tx) => count(tx, 'public.market_tickers'))).rejects.toThrow(
+      /permission denied/,
+    );
+    await expect(
+      as(owner2, (tx) => tx.query(`update public.market_quotes set price = 1`)),
+    ).rejects.toThrow(/permission denied/);
+    type Hit = { ticker: string; name: string; kind: string | null; price: string | null };
+    const search = (q: string) =>
+      `select ticker, name, kind, price from public.search_tickers('${q}')`;
+    // The owner gets the delayed price; an exact ticker comes first, then tickers that start with the text.
+    const mine = await as(owner2, (tx) => tx.query<Hit>(search('spy')));
+    expect(mine.rows.map((r) => [r.ticker, r.kind, r.price])).toEqual([
+      ['SPY', 'ETF', '728.32'],
+      ['SPYA', 'ETF', null],
+    ]);
+    // A member gets the names and no price.
+    const theirs = await as(other2, (tx) => tx.query<Hit>(search('SPY')));
+    expect(theirs.rows.map((r) => [r.ticker, r.price])).toEqual([
+      ['SPY', null],
+      ['SPYA', null],
+    ]);
+    // Names match too, and the SEC instruments are merged in.
+    const byName = await as(owner2, (tx) => tx.query<Hit>(search('nvidia')));
+    expect(byName.rows.map((r) => r.ticker)).toEqual(['NVDA']);
+    // LIKE wildcards are stripped, so "%" alone finds nothing instead of everything.
+    const wild = await as(owner2, (tx) => tx.query<Hit>(search('%')));
+    expect(wild.rows).toEqual([]);
+    await expect(as(anon, (tx) => tx.query(search('SPY')))).rejects.toThrow(/permission denied/);
   });
 
   it('quote source (ADR 0041): each person sets their own, Massive by default, only the two vendors; quotes are read-only', async () => {

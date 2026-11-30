@@ -88,6 +88,7 @@ test('desktop: the left menu lists every page in order; g-shortcuts, [ and the p
   await page.keyboard.press('/');
   const pal = page.getByRole('dialog', { name: 'Command palette' });
   await expect(pal).toBeVisible();
+  await expect(pal.getByRole('combobox')).toBeFocused();
   await page.keyboard.type('Ask');
   await page.keyboard.press('Enter');
   await expect(pal).toBeHidden();

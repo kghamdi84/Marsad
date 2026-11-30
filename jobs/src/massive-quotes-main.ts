@@ -11,6 +11,8 @@ import {
 } from '@marsad/core';
 import { runMassiveQuotesJob } from './massive-quotes-job.js';
 import { supabaseMassiveQuotesStore } from './massive-quotes-store.js';
+import { runMarketQuotesJob } from './market-jobs.js';
+import { supabaseMarketStore } from './market-store.js';
 
 function need(name: string): string {
   const v = process.env[name]?.trim();
@@ -25,7 +27,7 @@ const clock: Clock = {
 const fetchLike: FetchLike = (url, init) =>
   fetch(url, init?.headers ? { headers: init.headers } : undefined);
 
-// One or two requests a run (100 tickers each). Stocks Starter has no call limit; one call a second keeps the
+// Two or three requests a run (100 tickers each, then the whole market). Stocks Starter has no call limit; one call a second keeps the
 // pace polite and leaves the bars and news jobs' own limits untouched.
 const http = new HttpClient({
   fetch: fetchLike,
@@ -39,13 +41,23 @@ const cfg: MassiveConfig = {
   planTier: 'delayed',
   now: () => new Date(),
 };
-const run = await runMassiveQuotesJob({
-  http,
-  cfg,
-  store: supabaseMassiveQuotesStore(need('SUPABASE_URL'), need('SUPABASE_SECRET_KEY')),
-  now: () => new Date(),
-});
-console.log(
-  `${run.job}: ${run.status}, rows ${run.rows_written ?? 0}, ${run.latency_ms} ms${run.error ? `, error: ${run.error}` : ''} details: ${JSON.stringify(run.details)}`,
-);
-if (run.status === 'error') process.exitCode = 1;
+const runs = [
+  await runMassiveQuotesJob({
+    http,
+    cfg,
+    store: supabaseMassiveQuotesStore(need('SUPABASE_URL'), need('SUPABASE_SECRET_KEY')),
+    now: () => new Date(),
+  }),
+  // The whole market for search (ADR 0060): one more request, its own job_runs row.
+  await runMarketQuotesJob({
+    http,
+    cfg,
+    store: supabaseMarketStore(need('SUPABASE_URL'), need('SUPABASE_SECRET_KEY')),
+    now: () => new Date(),
+  }),
+];
+for (const run of runs)
+  console.log(
+    `${run.job}: ${run.status}, rows ${run.rows_written ?? 0}, ${run.latency_ms} ms${run.error ? `, error: ${run.error}` : ''} details: ${JSON.stringify(run.details)}`,
+  );
+if (runs.some((run) => run.status === 'error')) process.exitCode = 1;
