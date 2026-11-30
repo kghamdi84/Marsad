@@ -302,14 +302,14 @@ describe('system tables', () => {
     ).rejects.toThrow(/permission denied/);
   });
 
-  it('identity, split and alert tables: owner and members read the shared ones, system alerts are owner-only', async () => {
+  it('identity, split and alert tables: owner and members read the shared ones; system alerts and delayed quotes are owner-only', async () => {
     for (const [table, member] of [
       ['instruments', 1],
       ['instrument_tickers', 1],
       ['splits', 1],
       ['system_alerts', 0],
       ['daily_bars', 1],
-      ['price_quotes', 1],
+      ['price_quotes', 0],
       ['company_research', 1],
       ['analyst_history', 1],
     ] as const) {
