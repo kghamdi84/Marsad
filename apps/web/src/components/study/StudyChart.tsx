@@ -10,6 +10,8 @@ import {
   type Timeframe,
 } from '@marsad/core';
 import type { ChartToggles, PriceLine } from '../PriceChart';
+import type { ChartZone } from '../chart/zones';
+import { useChartPrefs } from '../../lib/chartPrefs';
 import { Info } from '../Info';
 import { Segmented, SkeletonCards, cardClass, useRemembered, useWide } from '../Card';
 import { Num, signedPct } from '../ui/kit';
@@ -47,40 +49,6 @@ const overlayOf = (m: ChartMarker): Overlay =>
       : m.kind === 'insider-buy'
         ? 'insider'
         : (m.kind as Overlay);
-
-const defaultToggles: ChartToggles = {
-  sma50: true,
-  sma200: true,
-  ema20: false,
-  rsi: false,
-  volume: true,
-};
-
-/** The indicator toggles, remembered in this browser only (storage may be blocked, so every access is guarded). */
-function useStoredToggles() {
-  const key = 'marsad.study.toggles';
-  const [v, setV] = useState<ChartToggles>(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      const parsed = raw ? (JSON.parse(raw) as Partial<ChartToggles>) : {};
-      const out = { ...defaultToggles };
-      for (const k of Object.keys(out) as (keyof ChartToggles)[])
-        if (typeof parsed[k] === 'boolean') out[k] = parsed[k];
-      return out;
-    } catch {
-      return defaultToggles;
-    }
-  });
-  const set = (next: ChartToggles) => {
-    setV(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // Not remembered; the choice still applies to this visit.
-    }
-  };
-  return [v, set] as const;
-}
 
 /** One marker in words: "2026-11-23: 8-K: Executive or director change (High)". */
 const markerText = (m: ChartMarker) =>
@@ -148,7 +116,7 @@ export function StudyChart({
   const ticker = data.ticker;
   const bars = data.bars;
   const wide = useWide();
-  const [toggles, setToggles] = useStoredToggles();
+  const [toggles, setToggles] = useChartPrefs();
   const [range, setRange] = useRemembered<Range>('marsad.study.range', RANGES, '1y');
   const [tf, setTf] = useRemembered<Timeframe>('marsad.study.timeframe', TIMEFRAMES, 'daily');
   const [bollinger, setBollinger] = useState(false);
@@ -162,7 +130,9 @@ export function StudyChart({
     alert: true,
   });
   const [targets, setTargets] = useState(false);
-  const [levelsOn, setLevelsOn] = useState(false);
+  // Support and resistance zones: on by default, in the shared chart preference (ADR 0060).
+  const levelsOn = toggles.levels;
+  const setLevelsOn = (on: boolean) => setToggles({ ...toggles, levels: on });
   const [picked, setPicked] = useState<string | null>(null);
   const analyst = useAnalystTargets(ticker);
   const a = analyst.ok ? analyst.value : null;
@@ -189,6 +159,34 @@ export function StudyChart({
       });
   }, [markers, ov, shown, tf]);
   const levels = useMemo(() => priceLevels(bars), [bars]);
+  // Ranked by distance from the close on each side: R1 and S1 are the nearest. Phones show only those two.
+  const ranked = useMemo(() => {
+    const rank = (kind: 'support' | 'resistance') =>
+      levels.levels
+        .filter((l) => l.kind === kind)
+        .sort((x, y) => Math.abs(x.distancePct) - Math.abs(y.distancePct))
+        .map((l, i) => ({
+          ...l,
+          name: `${kind === 'support' ? 'S' : 'R'}${i + 1}`,
+          nearest: i === 0,
+        }));
+    return [...rank('resistance'), ...rank('support')].filter((l) => wide || l.nearest);
+  }, [levels, wide]);
+  const zones = useMemo<ChartZone[]>(
+    () =>
+      levelsOn
+        ? ranked.map((l) => ({
+            kind: l.kind,
+            low: l.low,
+            high: l.high,
+            from: l.from,
+            touches: l.touches,
+            nearest: l.nearest,
+            label: rc.zonePill(l.name, l.touches, signedPct(l.distancePct, 1)),
+          }))
+        : [],
+    [levelsOn, ranked],
+  );
   const lines = useMemo(() => {
     const out: PriceLine[] = [];
     if (targets && a) {
@@ -204,16 +202,13 @@ export function StudyChart({
       if (a.target_low_price !== null)
         out.push({ price: a.target_low_price, title: rc.targetLow, tone: 'down', style: 'dashed' });
     }
+    // Each level keeps its price on the axis; the zone draws the level itself.
     if (levelsOn)
-      for (const l of levels.levels)
-        out.push({
-          price: l.price,
-          title: l.kind === 'support' ? rc.support : rc.resistance,
-          tone: 'muted',
-          style: 'dotted',
-        });
+      for (const l of ranked)
+        // No title: the zone's pill names it, and a title would cover the pill's end.
+        out.push({ price: l.price, title: '', tone: 'muted', style: 'dotted', axisOnly: true });
     return out;
-  }, [targets, a, levelsOn, levels]);
+  }, [targets, a, levelsOn, ranked]);
 
   // The picked session, or the newest marker until one is picked.
   const shownDate = picked ?? placed.at(-1)?.date ?? null;
@@ -297,6 +292,7 @@ export function StudyChart({
             onPick={setPicked}
             bollinger={bollinger}
             priceLines={lines}
+            zones={zones}
           />
         </Suspense>
       </div>
@@ -322,14 +318,16 @@ export function StudyChart({
       {levelsOn && (
         <p className="text-xs text-ink3">
           <Num>
-            {levels.levels.length === 0
+            {ranked.length === 0
               ? rc.noLevels
-              : levels.levels
+              : ranked
                   .map((l) =>
-                    rc.levelShort(
+                    rc.zoneShort(
+                      l.name,
                       l.kind === 'support' ? rc.support : rc.resistance,
                       l.touches,
-                      toFixedHalfUp(l.price, 2),
+                      toFixedHalfUp(l.low, 2),
+                      toFixedHalfUp(l.high, 2),
                       `${l.distancePct >= 0 ? '+' : '−'}${toFixedHalfUp(Math.abs(l.distancePct), 1)}%`,
                     ),
                   )

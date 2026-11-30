@@ -21,7 +21,7 @@ function ReadingPill({ r }: { r: TaReading | null }) {
   return <Pill tone={TONE[r]}>{R.tech.readings[r]}</Pill>;
 }
 
-/** Support and resistance (levels-1) from the stored daily bars, with what they are and are not. */
+/** Support and resistance (levels-2, ADR 0060) from the stored daily bars, with what they are and are not. */
 export function LevelsList({ bars }: { bars: readonly DailyBar[] }) {
   const x = R.chart;
   const lv = useMemo(() => priceLevels(bars), [bars]);

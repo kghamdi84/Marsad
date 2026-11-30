@@ -8,15 +8,22 @@
  * - A group with at least 2 pivots is a level at the mean of its prices: support below the last close, resistance
  *   at or above it. At most 4 of each are kept, nearest to the close first.
  * No chart-pattern detection.
+ *
+ * `levels-2` (ADR 0060) keeps every `levels-1` rule and selection and adds each level's zone: `low` and `high`, the
+ * lowest and highest pivot in its group, so a chart can draw the price range where it turned rather than one line.
  */
 import type { DailyBar } from './study.js';
 
-export const LEVELS_VERSION = 'levels-1';
+export const LEVELS_VERSION = 'levels-2';
 export const LEVEL_RULES = { side: 5, clusterPct: 1.5, minTouches: 2, perSide: 4 } as const;
 
 export interface PriceLevel {
   kind: 'support' | 'resistance';
+  /** The mean of the group's pivots (levels-1). */
   price: number;
+  /** The zone (levels-2): the group's lowest and highest pivot. */
+  low: number;
+  high: number;
   touches: number;
   /** Percent from the last close, signed. */
   distancePct: number;
@@ -64,6 +71,9 @@ export function priceLevels(bars: readonly DailyBar[]): {
       return {
         kind: price < close ? 'support' : 'resistance',
         price,
+        // Pivots are sorted by price, so the group's first and last are its edges.
+        low: (g[0] as { price: number }).price,
+        high: (g.at(-1) as { price: number }).price,
         touches: g.length,
         distancePct: (price / close - 1) * 100,
         from: dates[0] as string,

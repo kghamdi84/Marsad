@@ -22,6 +22,7 @@ import {
 } from '@marsad/core';
 import { t } from '../strings';
 import { markerLetter } from './study/markers';
+import { ZonesPrimitive, type ChartZone } from './chart/zones';
 
 /** A horizontal line across the price pane: an analyst target or a support or resistance level. */
 export interface PriceLine {
@@ -29,6 +30,8 @@ export interface PriceLine {
   title: string;
   tone: 'up' | 'down' | 'ink' | 'muted';
   style: 'dashed' | 'dotted';
+  /** Only the label on the price axis, no line (a zone draws the level itself). */
+  axisOnly?: boolean;
 }
 
 export interface ChartToggles {
@@ -66,6 +69,7 @@ export default function PriceChart({
   onPick,
   bollinger = false,
   priceLines,
+  zones,
 }: {
   bars: readonly DailyBar[];
   markers: readonly ChartMarker[];
@@ -78,6 +82,8 @@ export default function PriceChart({
   /** Bollinger Bands (20, 2) over the closes. */
   bollinger?: boolean;
   priceLines?: readonly PriceLine[];
+  /** Support and resistance zones (levels-2, ADR 0060), drawn behind the candles. */
+  zones?: readonly ChartZone[];
 }) {
   const host = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLDivElement>(null);
@@ -143,6 +149,8 @@ export default function PriceChart({
         color: grid,
       });
       vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+      // Prices stop above the volume bars, so a support zone near the lows is never hidden under them.
+      candles.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.2 } });
       vol.setData(
         bars.map((b, i) => ({
           time: b.date as Time,
@@ -203,8 +211,19 @@ export default function PriceChart({
         color: pl.tone === 'up' ? up : pl.tone === 'down' ? down : pl.tone === 'ink' ? fg : text,
         lineStyle: pl.style === 'dashed' ? 2 : 1,
         lineWidth: 1,
+        lineVisible: !pl.axisOnly,
         title: pl.title,
       });
+    if (zones && zones.length > 0)
+      candles.attachPrimitive(
+        new ZonesPrimitive(zones, {
+          support: up,
+          resistance: down,
+          ink: token('--color-ink', '#ffffff'),
+          elev: token('--color-elev', '#002475'),
+          light: document.documentElement.dataset['theme'] === 'light',
+        }),
+      );
     if (toggles.rsi) {
       const r = chart.addSeries(LineSeries, { color: fg, lineWidth: 1, title: 'RSI 14' }, 1);
       r.setData(line(dates, rsi(closes, 14)));
@@ -270,7 +289,7 @@ export default function PriceChart({
       });
     return () => chart.remove();
     // The theme is a dependency: the colours are read from the theme tokens when the chart is drawn.
-  }, [bars, markers, toggles, height, visibleSessions, theme, bollinger, priceLines]);
+  }, [bars, markers, toggles, height, visibleSessions, theme, bollinger, priceLines, zones]);
 
   return (
     <div className="relative">

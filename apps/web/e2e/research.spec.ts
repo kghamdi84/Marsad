@@ -403,8 +403,11 @@ test('technicals: one engine, n of m readings, levels with their note, no gauge'
   await tab(page, 'Technicals');
   await expect(page.getByTestId('tech-summary')).toHaveText(/^\d+ of \d+ readings bullish$/);
   await expect(page.getByRole('rowheader', { name: /^RSI 14 Above 55 bullish/ })).toBeVisible();
+  // The chart shows the same note under its zones (ADR 0060); this one is the Technicals view's own.
   await expect(
-    page.getByText(/they do not predict where it will turn\. Not advice\./),
+    page
+      .getByRole('region', { name: 'Support and resistance levels' })
+      .getByText(/they do not predict where it will turn\. Not advice\./),
   ).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'Technical analysis' }).getByText(/\b(buy|sell)\b/i),
@@ -515,11 +518,14 @@ test('chart: weekly candles, levels with the note, analyst targets as an overlay
     .getByRole('group', { name: 'Chart overlays' })
     .getByRole('button', { name: 'Analyst targets' })
     .click();
-  await page
-    .getByRole('group', { name: 'Chart overlays' })
-    .getByRole('button', { name: 'Support and resistance' })
-    .click();
+  // Support and resistance zones are on by default (ADR 0060), with their text list and what they are not.
+  await expect(
+    page
+      .getByRole('group', { name: 'Chart overlays' })
+      .getByRole('button', { name: 'Support and resistance' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/Levels from past daily prices to 27 Nov 2026/)).toBeVisible();
+  await expect(page.getByText(/they do not predict where it will turn/).first()).toBeVisible();
   await expect(page.getByText(/Marsad stores daily bars only/).first()).toBeVisible();
 });
 

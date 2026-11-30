@@ -3,7 +3,14 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ArrowUpRight } from 'lucide-react';
-import { evaluateFreshness, toFixedHalfUp, type DailyBar, type MarketCalendar } from '@marsad/core';
+import {
+  evaluateFreshness,
+  sma,
+  toFixedHalfUp,
+  type DailyBar,
+  type MarketCalendar,
+} from '@marsad/core';
+import { useChartPrefs } from '../../lib/chartPrefs';
 import { loadCompanyResearch } from '../../lib/research';
 import { loadRecentBars } from '../../lib/watch';
 import { formatUsd } from '../../lib/study';
@@ -68,11 +75,27 @@ export function CompanyOverview({
     enabled: !!ticker,
   });
   const long = range === '6M' || range === '1Y';
+  // A year of bars for the long ranges, the 50- and 200-session averages and the levels (ADR 0060).
   const year = useQuery({
     queryKey: ['bars-year', ticker],
     queryFn: () => loadRecentBars([ticker as string], 260),
-    enabled: !!ticker && long,
+    enabled: !!ticker,
   });
+  const [prefs] = useChartPrefs();
+  const full = useMemo(() => year.data?.[ticker ?? ''] ?? bars, [year.data, ticker, bars]);
+  const averages = useMemo(() => {
+    const closes = full.map((b) => b.close);
+    const by = (vals: readonly (number | null)[]) =>
+      new Map(full.map((b, i) => [b.date, vals[i] ?? null] as const));
+    return { sma50: by(sma(closes, 50)), sma200: by(sma(closes, 200)) };
+  }, [full]);
+  const levelsQuery = useQuery({
+    queryKey: ['nearest-levels', ticker, full.length, full.at(-1)?.date],
+    queryFn: () => import('../../lib/nearestLevels').then((m) => m.nearestLevels(full)),
+    enabled: prefs.levels && full.length > 0,
+    staleTime: Infinity,
+  });
+  const nearest = levelsQuery.data ?? { support: null, resistance: null };
   const series = useMemo(() => {
     if (range === '1D') return [];
     const source = long ? (year.data?.[ticker ?? ''] ?? []) : bars;
@@ -127,6 +150,32 @@ export function CompanyOverview({
   const ok = values.length >= 2;
   const p = ok ? chartPath(values) : null;
   const up = ok && (values.at(-1) as number) >= (values[0] as number);
+  // An average's line over the shown sessions, where it has a value (none before 50 or 200 sessions of history).
+  const avgPath = (m: Map<string, number | null>) => {
+    if (!p) return null;
+    const pts = series.flatMap((b, i) => {
+      const v = m.get(b.date);
+      return v === null || v === undefined
+        ? []
+        : [`${(i / Math.max(1, series.length - 1)) * 600},${p.y(v).toFixed(1)}`];
+    });
+    return pts.length > 1 ? `M${pts.join(' L')}` : null;
+  };
+  // A level's zone when it falls inside the shown prices; out of range, only the line under the chart names it.
+  const zoneRect = (l: { low: number; high: number } | null) => {
+    if (!p || !l || l.high < p.lo || l.low > p.hi) return null;
+    const top = p.y(Math.min(l.high, p.hi));
+    const bottom = p.y(Math.max(l.low, p.lo));
+    return { y: top - 1.5, height: Math.max(bottom - top, 0) + 3 };
+  };
+  const s1 = zoneRect(prefs.levels ? nearest.support : null);
+  const r1 = zoneRect(prefs.levels ? nearest.resistance : null);
+  const sma50Path = prefs.sma50 ? avgPath(averages.sma50) : null;
+  const sma200Path = prefs.sma200 ? avgPath(averages.sma200) : null;
+  const levelText = (l: { price: number; distancePct: number } | null) =>
+    l
+      ? `${toFixedHalfUp(l.price, 2)} (${signedPctText(l.distancePct, 1).replace(/[▲▼] /, '')})`
+      : null;
   const crossAt = cross !== null && ok ? Math.round(cross * (values.length - 1)) : null;
 
   const pe = summary?.pe_ratio ?? profile?.pe_ratio ?? null;
@@ -243,11 +292,57 @@ export function CompanyOverview({
             aria-label={`${ticker} ${range} chart, ${up ? 'up' : 'down'} ${signedPctText(((values.at(-1) as number) / (values[0] as number) - 1) * 100, 2).replace(/[▲▼] /, '')}`}
             className="absolute inset-0 size-full"
           >
+            <defs>
+              <pattern
+                id="co-hatch"
+                width="6"
+                height="6"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <line
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="6"
+                  stroke="var(--color-down)"
+                  strokeOpacity="0.45"
+                  strokeWidth="2"
+                />
+              </pattern>
+            </defs>
             <path
               d="M0 50H600M0 100H600M0 150H600"
               stroke="var(--color-line)"
               vectorEffect="non-scaling-stroke"
             />
+            {s1 && (
+              <rect
+                data-zone="support"
+                x="0"
+                width="600"
+                y={s1.y}
+                height={s1.height}
+                fill="var(--color-up-soft)"
+                stroke="var(--color-up)"
+                strokeOpacity="0.8"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            {r1 && (
+              <rect
+                data-zone="resistance"
+                x="0"
+                width="600"
+                y={r1.y}
+                height={r1.height}
+                fill="url(#co-hatch)"
+                stroke="var(--color-down)"
+                strokeOpacity="0.8"
+                strokeDasharray="4 3"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
             <path
               d={p.area}
               fill={up ? 'var(--color-up-soft)' : 'var(--color-down-soft)'}
@@ -261,6 +356,25 @@ export function CompanyOverview({
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
             />
+            {sma50Path && (
+              <path
+                d={sma50Path}
+                fill="none"
+                stroke="var(--color-ink2)"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            {sma200Path && (
+              <path
+                d={sma200Path}
+                fill="none"
+                stroke="var(--color-ink3)"
+                strokeWidth="1"
+                strokeDasharray="6 3"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
           </svg>
           <div
             aria-hidden="true"
@@ -307,6 +421,30 @@ export function CompanyOverview({
         </div>
       )}
 
+      {p && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ink3">
+          {sma50Path && (
+            <span className="inline-flex items-center gap-1">
+              <span aria-hidden="true" className="inline-block h-px w-4 bg-ink2" />
+              {h.sma50}
+            </span>
+          )}
+          {sma200Path && (
+            <span className="inline-flex items-center gap-1">
+              <span
+                aria-hidden="true"
+                className="inline-block w-4 border-t border-dashed border-ink3"
+              />
+              {h.sma200}
+            </span>
+          )}
+          {prefs.levels && levelsQuery.data && (
+            <span data-testid="co-levels">
+              {h.nearest(levelText(nearest.support), levelText(nearest.resistance))}
+            </span>
+          )}
+        </p>
+      )}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(128px,1fr))] gap-2">
         {stats.map((s) => (
           <Tip key={s.k} text={s.prov} className="min-w-0">

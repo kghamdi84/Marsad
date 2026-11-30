@@ -12,6 +12,10 @@ import { dayMonth } from '../../lib/dates';
 import { useQuickBrief } from './useQuickBrief';
 import { BriefSection, FiguresSource, PerformanceSection, PositionSection } from './Sections';
 import { t } from '../../strings';
+import { nearestLevels } from '../../lib/nearestLevels';
+import { useChartPrefs } from '../../lib/chartPrefs';
+import { useHomeWatch } from '../shell/prefs';
+import { signedPctText } from '../../lib/home';
 
 const x = t.quickLook;
 
@@ -169,6 +173,7 @@ export function QuickLookBody({ ticker }: { ticker: string }) {
           )}
           <MiniChart closes={d.bars.map((b) => b.close)} />
           <p className="text-xs text-muted">{x.chartKey}</p>
+          <QuickLevels bars={d.bars} />
         </>
       )}
       {holdings.data && (
@@ -289,5 +294,22 @@ export function QuickLookBody({ ticker }: { ticker: string }) {
         {x.openStudy}
       </Link>
     </div>
+  );
+}
+
+/** The nearest support and resistance (levels-2, ADR 0060), as words: where price turned before, not a forecast. */
+function QuickLevels({ bars }: { bars: Parameters<typeof nearestLevels>[0] }) {
+  const h = useHomeWatch();
+  const [prefs] = useChartPrefs();
+  if (!prefs.levels) return null;
+  const n = nearestLevels(bars);
+  const text = (l: { price: number; distancePct: number } | null) =>
+    l
+      ? `${toFixedHalfUp(l.price, 2)} (${signedPctText(l.distancePct, 1).replace(/[▲▼] /, '')})`
+      : null;
+  return (
+    <p data-testid="ql-levels" className="text-xs text-muted">
+      {h.nearest(text(n.support), text(n.resistance))}
+    </p>
   );
 }

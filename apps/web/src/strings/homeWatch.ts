@@ -38,6 +38,16 @@ export const homeWatch = {
   impactNote:
     'Ranked by impact-1: filings, earnings, halts and moves confirmed by volume. j and k move, Enter opens.',
   emptyCo: 'No ticker yet. Add tickers to your watchlist in Study to see an overview here.',
+  /** The overview chart's lines and nearest levels (ADR 0060). */
+  sma50: 'SMA 50',
+  sma200: 'SMA 200',
+  nearest: (support: string | null, resistance: string | null) =>
+    support === null && resistance === null
+      ? 'No support or resistance level in the stored bars.'
+      : [
+          support === null ? 'No support level below' : `Nearest support ${support}`,
+          resistance === null ? 'no resistance level above' : `resistance ${resistance}`,
+        ].join(' · ') + '. Where price turned before, not a forecast.',
   emptyImp: 'Nothing high impact since the last close.',
   emptyNews: 'No news for your watchlist yet.',
   emptyFeed: 'No events in the last two days.',
@@ -128,6 +138,15 @@ export const homeWatchAr: Widen<typeof homeWatch> = {
   impactNote:
     'مرتبة حسب impact-1: الإفصاحات والأرباح والإيقافات والحركات المؤكدة بالحجم. j وk للتنقل وEnter للفتح.',
   emptyCo: 'لا رموز بعد. أضف رموزا إلى قائمة المراقبة من صفحة الدراسة.',
+  sma50: 'المتوسط 50',
+  sma200: 'المتوسط 200',
+  nearest: (support: string | null, resistance: string | null) =>
+    support === null && resistance === null
+      ? 'لا يوجد مستوى دعم أو مقاومة في الأسعار المخزنة.'
+      : [
+          support === null ? 'لا دعم أدنى' : `أقرب دعم ${support}`,
+          resistance === null ? 'لا مقاومة أعلى' : `المقاومة ${resistance}`,
+        ].join(' · ') + '. حيث انعكس السعر سابقًا، وليس توقعًا.',
   emptyImp: 'لا شيء عالي التأثير منذ آخر إغلاق.',
   emptyNews: 'لا أخبار لقائمتك بعد.',
   emptyFeed: 'لا أحداث خلال آخر يومين.',
