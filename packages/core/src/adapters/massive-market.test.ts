@@ -109,7 +109,9 @@ describe('ticker directory (real response, ETFs)', () => {
   it('pages through the type with 1,000 a page', async () => {
     const { http, urls } = setup(() => ({ ...directory.body, next_url: undefined }));
     const r = await fetchTickerDirectory(http, cfg, 'ETF');
-    expect(urls[0]).toContain('/v3/reference/tickers?market=stocks&type=ETF&active=true&limit=1000');
+    expect(urls[0]).toContain(
+      '/v3/reference/tickers?market=stocks&type=ETF&active=true&limit=1000',
+    );
     expect(r.ok && r.data.value?.length).toBe(3);
   });
 });
