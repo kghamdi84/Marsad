@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   TIER_LABELS,
   clusterNews,
@@ -233,6 +233,7 @@ export function NewsCard({
   );
   // ADR 0061: only a tier 1 or 2 story that is not opinion can be the highlight or sit in the list; opinion and tier
   // 3 or 4 pieces are one tap away, labelled, and never lead.
+  const [restOpen, setRestOpen] = useState(false);
   const primary = ranked.filter((r) => r.tier <= 2 && !r.opinion);
   const secondary = ranked.filter((r) => !(r.tier <= 2 && !r.opinion)).slice(0, 20);
   const [hl, ...rest] = primary;
@@ -291,9 +292,12 @@ export function NewsCard({
         </>
       )}
       {secondary.length > 0 && (
-        <details className="group rounded-lg border border-line">
+        <details
+          className="group rounded-lg border border-line"
+          onToggle={(e) => setRestOpen(e.currentTarget.open)}
+        >
           <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium text-ink3 select-none">
-            {n.hidden(secondary.length)}
+            {restOpen ? n.hideRest(secondary.length) : n.hidden(secondary.length)}
           </summary>
           <ul className="flex flex-col px-3">
             {secondary.map((r) => (

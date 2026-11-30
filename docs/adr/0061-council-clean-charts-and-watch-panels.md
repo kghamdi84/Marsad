@@ -162,3 +162,15 @@ Fixes from the review, all built:
 - **On phones,** the Indicators sheet is an overlay from the bottom (at most 55% of the screen, with Done), and the
   chart scrolls to the top so a toggle's effect is visible.
 - **The Watch overview's** corner labels have a backing, so they never sit on the line.
+
+### Confirmation round
+
+After the fixes, all four members confirmed each of their points as fixed against new screenshots. **Study: PASS
+from all four. Watch: PASS from all four.**
+
+The hidden row now reads "Hide the 2 opinion and tier 3 or 4 pieces" when open (designer).
+
+Open, a cleanup that is not a fault (momentum trader and coach): the lower "News and filings" card and the top
+"Latest news" panel can show the same tier 1 or 2 headline. The card carries what the panel does not: impact-1
+ranking with "why it matters" (for example an 8-K that touches a holding) and the realtime "New" tags. The next step
+is to fold those into Latest news and keep the lower tab for Calendar and Dividends. Recorded in `docs/IDEAS.md`.

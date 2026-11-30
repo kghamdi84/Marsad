@@ -246,6 +246,7 @@ test('watch: market strip, watchlist, sector heatmap, movers, gap scanner and ne
   await expect(news.getByRole('article')).toHaveCount(0);
   await expect(news).toContainText('No tier 1 or 2 story since the last close, so no highlight.');
   await news.locator('summary', { hasText: '2 opinion and tier 3 or 4 pieces, hidden' }).click();
+  await expect(news.locator('summary', { hasText: 'Hide the 2 opinion' })).toBeVisible();
   await expect(news.getByText('Low', { exact: true })).toHaveCount(2);
   await expect(news.getByRole('link', { name: 'NVDA headline' })).toHaveAttribute(
     'href',
