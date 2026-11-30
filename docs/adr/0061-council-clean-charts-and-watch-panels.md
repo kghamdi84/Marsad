@@ -129,3 +129,36 @@ Dissent recorded:
 
 - The swing trader would keep level prices off the axis.
 - The day trader and the coach would leave the window's high and low to the axis and the text.
+
+## Addendum: final review of the built result (2026-11-30)
+
+The four members reviewed the live build as first-time viewers, using NVDA's real bars (before and after, desktop
+and phone) and the Watch page. Each read the after chart correctly in five seconds:
+
+- a downtrend about 26% below both averages;
+- 38% under the 243.37 high;
+- one resistance band near 170, about 1.6 daily ranges away;
+- a wide 8.6% daily range.
+
+Verdicts:
+
+- **Study chart:** PASS from all four.
+- **Watch:** FAIL from three, until the lower "News and filings" card stops leading with opinion.
+
+Fixes from the review, all built:
+
+- **News and filings (Watch):** only a tier 1 or 2 story that is not opinion can be the highlight or sit in the
+  list. Opinion and tier 3 or 4 pieces wait behind one labelled row. With none, the card says "No tier 1 or 2 story
+  since the last close, so no highlight."
+- **No level on a side:** the line names the window's high or low with its distance. For example, "no repeated
+  turning point below; the 3-month low 124.50 (20 Nov 2026) is 17.3% below (about 2.0 daily ranges)". The distance
+  comes from core `distanceFromClose`, with known-answer tests.
+- **The axis tag** for R1 or S1 is the band's edge nearest the close (170.31, not the midpoint 170.67), so it
+  matches the text.
+- **Line 2** states each average once: "25.6% below the 50-day average ($202.28) and 25.7% below the 200-day
+  ($202.68)".
+- **The freshness line** names its subject: "Daily bars up to date: last session 27 Nov 2026". It stays visible,
+  since silence never looks like calm.
+- **On phones,** the Indicators sheet is an overlay from the bottom (at most 55% of the screen, with Done), and the
+  chart scrolls to the top so a toggle's effect is visible.
+- **The Watch overview's** corner labels have a backing, so they never sit on the line.

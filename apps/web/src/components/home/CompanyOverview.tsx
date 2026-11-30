@@ -397,13 +397,13 @@ export function CompanyOverview({
               </span>
             </>
           )}
-          <span className="pointer-events-none absolute end-2 top-1.5 text-[11px] text-ink3">
+          <span className="pointer-events-none absolute end-2 top-2 rounded bg-elev/85 px-1 text-[11px] text-ink3">
             {toFixedHalfUp(p.hi, 2)}
           </span>
-          <span className="pointer-events-none absolute end-2 bottom-1.5 text-[11px] text-ink3">
+          <span className="pointer-events-none absolute end-2 bottom-2 rounded bg-elev/85 px-1 text-[11px] text-ink3">
             {toFixedHalfUp(p.lo, 2)}
           </span>
-          <span className="pointer-events-none absolute start-2 bottom-1.5 text-[11px] text-ink3">
+          <span className="pointer-events-none absolute start-2 bottom-2 rounded bg-elev/85 px-1 text-[11px] text-ink3">
             {series[0]?.date}
           </span>
         </div>

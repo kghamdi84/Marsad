@@ -206,7 +206,10 @@ function Row({ r, fresh }: { r: Ranked; fresh: boolean }) {
   );
 }
 
-/** The highlight of the day and four more, ranked by impact (impact-1); the rest one tap away. */
+/**
+ * The highlight of the day and four more tier 1 or 2 stories, ranked by impact (impact-1); the rest, and every opinion
+ * or tier 3 or 4 piece, one tap away (ADR 0061).
+ */
 export function NewsCard({
   data,
   filings,
@@ -228,7 +231,11 @@ export function NewsCard({
     () => rankNews(data, filings, holdings, topics),
     [data, filings, holdings, topics],
   );
-  const [hl, ...rest] = ranked;
+  // ADR 0061: only a tier 1 or 2 story that is not opinion can be the highlight or sit in the list; opinion and tier
+  // 3 or 4 pieces are one tap away, labelled, and never lead.
+  const primary = ranked.filter((r) => r.tier <= 2 && !r.opinion);
+  const secondary = ranked.filter((r) => !(r.tier <= 2 && !r.opinion)).slice(0, 20);
+  const [hl, ...rest] = primary;
   const more = rest.slice(4, 20);
   return (
     <Card
@@ -246,7 +253,7 @@ export function NewsCard({
       }
     >
       {!hl ? (
-        <p className="text-sm text-ink3">{w.news.none}</p>
+        <p className="text-sm text-ink3">{ranked.length === 0 ? w.news.none : n.noPrimary}</p>
       ) : (
         <>
           <article className="flex flex-col gap-2 rounded-md border border-line bg-elev p-2.5.5">
@@ -282,6 +289,18 @@ export function NewsCard({
             </details>
           )}
         </>
+      )}
+      {secondary.length > 0 && (
+        <details className="group rounded-lg border border-line">
+          <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium text-ink3 select-none">
+            {n.hidden(secondary.length)}
+          </summary>
+          <ul className="flex flex-col px-3">
+            {secondary.map((r) => (
+              <Row key={r.id} r={r} fresh={isNew(r.sourceIds, live)} />
+            ))}
+          </ul>
+        </details>
       )}
       <Info>{n.about}</Info>
     </Card>

@@ -267,6 +267,9 @@ export const watch = {
         `Live \u00B7 new stories appear as they are stored \u00B7 read ${et} ET`,
       newTag: 'New',
       highlight: 'Highlight of the day',
+      /** ADR 0061: opinion and tier 3 or 4 never lead. */
+      noPrimary: 'No tier 1 or 2 story since the last close, so no highlight.',
+      hidden: (k: number) => `${k} opinion and tier 3 or 4 ${k === 1 ? 'piece' : 'pieces'}, hidden`,
       impact: { high: 'High impact', medium: 'Medium', low: 'Low' } as Record<string, string>,
       secEdgar: 'SEC EDGAR',
       tier: (n: number) => `Tier ${n}`,

@@ -1,7 +1,8 @@
-import { lazy, Suspense, useId, useMemo, useState } from 'react';
+import { lazy, Suspense, useId, useMemo, useRef, useState } from 'react';
 import {
   adx,
   chartSummary,
+  distanceFromClose,
   priceLevels,
   resampleBars,
   toFixedHalfUp,
@@ -148,6 +149,13 @@ export function StudyChart({
   const [tf, setTf] = useRemembered<Timeframe>('marsad.study.timeframe', TIMEFRAMES, 'daily');
   const [bollinger, setBollinger] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const figure = useRef<HTMLDivElement>(null);
+  // On a phone the sheet covers the lower half, so the chart moves to the top of the screen to stay in view.
+  const toggleSheet = () => {
+    const open = !sheetOpen;
+    setSheetOpen(open);
+    if (open && !wide) figure.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  };
   const [resetKey, setResetKey] = useState(0);
   // Events: earnings and splits by default (ADR 0061); a split explains a gap that would otherwise read as a crash.
   const [ov, setOv] = useState<Record<Overlay, boolean>>({
@@ -263,7 +271,14 @@ export function StudyChart({
     // The nearest level on each side keeps its price on the axis (at most three permanent labels with the close).
     for (const l of drawn)
       if (l.nearest)
-        out.push({ price: l.price, title: l.name, tone: 'muted', style: 'dotted', axisOnly: true });
+        // The band's edge nearest the close, so the axis and the text name the same price.
+        out.push({
+          price: l.kind === 'resistance' ? l.low : l.high,
+          title: l.name,
+          tone: 'muted',
+          style: 'dotted',
+          axisOnly: true,
+        });
     return out;
   }, [targets, a, drawn]);
 
@@ -311,6 +326,21 @@ export function StudyChart({
   );
   const S = ui.sheet;
   const L = ui.lines;
+  // With no level on a side, the window's high or low is named with its distance (core distanceFromClose).
+  const noLevelText = (kind: 'support' | 'resistance') => {
+    const pt = kind === 'support' ? extremes?.low : extremes?.high;
+    if (!cs || !pt || (kind === 'support' ? pt.value >= cs.close : pt.value <= cs.close))
+      return L.noLevel(kind);
+    const d = distanceFromClose(cs.close, pt.value, cs.atr14);
+    return L.noLevelWindow(
+      kind,
+      L.windows[range] ?? range,
+      fmt(pt.value),
+      dayMonthYear(pt.date),
+      pct1(d.pct),
+      d.atrMultiple === null ? null : toFixedHalfUp(d.atrMultiple, 1),
+    );
+  };
 
   return (
     <section aria-labelledby="chart-h" className={`${cardClass} gap-2.5`}>
@@ -323,7 +353,7 @@ export function StudyChart({
             type="button"
             aria-expanded={sheetOpen}
             aria-controls={sheetId}
-            onClick={() => setSheetOpen(!sheetOpen)}
+            onClick={toggleSheet}
             className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-line-strong px-3 text-xs font-semibold text-ink pointer-coarse:min-h-11"
           >
             {S.button}
@@ -359,13 +389,42 @@ export function StudyChart({
           />
         </div>
       </div>
+      {sheetOpen && !wide && (
+        <button
+          type="button"
+          aria-label={ui.done}
+          tabIndex={-1}
+          onClick={() => setSheetOpen(false)}
+          className="fixed inset-0 z-40 bg-black/40"
+        />
+      )}
       {sheetOpen && (
         <div
           id={sheetId}
           role="region"
           aria-label={S.title}
-          className="grid gap-x-6 gap-y-2 rounded-lg border border-line bg-elev p-3 @3xl:grid-cols-2 @6xl:grid-cols-4"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setSheetOpen(false);
+          }}
+          // On a phone the sheet is an overlay from the bottom (ADR 0061 final review), so the chart stays in view.
+          className={
+            wide
+              ? 'grid gap-x-6 gap-y-2 rounded-lg border border-line bg-elev p-3 @3xl:grid-cols-2 @6xl:grid-cols-4'
+              : 'fixed inset-x-0 bottom-0 z-50 grid max-h-[55dvh] grid-cols-2 gap-x-4 gap-y-2 overflow-y-auto rounded-t-xl border-t border-line-strong bg-elev p-3 pb-[max(12px,env(safe-area-inset-bottom))]'
+          }
         >
+          {!wide && (
+            <div className="col-span-2 flex items-center justify-between">
+              <span className="text-sm font-semibold text-ink">{S.title}</span>
+              <button
+                type="button"
+                onClick={() => setSheetOpen(false)}
+                className="min-h-11 rounded-lg border border-line-strong px-4 text-sm font-semibold text-ink"
+              >
+                {ui.done}
+              </button>
+            </div>
+          )}
           <fieldset className="flex flex-col">
             <legend className="mb-1 text-xs font-semibold text-ink">{S.preset}</legend>
             {(Object.keys(CHART_PRESETS) as ChartPreset[]).map((k) =>
@@ -470,13 +529,14 @@ export function StudyChart({
         </div>
       )}
       <div
+        ref={figure}
         role="figure"
         aria-label={
           tf === 'daily'
             ? t.study.chartLabel(ticker, summary.asOf)
             : rc.aria(ticker, rc.timeframes[tf] ?? tf, summary.asOf)
         }
-        className="overflow-hidden rounded-[10px] bg-elev"
+        className="scroll-mt-[calc(var(--topbar)+var(--strip)+8px)] overflow-hidden rounded-[10px] bg-elev"
       >
         <Suspense fallback={<SkeletonCards heights={[wide ? '300px' : '240px']} />}>
           <PriceChart
@@ -527,14 +587,16 @@ export function StudyChart({
           </p>
           <p>
             <Num>
-              {L.trend(
-                t.study.trendLabels[summary.trend],
-                cs.sma50 === null ? null : usd(cs.sma50),
-                cs.vsSma50 === null ? null : L.vs(pct1(cs.vsSma50), cs.vsSma50 >= 0),
-                cs.sma200 === null ? null : usd(cs.sma200),
-                cs.vsSma200 === null ? null : L.vs(pct1(cs.vsSma200), cs.vsSma200 >= 0),
-                cs.rvol20 === null ? null : toFixedHalfUp(cs.rvol20, 2),
-              )}
+              {(() => {
+                const line = L.trend(
+                  cs.vsSma50 === null ? null : L.vs(pct1(cs.vsSma50), cs.vsSma50 >= 0),
+                  cs.sma50 === null ? null : usd(cs.sma50),
+                  cs.vsSma200 === null ? null : L.vs(pct1(cs.vsSma200), cs.vsSma200 >= 0),
+                  cs.sma200 === null ? null : usd(cs.sma200),
+                  cs.rvol20 === null ? null : toFixedHalfUp(cs.rvol20, 2),
+                );
+                return line.charAt(0).toUpperCase() + line.slice(1);
+              })()}
             </Num>
           </p>
           {levelsOn && (
@@ -543,7 +605,7 @@ export function StudyChart({
                 {[cs.resistance, cs.support]
                   .map((l, i) =>
                     l === null
-                      ? L.noLevel(i === 0 ? 'resistance' : 'support')
+                      ? noLevelText(i === 0 ? 'resistance' : 'support')
                       : L.level(
                           l.kind,
                           fmt(l.low),
@@ -576,7 +638,9 @@ export function StudyChart({
       {shownDate && <MarkerDetail markers={placed} date={shownDate} moves={moves} />}
       {/* Freshness stays on the face of the card: silence never looks like calm. */}
       <p className={stale ? 'text-sm text-warn' : 'text-xs text-ink3'} role="status">
-        {stale ? t.study.stale(summary.asOf, data.lastCompletedDay as string) : t.study.current}
+        {stale
+          ? t.study.stale(summary.asOf, data.lastCompletedDay as string)
+          : ui.barsCurrent(dayMonthYear(summary.asOf))}
       </p>
       <details className="rounded-lg border border-line">
         <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium text-ink2 select-none">
