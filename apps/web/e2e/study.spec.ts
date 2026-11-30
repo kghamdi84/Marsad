@@ -124,30 +124,40 @@ test('the company page shows the summary, a drawn chart, labelled filings and ho
     /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2} · \d+\.\d{2}$/,
   );
 
-  // v2 chart card: the indicator toggles, RSI 14 as a value chip (a steady rise has no losses, so 100.0), the range.
-  const indicators = page.getByRole('group', { name: 'Indicators' });
-  await expect(indicators.getByRole('button', { name: 'SMA 50' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(indicators.getByRole('button', { name: 'RSI 14: 100.0' })).toBeVisible();
+  // The chart card (ADR 0061): one Indicators control on the Clean preset; its sheet holds the lines, one lower pane
+  // (RSI 14 with its value: a steady rise has no losses, so 100.0), levels and events. The range stays outside it.
+  await page.getByRole('button', { name: /^Indicators/ }).click();
+  const sheet = page.getByRole('region', { name: 'Indicators and events' });
+  await expect(sheet.getByRole('radio', { name: 'Clean' })).toBeChecked();
+  await expect(sheet.getByRole('checkbox', { name: 'SMA 50' })).toBeChecked();
+  await expect(sheet.getByRole('radio', { name: 'RSI 14: 100.0' })).toBeVisible();
   await expect(
     page.getByRole('group', { name: 'Chart range' }).getByRole('button', { name: '1Y' }),
   ).toHaveAttribute('aria-pressed', 'true');
-  // 52-week range in the legend: closes rise 0.5 a day for 252 sessions, highs 2 above and lows 2 below the close.
-  await expect(page.getByText(/52-week range \$172\.50 to \$302\.00/)).toBeVisible();
-  // Readouts (ADR 0060): relative volume is the last volume over the 20 before it (1,000,000 / 1,000,010.5).
-  await expect(page.getByText(/Relative volume: 1\.00x the 20-session average/)).toBeVisible();
+  // The three lines under the chart (chart-summary-1): the close 0.7% under the 52-week high of 302.00 (300 / 302),
+  // ATR 14 of 4.00 (every true range is high minus low, 4), above both averages.
+  const chartLines = page.getByTestId('chart-lines');
+  await expect(chartLines).toContainText(
+    'Close $300.00 (24 Nov 2026) · 0.7% below the 52-week high $302.00',
+  );
+  await expect(chartLines).toContainText('typical daily range (ATR 14) $4.00, 1.3% of the close');
+  await expect(chartLines).toContainText('SMA 200 $250.25 (close 19.9% above)');
   await expect(page.getByTestId('short-sma200')).toHaveCount(0);
+  // Chart details: the 52-week range (closes rise 0.5 a day for 252 sessions, highs 2 above and lows 2 below) and the
+  // readouts, with relative volume the last volume over the 20 before it (1,000,000 / 1,000,010.5).
+  await page.locator('summary', { hasText: 'Chart details' }).click();
+  await expect(page.getByText(/52-week range \$172\.50 to \$302\.00/)).toBeVisible();
+  await expect(page.getByText(/Relative volume: 1\.00x the 20-session average/)).toBeVisible();
 
-  // 08:57 ET pre-market on the 23rd, so the 8-K marker sits on the 23rd's bar. It is the newest marker, so its
-  // detail line shows under the chart until another is picked; F is an 8-K that is not results.
+  // Events: earnings and splits by default. The 8-K at 08:57 ET pre-market on the 23rd is an "Other 8-K", so it shows
+  // once turned on, on the 23rd's bar; its detail line appears when it is picked. F is an 8-K that is not results.
+  await sheet.getByRole('checkbox', { name: 'Other 8-Ks' }).check();
+  await expect(page.getByText('All chart markers (1)')).toBeVisible();
+  await page
+    .getByRole('button', { name: '2026-11-23: 8-K: Executive or director change (High)' })
+    .click();
   await expect(
     page.getByText('F · 23 Nov 2026 · 8-K: Executive or director change (High)'),
-  ).toBeVisible();
-  await page.locator('summary', { hasText: 'All chart markers (1)' }).click();
-  await expect(
-    page.getByText('2026-11-23: 8-K: Executive or director change (High)'),
   ).toBeVisible();
 
   // The company brief (company-brief-1), under the header and above the chart: computed by code from stored data.

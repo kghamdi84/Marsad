@@ -579,7 +579,8 @@ test('earnings: each release matched to its quarter, the move in the session tha
   await expect(panel.getByText(/too few reports to say how often/)).toBeVisible();
   await expect(panel.getByText(/requires a higher Massive plan \(Benzinga data\)/)).toBeVisible();
   // Both releases also mark the chart, on the session that reacted (the 17th and 19th were after the close).
-  await page.locator('summary', { hasText: 'All chart markers' }).click();
+  // Earnings markers are on by default (ADR 0061); the marker list is in Chart details.
+  await page.locator('summary', { hasText: 'Chart details' }).click();
   await expect(page.getByText('2026-11-18: 8-K: Earnings results released (High)')).toBeVisible();
   await expect(page.getByText('2026-08-20: 8-K: Earnings results released (High)')).toBeVisible();
   // v2: results 8-Ks are E markers, and the detail line carries the same next-session move as the table.
@@ -1342,7 +1343,12 @@ test('chart markers: a halt on its session and an after-close alert on the next 
     json(r, [{ created_at: '2026-11-18T22:40:00+00:00', headline: 'NVDA test alert' }]),
   );
   await page.goto('/study/NVDA');
-  await page.locator('summary', { hasText: 'All chart markers' }).click();
+  // Halts and Marsad alerts are on demand (ADR 0061): turned on in the Indicators sheet, listed in Chart details.
+  await page.getByRole('button', { name: /^Indicators/ }).click();
+  const sheet = page.getByRole('region', { name: 'Indicators and events' });
+  await sheet.getByRole('checkbox', { name: 'Halts' }).check();
+  await sheet.getByRole('checkbox', { name: 'Marsad alerts' }).check();
+  await page.locator('summary', { hasText: 'Chart details' }).click();
   // 19:32 UTC is 14:32 ET, during the session; 22:40 UTC is 17:40 ET, after the close.
   await expect(page.getByText('2026-11-17: Halt: T1 (News pending)')).toBeVisible();
   await expect(page.getByText('2026-11-19: Alert: NVDA test alert')).toBeVisible();

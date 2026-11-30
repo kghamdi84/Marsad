@@ -46,10 +46,11 @@ function readSel(): string | null {
 }
 
 /**
- * Watch, the home screen of the redesign (Claude Design handoff, 2026-11-28). Above the fold: the company overview,
- * highest impact (impact-1) and latest news side by side from 900 px of content width, and the market feed as a
- * right column from 1150 px (docked under the strip below that). Panels reorder, collapse and resize, and the
- * layout is remembered on this device. Below the fold: the existing Watch cards. Every figure is stored data with
+ * Watch, the home screen of the redesign (Claude Design handoff, 2026-11-28). Above the fold, side by side from 900 px
+ * of content width: the company overview, Events (impact-1's top three pinned, then filings, halts, alerts and
+ * movers) and Latest news (tier 1 and 2, opinion collapsed). ADR 0061 folded the market feed into Events and took news
+ * out of it, so no item appears twice. Panels reorder, collapse and resize, and the layout is remembered on this
+ * device. Below the fold: the existing Watch cards. Every figure is stored data with
  * its date; nothing is sample data.
  */
 export function Watch() {
@@ -60,8 +61,7 @@ export function Watch() {
   const phone = viewport < PHONE_MAX;
   const [box, cw] = useWidth<HTMLDivElement>();
   const three = !phone && cw >= 900;
-  const feedRight = !phone && cw >= 1150;
-  const { layout, move, drop, toggle, setShare, toggleFeed } = useWatchLayout();
+  const { layout, move, drop, toggle, setShare } = useWatchLayout();
 
   const cal = useQuery({ queryKey: ['calendar'], queryFn: loadCalendar });
   const wq = useQuery({ queryKey: ['watch'], queryFn: loadWatch });
@@ -135,12 +135,11 @@ export function Watch() {
         ),
         halts: ev.data?.halts ?? [],
         alerts: ev.data?.alerts ?? [],
-        news: (wq.data?.news ?? []).filter(
-          (n) => Date.parse(n.publishedAt) >= now.getTime() - 2 * 86_400_000,
-        ),
+        // News has its own panel, so the event feed carries none (ADR 0061): no item appears twice.
+        news: [],
         moves,
       }),
-    [co.data, ev.data, wq.data, moves, now],
+    [co.data, ev.data, moves, now],
   );
   const [shown, setShown] = useState<ReadonlySet<string> | null>(null);
   const paused = shown !== null;
@@ -158,19 +157,16 @@ export function Watch() {
     }
   };
 
-  // Above the fold the panels fill the window when they sit side by side.
-  const panelH = three
-    ? feedRight
-      ? 'calc(100dvh - var(--topbar) - var(--strip) - 24px)'
-      : 'calc(100dvh - var(--topbar) - var(--strip) - 24px - 180px)'
-    : undefined;
+  // Side by side, each panel takes its content's height up to the window (ADR 0061): a short panel never leaves a
+  // tall empty box, and a long one scrolls inside.
+  const panelH = three ? 'calc(100dvh - var(--topbar) - var(--strip) - 24px)' : undefined;
   const openOthers = layout.order.filter((x) => x !== 'co' && !layout.shut.includes(x)).length;
   const panelStyle = (id: PanelId): CSSProperties => {
     const shut = layout.shut.includes(id);
     return {
       order: layout.order.indexOf(id),
       flex: !three ? undefined : shut ? '0 0 44px' : id === 'co' ? `${layout.coFlex} 1 0` : '1 1 0',
-      height: shut ? undefined : panelH,
+      maxHeight: shut ? undefined : panelH,
       minHeight: !three && !shut && id !== 'co' ? undefined : undefined,
     };
   };
@@ -221,54 +217,12 @@ export function Watch() {
       <PanelError message={q.error?.message ?? ''} onRetry={() => void q.refetch()} />
     ) : null;
 
-  const feedSection = (docked: boolean) => (
-    <section
-      aria-labelledby="h-feed"
-      className={`flex min-w-0 flex-col rounded-lg border border-line bg-surface text-[13px] leading-[1.4] text-ink ${
-        docked
-          ? ''
-          : 'w-[var(--feed-col)] flex-none self-start sticky top-[calc(var(--topbar)+var(--strip)+12px)]'
-      }`}
-      style={docked ? undefined : { height: 'calc(100dvh - var(--topbar) - var(--strip) - 24px)' }}
-    >
-      <div className="flex min-h-9 items-center gap-2 border-b border-line ps-3 pe-1">
-        <h2 id="h-feed" className="m-0 flex-1 text-[13px] font-semibold text-ink">
-          {h.feed}
-        </h2>
-        <button
-          type="button"
-          onClick={toggleFeed}
-          aria-expanded={!layout.feedShut}
-          aria-label={layout.feedShut ? h.expand(h.feed) : h.collapse}
-          className="inline-flex size-7 items-center justify-center rounded-md text-ink3 hover:bg-elev pointer-coarse:size-11"
-        >
-          <span aria-hidden="true">{layout.feedShut ? '+' : '−'}</span>
-        </button>
-      </div>
-      {!layout.feedShut && (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {stateOf(wq) ?? (
-            <MarketFeed
-              events={feed}
-              now={now}
-              docked={docked}
-              paused={paused}
-              onPause={togglePause}
-              shown={shown}
-            />
-          )}
-        </div>
-      )}
-    </section>
-  );
-
   const names = co.data?.names ?? {};
   return (
     <div ref={box} className="flex flex-col gap-3">
       <h1 className="sr-only">{t.home.menu.watch}</h1>
-      {!feedRight && feedSection(true)}
       <div className="flex gap-3">
-        <div className={`flex min-w-0 flex-1 gap-3 ${three ? 'flex-row' : 'flex-col'}`}>
+        <div className={`flex min-w-0 flex-1 gap-3 ${three ? 'flex-row items-start' : 'flex-col'}`}>
           <Panel
             id="co"
             title={h.overview}
@@ -310,8 +264,7 @@ export function Watch() {
           </Panel>
           <Panel
             id="imp"
-            title={h.impact}
-            aside={<span className="truncate text-[11px] text-ink3">{h.since}</span>}
+            title={h.events}
             open={!layout.shut.includes('imp')}
             onToggle={() => toggle('imp')}
             onMove={(d) => move('imp', d)}
@@ -320,11 +273,22 @@ export function Watch() {
             railVertical={three}
           >
             {stateOf(wq) ?? (
-              <ImpactList
-                items={impact}
-                now={now}
-                stale={pulse.data ? viewPulse(pulse.data, now).stale : null}
-              />
+              <>
+                <ImpactList
+                  pinned
+                  items={impact.slice(0, 3)}
+                  now={now}
+                  stale={pulse.data ? viewPulse(pulse.data, now).stale : null}
+                />
+                <MarketFeed
+                  events={feed}
+                  now={now}
+                  docked={false}
+                  paused={paused}
+                  onPause={togglePause}
+                  shown={shown}
+                />
+              </>
             )}
           </Panel>
           <Panel
@@ -341,7 +305,6 @@ export function Watch() {
             {stateOf(wq) ?? <NewsList news={wq.data?.news ?? []} now={now} />}
           </Panel>
         </div>
-        {feedRight && feedSection(false)}
       </div>
 
       {/* Below the fold: the Watch cards from before the redesign, so nothing is lost. A lazy chunk, so the first

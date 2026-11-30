@@ -548,6 +548,101 @@ export const study = {
       unknown: 'Shariah ratios not checked',
       off: 'Shariah aid off',
     } as Record<string, string>,
+    /** The Indicators sheet (ADR 0061): presets, then grouped rows. */
+    sheet: {
+      button: 'Indicators',
+      title: 'Indicators and events',
+      preset: 'Preset',
+      presets: { clean: 'Clean', detailed: 'Detailed' } as Record<string, string>,
+      custom: 'Custom',
+      lines: 'Lines',
+      lowerPane: 'Lower pane, one at a time',
+      none: 'None',
+      levels: 'Support and resistance',
+      levelChoice: {
+        off: 'Off',
+        nearest: 'Nearest on each side',
+        all: 'All, up to four a side',
+      } as Record<string, string>,
+      events: 'Events on the chart',
+      volume: 'Volume (own pane)',
+    },
+    resetView: 'Reset view',
+    /** The three lines under the chart (ADR 0061, chart-summary-1). */
+    lines: {
+      close: (
+        close: string,
+        date: string,
+        pct: string,
+        high: string,
+        sessions: number,
+        atr: string | null,
+        atrPct: string | null,
+      ) =>
+        `Close ${close} (${date}) · ${pct}% below the ${
+          sessions >= 252 ? '52-week' : `${sessions}-session`
+        } high ${high} · ${
+          atr === null
+            ? 'typical daily range: insufficient history'
+            : `typical daily range (ATR 14) ${atr}${atrPct === null ? '' : `, ${atrPct}% of the close`}`
+        }`,
+      atHigh: (
+        close: string,
+        date: string,
+        sessions: number,
+        atr: string | null,
+        atrPct: string | null,
+      ) =>
+        `Close ${close} (${date}) · at the ${sessions >= 252 ? '52-week' : `${sessions}-session`} high · ${
+          atr === null
+            ? 'typical daily range: insufficient history'
+            : `typical daily range (ATR 14) ${atr}${atrPct === null ? '' : `, ${atrPct}% of the close`}`
+        }`,
+      trend: (
+        trend: string,
+        s50: string | null,
+        v50: string | null,
+        s200: string | null,
+        v200: string | null,
+        rvol: string | null,
+      ) =>
+        [
+          trend,
+          s50 === null ? 'SMA 50: insufficient history' : `SMA 50 ${s50} (close ${v50})`,
+          s200 === null ? 'SMA 200: insufficient history' : `SMA 200 ${s200} (close ${v200})`,
+          rvol === null
+            ? 'volume: insufficient history'
+            : `volume ${rvol} times its 20-session average`,
+        ].join(' · '),
+      vs: (pct: string, above: boolean) => `${pct}% ${above ? 'above' : 'below'}`,
+      level: (
+        kind: 'support' | 'resistance',
+        low: string,
+        high: string,
+        pct: string,
+        ranges: string | null,
+      ) =>
+        `nearest ${kind} ${low === high ? low : `${low} to ${high}`}, ${pct}% ${kind === 'support' ? 'below' : 'above'}${
+          ranges === null ? '' : ` (about ${ranges} daily ranges)`
+        }`,
+      noLevel: (kind: 'support' | 'resistance') =>
+        kind === 'support'
+          ? 'no support level below in the stored bars'
+          : 'no resistance level above in the stored bars',
+      levelsTail: 'Where price turned before, not a forecast.',
+    },
+    chartDetails: 'Chart details',
+    readoutsTitle: 'More readouts',
+    unavailableRanges: 'Ranges not available',
+    /** The chart legend above the plot (ADR 0061). */
+    legendNames: {
+      sma50: 'SMA 50',
+      sma200: 'SMA 200',
+      ema20: 'EMA 20',
+      bbUpper: 'Bollinger upper',
+      bbLower: 'Bollinger lower',
+    },
+    legendNone: 'insufficient history',
     rsiChip: (v: string | null) => (v === null ? 'RSI 14: not enough history' : `RSI 14: ${v}`),
     /** Study's extra panes and readouts (ADR 0060). At most two lower panes at once. */
     macdChip: 'MACD (12, 26, 9)',

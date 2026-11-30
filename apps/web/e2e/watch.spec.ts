@@ -260,6 +260,18 @@ test('watch: market strip, watchlist, sector heatmap, movers, gap scanner and ne
   // it closes when the pointer leaves. Touch has no hover, so the iPad run skips it.
   if (test.info().project.name === 'desktop') {
     const latest = page.getByRole('region', { name: 'Latest news' });
+    // Both stories are tier 3 opinion or tier 4, so Latest news hides them behind one row (ADR 0061) and says that no
+    // wire or primary-source story exists; shown on request, each keeps its label.
+    await expect(latest).toContainText(
+      'No wire or primary-source news on your names since the last close.',
+    );
+    await latest.getByRole('button', { name: /opinion and tier 3 or 4 pieces hidden/ }).click();
+    // Events holds Highest impact and the feed, with no News filter, so no item appears in two panels (ADR 0061).
+    const events = page.getByRole('region', { name: 'Events' });
+    await expect(events).toContainText('Prices delayed 15 min. Filings and halts as published.');
+    await expect(events.getByRole('button', { name: 'News', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Market feed' })).toHaveCount(0);
+    await expect(latest.getByText('Opinion').first()).toBeVisible();
     await latest.getByRole('button', { name: 'NVDA', exact: true }).first().hover();
     const tip = page.getByRole('tooltip').filter({ hasText: 'Click for quick look' });
     await expect(tip).toContainText('NVDA');

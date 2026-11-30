@@ -80,11 +80,14 @@ export function ImpactList({
   items,
   now,
   stale,
+  pinned = false,
 }: {
   items: readonly WatchImpactItem[];
   now: Date;
   /** Names of stale feeds, or null while the feed status is not loaded (ADR 0060). */
   stale?: readonly string[] | null;
+  /** At the top of the Events panel (ADR 0061): a heading, and one line when empty instead of a tall empty panel. */
+  pinned?: boolean;
 }) {
   const h = useHomeWatch();
   const open = useQuickLook();
@@ -92,6 +95,18 @@ export function ImpactList({
     const it = items[i];
     if (it) open(it.ticker);
   });
+  if (items.length === 0 && pinned)
+    return (
+      <p className="border-b border-line px-3 py-2 text-xs text-ink3">
+        {h.emptyImp}{' '}
+        <span
+          data-testid="impact-feeds"
+          className={stale && stale.length > 0 ? 'text-warn' : 'text-ink3'}
+        >
+          {h.impFeeds(stale ?? [], stale === null || stale === undefined)}
+        </span>
+      </p>
+    );
   if (items.length === 0)
     return (
       <PanelEmpty>
@@ -128,6 +143,7 @@ export function ImpactList({
           : h.src.calendar;
   return (
     <>
+      {pinned && <span className="px-3 pt-2 text-[11px] font-semibold text-ink3">{h.pinned}</span>}
       <div role="list" aria-label={h.impact} className="flex flex-col">
         {items.map((x, i) => (
           <div role="listitem" key={`${x.kind}:${x.ticker}:${x.at ?? x.date}`}>
@@ -173,7 +189,7 @@ export function ImpactList({
           </div>
         ))}
       </div>
-      <span className="px-3 py-2 text-[11px] text-ink3">{h.impactNote}</span>
+      {!pinned && <span className="px-3 py-2 text-[11px] text-ink3">{h.impactNote}</span>}
     </>
   );
 }
@@ -187,19 +203,30 @@ function ago(iso: string, now: Date): string {
   return `${Math.round(m / 1440)} d ago`;
 }
 
-/** "Latest news": six clustered stories with the outlet, the best tier, the age, ticker chips and similar count. */
+/**
+ * "Latest news" (ADR 0061): clustered tier 1 and 2 stories, newest first, six at most, with the outlet, the best tier,
+ * the age, ticker chips and the similar count. Opinion and tier 3 or 4 pieces are hidden behind one row: they frame
+ * a stock as a buy or not and push primary sources out of view. Shown on request, each stays labelled.
+ */
 export function NewsList({ news, now }: { news: readonly NewsItem[]; now: Date }) {
   const h = useHomeWatch();
-  const clusters = clusterNews(news)
-    .sort(
-      (a, b) =>
-        Date.parse(b.articles.at(-1)?.publishedAt ?? b.earliest) -
-        Date.parse(a.articles.at(-1)?.publishedAt ?? a.earliest),
-    )
-    .slice(0, 6);
-  if (clusters.length === 0) return <PanelEmpty>{h.emptyNews}</PanelEmpty>;
+  const [showRest, setShowRest] = useState(false);
+  const all = clusterNews(news).sort(
+    (a, b) =>
+      Date.parse(b.articles.at(-1)?.publishedAt ?? b.earliest) -
+      Date.parse(a.articles.at(-1)?.publishedAt ?? a.earliest),
+  );
+  if (all.length === 0) return <PanelEmpty>{h.emptyNews}</PanelEmpty>;
+  const primary = all.filter((c) => c.bestTier <= 2 && !c.opinionOnly).slice(0, 6);
+  const rest = all.filter((c) => !(c.bestTier <= 2 && !c.opinionOnly));
+  const clusters = showRest ? [...primary, ...rest.slice(0, 6)] : primary;
   return (
     <div role="list" aria-label={h.news} className="flex flex-col">
+      {primary.length === 0 && (
+        <p role="listitem" className="px-3 py-2 text-xs text-ink3">
+          {h.noPrimaryNews}
+        </p>
+      )}
       {clusters.map((c) => {
         const head = c.articles[0];
         if (!head) return null;
@@ -227,7 +254,9 @@ export function NewsList({ news, now }: { news: readonly NewsItem[]; now: Date }
               href={head.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[13px] leading-snug font-semibold text-ink no-underline hover:underline"
+              className={`text-[13px] leading-snug no-underline hover:underline ${
+                c.bestTier <= 2 && !c.opinionOnly ? 'font-semibold text-ink' : 'text-ink2'
+              }`}
             >
               {head.title}
             </a>
@@ -242,6 +271,18 @@ export function NewsList({ news, now }: { news: readonly NewsItem[]; now: Date }
           </article>
         );
       })}
+      {rest.length > 0 && (
+        <span role="listitem" className="flex">
+          <button
+            type="button"
+            aria-expanded={showRest}
+            onClick={() => setShowRest(!showRest)}
+            className="min-h-11 flex-1 px-3 text-start text-xs font-semibold text-ink3 hover:text-ink"
+          >
+            {showRest ? h.hideNews : h.hiddenNews(rest.length)}
+          </button>
+        </span>
+      )}
     </div>
   );
 }
@@ -253,7 +294,9 @@ const KIND_CLASS: Record<FeedKind, string> = {
   news: 'bg-sub text-ink2',
   mover: 'bg-sub text-ink2',
 };
-const FILTERS = ['all', 'filing', 'halt', 'alert', 'news', 'mover'] as const;
+/** No News filter: news has its own panel, so no item appears twice (ADR 0061). */
+const FILTERS = ['all', 'filing', 'halt', 'alert', 'mover'] as const;
+const FEED_ROWS = 8;
 type Filter = (typeof FILTERS)[number];
 
 /**
@@ -278,9 +321,13 @@ export function MarketFeed({
 }) {
   const h = useHomeWatch();
   const [filter, setFilter] = useState<Filter>('all');
+  const [all, setAll] = useState(false);
   const visible = events.filter((e) => !paused || !shown || shown.has(e.id));
   const queued = paused && shown ? events.filter((e) => !shown.has(e.id)).length : 0;
-  const list = visible.filter((e) => filter === 'all' || e.kind === filter);
+  const matching = visible.filter(
+    (e) => e.kind !== 'news' && (filter === 'all' || e.kind === filter),
+  );
+  const list = all ? matching : matching.slice(0, FEED_ROWS);
   const time = (iso: string) => {
     const t = feedTime(iso, now);
     return t.includes(':') ? t : t;
@@ -356,6 +403,15 @@ export function MarketFeed({
             </div>
           ))}
         </div>
+      )}
+      {matching.length > FEED_ROWS && !all && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="min-h-11 px-3 text-start text-xs font-semibold text-ink3 hover:text-ink"
+        >
+          {h.showMore(matching.length - FEED_ROWS)}
+        </button>
       )}
     </>
   );

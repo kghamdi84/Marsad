@@ -15,7 +15,6 @@ import { t } from '../../strings';
 import { nearestLevels } from '../../lib/nearestLevels';
 import { useChartPrefs } from '../../lib/chartPrefs';
 import { useHomeWatch } from '../shell/prefs';
-import { signedPctText } from '../../lib/home';
 
 const x = t.quickLook;
 
@@ -305,7 +304,11 @@ function QuickLevels({ bars }: { bars: Parameters<typeof nearestLevels>[0] }) {
   const n = nearestLevels(bars);
   const text = (l: { price: number; distancePct: number } | null) =>
     l
-      ? `${toFixedHalfUp(l.price, 2)} (${signedPctText(l.distancePct, 1).replace(/[▲▼] /, '')})`
+      ? h.levelAt(
+          toFixedHalfUp(l.price, 2),
+          toFixedHalfUp(Math.abs(l.distancePct), 1),
+          l.distancePct >= 0,
+        )
       : null;
   return (
     <p data-testid="ql-levels" className="text-xs text-muted">

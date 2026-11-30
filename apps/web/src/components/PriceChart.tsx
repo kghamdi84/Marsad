@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useDisplay } from '../lib/display';
 import {
   CandlestickSeries,
@@ -24,7 +24,7 @@ import {
 } from '@marsad/core';
 import { t } from '../strings';
 import { markerLetter } from './study/markers';
-import { ZonesPrimitive, type ChartZone } from './chart/zones';
+import { ZonesPrimitive, type ChartExtremes, type ChartZone } from './chart/zones';
 
 /** A horizontal line across the price pane: an analyst target or a support or resistance level. */
 export interface PriceLine {
@@ -34,6 +34,8 @@ export interface PriceLine {
   style: 'dashed' | 'dotted';
   /** Only the label on the price axis, no line (a zone draws the level itself). */
   axisOnly?: boolean;
+  /** Off: no label on the price axis either (ADR 0061 keeps at most three permanent axis labels). */
+  axisLabel?: boolean;
 }
 
 export interface ChartToggles {
@@ -42,7 +44,7 @@ export interface ChartToggles {
   ema20: boolean;
   rsi: boolean;
   volume: boolean;
-  /** Study only (ADR 0060): MACD (12, 26, 9) and ATR 14 in lower panes, at most two lower panes. */
+  /** Study only: MACD (12, 26, 9) and ATR 14 in a lower pane; at most one lower pane (ADR 0061). */
   macd?: boolean;
   atr?: boolean;
 }
@@ -75,6 +77,8 @@ export default function PriceChart({
   bollinger = false,
   priceLines,
   zones,
+  extremes,
+  resetKey = 0,
 }: {
   bars: readonly DailyBar[];
   markers: readonly ChartMarker[];
@@ -89,6 +93,10 @@ export default function PriceChart({
   priceLines?: readonly PriceLine[];
   /** Support and resistance zones (levels-2, ADR 0060), drawn behind the candles. */
   zones?: readonly ChartZone[];
+  /** The visible window's highest high and lowest low, marked with their values (ADR 0061). */
+  extremes?: ChartExtremes | null;
+  /** Changing it re-applies the visible range (the Reset view button). */
+  resetKey?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLDivElement>(null);
@@ -99,6 +107,62 @@ export default function PriceChart({
   }, [onPick]);
 
   const { theme } = useDisplay();
+  // The legend (ADR 0061): every drawn line named once, with its style and newest value, above the plot, so nothing
+  // is written inside it and nothing but the scale is on the axis.
+  const legend = useMemo(() => {
+    const closes = bars.map((b) => b.close);
+    const lastOf = (v: readonly (number | null)[]) => {
+      for (let i = v.length - 1; i >= 0; i -= 1) if (v[i] !== null) return v[i] as number;
+      return null;
+    };
+    const L = t.study.ui.legendNames;
+    const out: {
+      key: string;
+      label: string;
+      value: number | null;
+      color: string;
+      dash?: string;
+    }[] = [];
+    if (toggles.sma50)
+      out.push({
+        key: 'sma50',
+        label: L.sma50,
+        value: lastOf(sma(closes, 50)),
+        color: 'var(--color-ink3)',
+      });
+    if (toggles.sma200)
+      out.push({
+        key: 'sma200',
+        label: L.sma200,
+        value: lastOf(sma(closes, 200)),
+        color: 'var(--color-warn)',
+        dash: '6 3',
+      });
+    if (toggles.ema20)
+      out.push({
+        key: 'ema20',
+        label: L.ema20,
+        value: lastOf(ema(closes, 20)),
+        color: 'var(--color-ema, #c9a8ff)',
+        dash: '2 2',
+      });
+    if (bollinger) {
+      const bb = bands(closes, 20, 2);
+      out.push({
+        key: 'bbu',
+        label: L.bbUpper,
+        value: lastOf(bb.upper),
+        color: 'var(--color-ink2)',
+      });
+      out.push({
+        key: 'bbl',
+        label: L.bbLower,
+        value: lastOf(bb.lower),
+        color: 'var(--color-ink2)',
+      });
+    }
+    return out;
+  }, [bars, toggles, bollinger]);
   useEffect(() => {
     const el = host.current;
     if (!el || bars.length === 0) return;
@@ -120,9 +184,15 @@ export default function PriceChart({
         fontFamily: 'IBM Plex Sans, system-ui, sans-serif',
         panes: { separatorColor: grid },
       },
-      grid: { vertLines: { color: grid }, horzLines: { color: grid } },
-      rightPriceScale: { borderColor: grid },
-      timeScale: { borderColor: grid },
+      grid: { vertLines: { visible: false }, horzLines: { color: grid } },
+      // The axis is a scale (ADR 0061): its own ticks plus at most the last close, R1 and S1.
+      rightPriceScale: { borderColor: grid, minimumWidth: 64 },
+      // The newest bar stays at the right edge, a few bars in; scrolling cannot leave an empty quarter.
+      timeScale: {
+        borderColor: grid,
+        fixRightEdge: true,
+        rightOffset: 3,
+      },
       // On a touch screen, touch and hold shows the crosshair; it goes when the finger lifts.
       trackingMode: { exitMode: TrackingModeExitMode.OnTouchEnd },
     });
@@ -147,15 +217,25 @@ export default function PriceChart({
       })),
     );
 
+    candles.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.08 } });
+    // Panes: price (1), then volume (0.15) and at most one indicator pane (0.3), so price keeps most of the height.
+    let pane = 0;
+    const stretch: number[] = [1];
     if (toggles.volume) {
-      const vol = chart.addSeries(HistogramSeries, {
-        priceFormat: { type: 'volume' },
-        priceScaleId: 'volume',
-        color: grid,
-      });
-      vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-      // Prices stop above the volume bars, so a support zone near the lows is never hidden under them.
-      candles.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.2 } });
+      pane += 1;
+      stretch.push(0.15);
+      const vol = chart.addSeries(
+        HistogramSeries,
+        {
+          // No values on the volume pane's axis (ADR 0061): bars only. Hiding the scale itself breaks the layout.
+          priceFormat: { type: 'custom', formatter: () => '', minMove: 1 },
+          color: grid,
+          lastValueVisible: false,
+          priceLineVisible: false,
+        },
+        pane,
+      );
+      vol.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0 } });
       vol.setData(
         bars.map((b, i) => ({
           time: b.date as Time,
@@ -169,8 +249,8 @@ export default function PriceChart({
         .addSeries(LineSeries, {
           color: text,
           lineWidth: 1,
-          title: 'SMA 50',
           lastValueVisible: false,
+          priceLineVisible: false,
         })
         .setData(line(dates, sma(closes, 50)));
     if (toggles.sma200)
@@ -180,8 +260,8 @@ export default function PriceChart({
           lineWidth: 2,
           // Long dash, so the two averages differ without colour (ADR 0060).
           lineStyle: 3,
-          title: 'SMA 200',
           lastValueVisible: false,
+          priceLineVisible: false,
         })
         .setData(line(dates, sma(closes, 200)));
     if (toggles.ema20)
@@ -190,8 +270,8 @@ export default function PriceChart({
           color: emaColor,
           lineWidth: 1,
           lineStyle: 1,
-          title: 'EMA 20',
           lastValueVisible: false,
+          priceLineVisible: false,
         })
         .setData(line(dates, ema(closes, 20)));
     if (bollinger) {
@@ -206,7 +286,6 @@ export default function PriceChart({
             color: k === 'BB 20' ? text : fg,
             lineWidth: 1,
             lineStyle: k === 'BB 20' ? 2 : 0,
-            title: k,
             lastValueVisible: false,
             priceLineVisible: false,
           })
@@ -219,36 +298,37 @@ export default function PriceChart({
         lineStyle: pl.style === 'dashed' ? 2 : 1,
         lineWidth: 1,
         lineVisible: !pl.axisOnly,
+        axisLabelVisible: pl.axisLabel !== false,
         title: pl.title,
       });
-    if (zones && zones.length > 0)
+    if ((zones && zones.length > 0) || extremes)
       candles.attachPrimitive(
-        new ZonesPrimitive(zones, {
+        new ZonesPrimitive(zones ?? [], extremes ?? null, {
           support: up,
           resistance: down,
-          ink: token('--color-ink', '#ffffff'),
-          elev: token('--color-elev', '#002475'),
+          ink: token('--color-ink3', '#b7c1d2'),
           light: document.documentElement.dataset['theme'] === 'light',
         }),
       );
-    // Lower panes in a fixed order (RSI, MACD, ATR); the Study switch keeps at most two on.
-    let pane = 0;
+    // One lower pane at most (RSI, MACD or ATR); the Indicators sheet keeps it to one (ADR 0061).
     if (toggles.rsi) {
       pane += 1;
-      const r = chart.addSeries(LineSeries, { color: fg, lineWidth: 1, title: 'RSI 14' }, pane);
+      stretch.push(0.3);
+      const r = chart.addSeries(
+        LineSeries,
+        { color: fg, lineWidth: 1, priceLineVisible: false },
+        pane,
+      );
       r.setData(line(dates, rsi(closes, 14)));
-      r.createPriceLine({ price: 70, color: down, lineStyle: 2, lineWidth: 1, title: '70' });
-      r.createPriceLine({ price: 30, color: up, lineStyle: 2, lineWidth: 1, title: '30' });
+      r.createPriceLine({ price: 70, color: text, lineStyle: 2, lineWidth: 1, title: '' });
+      r.createPriceLine({ price: 30, color: text, lineStyle: 2, lineWidth: 1, title: '' });
     }
     if (toggles.macd) {
       pane += 1;
+      stretch.push(0.3);
       const m = macd(closes, 12, 26, 9);
       chart
-        .addSeries(
-          HistogramSeries,
-          { title: 'MACD hist', priceLineVisible: false, lastValueVisible: false },
-          pane,
-        )
+        .addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, pane)
         .setData(
           m.histogram.flatMap((v, i) =>
             v === null
@@ -257,30 +337,41 @@ export default function PriceChart({
           ),
         );
       chart
-        .addSeries(LineSeries, { color: fg, lineWidth: 1, title: 'MACD 12, 26' }, pane)
+        .addSeries(LineSeries, { color: fg, lineWidth: 1, priceLineVisible: false }, pane)
         .setData(line(dates, m.line));
       chart
         .addSeries(
           LineSeries,
-          { color: text, lineWidth: 1, lineStyle: 2, title: 'Signal 9', lastValueVisible: false },
+          {
+            color: text,
+            lineWidth: 1,
+            lineStyle: 2,
+            lastValueVisible: false,
+            priceLineVisible: false,
+          },
           pane,
         )
         .setData(line(dates, m.signal));
     }
     if (toggles.atr) {
       pane += 1;
-      chart.addSeries(LineSeries, { color: fg, lineWidth: 1, title: 'ATR 14' }, pane).setData(
-        line(
-          dates,
-          atr(
-            bars.map((b) => b.high),
-            bars.map((b) => b.low),
-            closes,
-            14,
+      stretch.push(0.3);
+      chart
+        .addSeries(LineSeries, { color: fg, lineWidth: 1, priceLineVisible: false }, pane)
+        .setData(
+          line(
+            dates,
+            atr(
+              bars.map((b) => b.high),
+              bars.map((b) => b.low),
+              closes,
+              14,
+            ),
           ),
-        ),
-      );
+        );
     }
+
+    chart.panes().forEach((p, i) => p.setStretchFactor(stretch[i] ?? 0.3));
 
     const barDates = new Set(dates);
     const placed: SeriesMarker<Time>[] = markers
@@ -340,10 +431,50 @@ export default function PriceChart({
       });
     return () => chart.remove();
     // The theme is a dependency: the colours are read from the theme tokens when the chart is drawn.
-  }, [bars, markers, toggles, height, visibleSessions, theme, bollinger, priceLines, zones]);
+  }, [
+    bars,
+    markers,
+    toggles,
+    height,
+    visibleSessions,
+    theme,
+    bollinger,
+    priceLines,
+    zones,
+    extremes,
+    resetKey,
+  ]);
 
   return (
     <div className="relative">
+      {legend.length > 0 && (
+        <p
+          data-testid="chart-legend"
+          className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 pt-2 text-[11px] text-ink3"
+        >
+          {legend.map((l) => (
+            <span key={l.key} className="inline-flex items-center gap-1.5">
+              <svg aria-hidden="true" width="18" height="6">
+                <line
+                  x1="0"
+                  y1="3"
+                  x2="18"
+                  y2="3"
+                  stroke={l.color}
+                  strokeWidth="2"
+                  strokeDasharray={l.dash}
+                />
+              </svg>
+              <span>
+                {l.label}{' '}
+                <span className="text-ink2 tabular-nums">
+                  {l.value === null ? t.study.ui.legendNone : toFixedHalfUp(l.value, 2)}
+                </span>
+              </span>
+            </span>
+          ))}
+        </p>
+      )}
       <div ref={host} className="w-full" style={{ minHeight: height }} />
       <div
         ref={readout}
