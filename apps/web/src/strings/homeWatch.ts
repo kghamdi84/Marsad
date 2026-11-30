@@ -8,6 +8,14 @@ export const homeWatch = {
   impact: 'Highest impact',
   news: 'Latest news',
   feed: 'Market feed',
+  /** ADR 0061: Highest impact and the market feed are one panel; news is the other, with no overlap. */
+  events: 'Events',
+  pinned: 'Highest impact since the close',
+  showMore: (n: number) => `Show ${n} more`,
+  noPrimaryNews: 'No wire or primary-source news on your names since the last close.',
+  hiddenNews: (n: number) =>
+    `${n} opinion and tier 3 or 4 ${n === 1 ? 'piece' : 'pieces'} hidden. Show`,
+  hideNews: 'Hide opinion and tier 3 or 4 pieces',
   since: 'Since last close',
   clustered: 'Clustered',
   collapse: 'Collapse panel',
@@ -21,7 +29,7 @@ export const homeWatch = {
   noEarnings: 'Not announced',
   opinion: 'Opinion',
   similar: (n: number) => `+${n} similar`,
-  feedNote: 'Prices are end of day. Filings and halts as published.',
+  feedNote: 'Prices delayed 15 min. Filings and halts as published.',
   pause: 'Pause',
   resume: 'Resume',
   queued: (n: number) => `${n} new ${n === 1 ? 'event' : 'events'} while paused. Resume to show`,
@@ -44,6 +52,9 @@ export const homeWatch = {
   /** An average with too little stored history draws no line and says so (ADR 0060). */
   shortHistory: (name: string, n: number, need: number) =>
     `${name}: insufficient history (${n} of ${need})`,
+  /** A level and its distance in words (ADR 0061): "170.30, 13.2% above". */
+  levelAt: (price: string, pct: string, above: boolean) =>
+    `${price}, ${pct}% ${above ? 'above' : 'below'}`,
   nearest: (support: string | null, resistance: string | null) =>
     support === null && resistance === null
       ? 'No support or resistance level in the stored bars.'
@@ -118,6 +129,12 @@ export const homeWatchAr: Widen<typeof homeWatch> = {
   impact: 'الأعلى تأثيرا',
   news: 'آخر الأخبار',
   feed: 'موجز السوق',
+  events: 'الأحداث',
+  pinned: 'الأعلى تأثيرا منذ الإغلاق',
+  showMore: (n: number) => `اعرض ${n} أخرى`,
+  noPrimaryNews: 'لا أخبار من الوكالات أو المصادر الأولية عن رموزك منذ آخر إغلاق.',
+  hiddenNews: (n: number) => `${n} من مقالات الرأي والمستويين 3 و4 مخفية. اعرض`,
+  hideNews: 'أخف مقالات الرأي والمستويين 3 و4',
   since: 'منذ آخر إغلاق',
   clustered: 'مجمعة',
   collapse: 'طي اللوحة',
@@ -131,7 +148,7 @@ export const homeWatchAr: Widen<typeof homeWatch> = {
   noEarnings: 'لم يعلن بعد',
   opinion: 'رأي',
   similar: (n: number) => `+${n} مشابهة`,
-  feedNote: 'الأسعار بنهاية اليوم. الإفصاحات والإيقافات كما تنشر.',
+  feedNote: 'الأسعار متأخرة 15 دقيقة. الإفصاحات والإيقافات كما تنشر.',
   pause: 'إيقاف مؤقت',
   resume: 'استئناف',
   queued: (n: number) => `${n} أحداث جديدة أثناء الإيقاف. استأنف لعرضها`,
@@ -152,6 +169,8 @@ export const homeWatchAr: Widen<typeof homeWatch> = {
   sma200: 'المتوسط 200',
   shortHistory: (name: string, n: number, need: number) =>
     `${name}: تاريخ غير كافٍ (${n} من ${need})`,
+  levelAt: (price: string, pct: string, above: boolean) =>
+    `${price}، ${above ? 'أعلى' : 'أدنى'} بنسبة ${pct}%`,
   nearest: (support: string | null, resistance: string | null) =>
     support === null && resistance === null
       ? 'لا يوجد مستوى دعم أو مقاومة في الأسعار المخزنة.'

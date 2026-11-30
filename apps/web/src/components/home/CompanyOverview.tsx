@@ -172,9 +172,14 @@ export function CompanyOverview({
   const r1 = zoneRect(prefs.levels ? nearest.resistance : null);
   const sma50Path = prefs.sma50 ? avgPath(averages.sma50) : null;
   const sma200Path = prefs.sma200 ? avgPath(averages.sma200) : null;
+  // A distance in words, never a signed figure next to a level (ADR 0061).
   const levelText = (l: { price: number; distancePct: number } | null) =>
     l
-      ? `${toFixedHalfUp(l.price, 2)} (${signedPctText(l.distancePct, 1).replace(/[▲▼] /, '')})`
+      ? h.levelAt(
+          toFixedHalfUp(l.price, 2),
+          toFixedHalfUp(Math.abs(l.distancePct), 1),
+          l.distancePct >= 0,
+        )
       : null;
   const crossAt = cross !== null && ok ? Math.round(cross * (values.length - 1)) : null;
 
@@ -292,25 +297,6 @@ export function CompanyOverview({
             aria-label={`${ticker} ${range} chart, ${up ? 'up' : 'down'} ${signedPctText(((values.at(-1) as number) / (values[0] as number) - 1) * 100, 2).replace(/[▲▼] /, '')}`}
             className="absolute inset-0 size-full"
           >
-            <defs>
-              <pattern
-                id="co-hatch"
-                width="6"
-                height="6"
-                patternUnits="userSpaceOnUse"
-                patternTransform="rotate(45)"
-              >
-                <line
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="6"
-                  stroke="var(--color-down)"
-                  strokeOpacity="0.45"
-                  strokeWidth="2"
-                />
-              </pattern>
-            </defs>
             <path
               d="M0 50H600M0 100H600M0 150H600"
               stroke="var(--color-line)"
@@ -323,9 +309,10 @@ export function CompanyOverview({
                 width="600"
                 y={s1.y}
                 height={s1.height}
-                fill="var(--color-up-soft)"
+                fill="var(--color-up)"
+                fillOpacity="0.08"
                 stroke="var(--color-up)"
-                strokeOpacity="0.8"
+                strokeOpacity="0.75"
                 vectorEffect="non-scaling-stroke"
               />
             )}
@@ -336,10 +323,11 @@ export function CompanyOverview({
                 width="600"
                 y={r1.y}
                 height={r1.height}
-                fill="url(#co-hatch)"
+                fill="var(--color-down)"
+                fillOpacity="0.08"
                 stroke="var(--color-down)"
-                strokeOpacity="0.8"
-                strokeDasharray="4 3"
+                strokeOpacity="0.75"
+                strokeDasharray="5 4"
                 vectorEffect="non-scaling-stroke"
               />
             )}

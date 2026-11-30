@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 /**
  * The indicator choice shared by every ticker chart (ADR 0060): Study, Watch's company overview and quick look read
- * the same preference, so a line turned off in one place is off everywhere. Kept in this browser only, under the
- * key Study used before, so earlier choices carry over; storage may be blocked, so every access is guarded.
+ * the same preference, so a line turned off in one place is off everywhere. Kept in this browser only; storage may be
+ * blocked, so every access is guarded. ADR 0061 moved it to a new key, so every device starts once on Clean.
  */
 export interface ChartPrefs {
   sma50: boolean;
@@ -14,8 +14,10 @@ export interface ChartPrefs {
   /** Study only: MACD (12, 26, 9) and ATR 14 panes. */
   macd: boolean;
   atr: boolean;
-  /** Support and resistance zones (levels-2). */
+  /** Support and resistance (levels-2): the nearest on each side. */
   levels: boolean;
+  /** Every level, up to four a side, as outlines (ADR 0061); off by default. */
+  allLevels: boolean;
 }
 
 export const DEFAULT_CHART_PREFS: ChartPrefs = {
@@ -27,13 +29,39 @@ export const DEFAULT_CHART_PREFS: ChartPrefs = {
   macd: false,
   atr: false,
   levels: true,
+  allLevels: false,
 };
 
-/** The lower panes, in the order the chart draws them; at most two are on at once. */
-export const LOWER_PANES = ['rsi', 'macd', 'atr'] as const;
-export const MAX_LOWER_PANES = 2;
+/**
+ * The two presets of the Indicators sheet (ADR 0061). Clean is the default: candles, the 50- and 200-day averages,
+ * volume in its own short pane and the nearest level on each side. Detailed adds EMA 20, every level and the RSI pane.
+ */
+export const CHART_PRESETS = {
+  clean: DEFAULT_CHART_PREFS,
+  detailed: {
+    ...DEFAULT_CHART_PREFS,
+    ema20: true,
+    rsi: true,
+    allLevels: true,
+  },
+} as const satisfies Record<string, ChartPrefs>;
 
-/** Turning a lower pane on when two are on turns off the first of the others, so the price stays readable. */
+export type ChartPreset = keyof typeof CHART_PRESETS;
+
+/** The preset these preferences match exactly, or null when they are a custom mix. */
+export function presetOf(p: ChartPrefs): ChartPreset | null {
+  for (const k of Object.keys(CHART_PRESETS) as ChartPreset[]) {
+    const v = CHART_PRESETS[k];
+    if ((Object.keys(v) as (keyof ChartPrefs)[]).every((x) => v[x] === p[x])) return k;
+  }
+  return null;
+}
+
+/** The lower panes, in the order the chart draws them; one at most is on (ADR 0061). */
+export const LOWER_PANES = ['rsi', 'macd', 'atr'] as const;
+export const MAX_LOWER_PANES = 1;
+
+/** Turning a lower pane on turns the other off, so price keeps most of the height. */
 export function toggleLowerPane(p: ChartPrefs, k: (typeof LOWER_PANES)[number]): ChartPrefs {
   const next = { ...p, [k]: !p[k] };
   if (!next[k]) return next;
@@ -45,7 +73,7 @@ export function toggleLowerPane(p: ChartPrefs, k: (typeof LOWER_PANES)[number]):
   return next;
 }
 
-const KEY = 'marsad.study.toggles';
+const KEY = 'marsad.chart.prefs.v2';
 const EVENT = 'marsad:chart-prefs';
 
 function read(): ChartPrefs {

@@ -7,42 +7,48 @@ import type {
 } from 'lightweight-charts';
 
 /**
- * Support and resistance zones (levels-2, ADR 0060), drawn behind the candles by a Lightweight Charts series
- * primitive. The pattern carries the meaning with the words, and colour is the third signal:
- * - support: a solid soft fill with solid edges;
- * - resistance: a diagonal hatch with dashed edges.
- * Strength is the touch count, written in the pill and shown as fill opacity in three steps (2, 3 to 4, 5 or more).
- * Each zone has a pill at the chart's end edge ("R1 · 3 touches · ▲ +4.2%"); the nearest level on each side (R1,
- * S1) has a bolder pill. Pills are moved apart so they never overlap.
+ * Support and resistance, drawn quietly behind the candles by a Lightweight Charts series primitive (ADR 0061, which
+ * replaces ADR 0060's hatched zones and pills):
+ * - each level is a band from its lowest to its highest turn, outlined at 1 point;
+ * - resistance has a dashed edge, support a solid edge, so the shape and the word carry the meaning and colour is
+ *   third;
+ * - the nearest level on each side has a faint fill (8%), the others none;
+ * - a small word sits at the band's start ("Resistance", "Support", or "R2" for the further ones).
+ *
+ * No arrow, plus sign, percentage or pill is drawn: next to a level they read as a target. Distances and touch counts
+ * are in the text under the chart. The same primitive marks the visible window's highest high and lowest low with
+ * their values, so the range is read right even where no level exists.
  */
 export interface ChartZone {
   kind: 'support' | 'resistance';
   low: number;
   high: number;
-  /** The first touch (a bar date); the zone runs from it to the right edge. */
+  /** The first touch (a bar date); the band runs from it to the right edge. */
   from: string;
   touches: number;
-  /** The pill text. */
+  /** The small word at the band's start. */
   label: string;
   nearest: boolean;
+}
+
+export interface ChartExtremes {
+  high: { value: number; date: string; label: string };
+  low: { value: number; date: string; label: string };
 }
 
 export interface ZoneColors {
   support: string;
   resistance: string;
+  /** Muted text for the words and the extreme values. */
   ink: string;
-  elev: string;
-  /** Daylight draws lighter fills than the dark themes. */
+  /** Daylight draws a little lighter. */
   light: boolean;
 }
 
 type Target = Parameters<IPrimitivePaneRenderer['draw']>[0];
 
-/** Fill opacity by strength: 2 touches, 3 to 4, 5 or more (Daylight a little lighter). */
-export function zoneAlpha(touches: number, light: boolean): number {
-  const step = touches >= 5 ? 2 : touches >= 3 ? 1 : 0;
-  return (light ? [0.08, 0.12, 0.18] : [0.1, 0.16, 0.24])[step] as number;
-}
+/** The nearest level's fill; further levels are outlines only. */
+export const NEAREST_FILL = 0.08;
 
 function withAlpha(color: string, alpha: number): string {
   const hex = /^#([0-9a-f]{6})$/i.exec(color.trim());
@@ -58,11 +64,12 @@ export class ZonesPrimitive implements ISeriesPrimitive<Time> {
 
   constructor(
     private readonly zones: readonly ChartZone[],
+    private readonly extremes: ChartExtremes | null,
     private readonly colors: ZoneColors,
   ) {
     const renderer: IPrimitivePaneRenderer = {
-      draw: (target) => this.drawPills(target),
-      drawBackground: (target) => this.drawZones(target),
+      draw: (target) => this.drawText(target),
+      drawBackground: (target) => this.drawBands(target),
     };
     this.view = { zOrder: () => 'bottom', renderer: () => renderer };
   }
@@ -79,7 +86,7 @@ export class ZonesPrimitive implements ISeriesPrimitive<Time> {
     return [this.view];
   }
 
-  /** Zones as pixel boxes in media coordinates; a zone off the price scale is left out. */
+  /** Bands as boxes in media coordinates; a band off the price scale is left out. */
   private boxes(width: number) {
     const p = this.p;
     if (!p) return [];
@@ -90,7 +97,7 @@ export class ZonesPrimitive implements ISeriesPrimitive<Time> {
       if (yHigh === null || yLow === null) continue;
       const xFrom = p.chart.timeScale().timeToCoordinate(z.from as Time);
       const x = xFrom === null ? 0 : Math.max(0, Math.min(width, xFrom));
-      // At least 3 points tall, so a zone of equal pivots still shows.
+      // At least 3 points tall, so a band of equal turns still shows.
       const mid = (yHigh + yLow) / 2;
       const half = Math.max(Math.abs(yLow - yHigh) / 2, 1.5);
       out.push({ z, x, top: mid - half, bottom: mid + half });
@@ -98,7 +105,7 @@ export class ZonesPrimitive implements ISeriesPrimitive<Time> {
     return out;
   }
 
-  private drawZones(target: Target) {
+  private drawBands(target: Target) {
     target.useBitmapCoordinateSpace(
       ({ context: ctx, horizontalPixelRatio: hr, verticalPixelRatio: vr, bitmapSize }) => {
         const width = bitmapSize.width / hr;
@@ -108,33 +115,14 @@ export class ZonesPrimitive implements ISeriesPrimitive<Time> {
           const x1 = bitmapSize.width;
           const y0 = Math.round(top * vr);
           const y1 = Math.round(bottom * vr);
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(x0, y0, x1 - x0, y1 - y0);
-          ctx.clip();
-          if (z.kind === 'support') {
-            ctx.fillStyle = withAlpha(color, zoneAlpha(z.touches, this.colors.light));
+          if (z.nearest) {
+            ctx.fillStyle = withAlpha(color, this.colors.light ? NEAREST_FILL * 0.8 : NEAREST_FILL);
             ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-          } else {
-            // A faint fill under a 45-degree hatch, 6 points apart.
-            ctx.fillStyle = withAlpha(color, zoneAlpha(z.touches, this.colors.light) / 2);
-            ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-            ctx.strokeStyle = withAlpha(color, this.colors.light ? 0.3 : 0.35);
-            ctx.lineWidth = Math.max(1, Math.round(hr));
-            const step = 6 * hr;
-            for (let k = x0 - (y1 - y0); k < x1; k += step) {
-              ctx.beginPath();
-              ctx.moveTo(k, y1);
-              ctx.lineTo(k + (y1 - y0), y0);
-              ctx.stroke();
-            }
           }
-          ctx.restore();
-          // Edges: solid for support, dashed for resistance.
           ctx.save();
-          ctx.strokeStyle = withAlpha(color, 0.9);
+          ctx.strokeStyle = withAlpha(color, z.nearest ? 0.75 : 0.45);
           ctx.lineWidth = Math.max(1, Math.round(hr));
-          ctx.setLineDash(z.kind === 'support' ? [] : [4 * hr, 3 * hr]);
+          ctx.setLineDash(z.kind === 'support' ? [] : [5 * hr, 4 * hr]);
           for (const y of [y0, y1]) {
             ctx.beginPath();
             ctx.moveTo(x0, y + 0.5);
@@ -147,37 +135,39 @@ export class ZonesPrimitive implements ISeriesPrimitive<Time> {
     );
   }
 
-  private drawPills(target: Target) {
+  private drawText(target: Target) {
+    const p = this.p;
+    if (!p) return;
     target.useBitmapCoordinateSpace(
       ({ context: ctx, horizontalPixelRatio: hr, verticalPixelRatio: vr, bitmapSize }) => {
         const width = bitmapSize.width / hr;
-        const pills = this.boxes(width)
-          .map((b) => ({ ...b, y: (b.top + b.bottom) / 2 }))
-          .sort((a, b) => a.y - b.y);
-        const h = 18;
-        let lastBottom = -Infinity;
-        for (const pill of pills) {
-          const color = pill.z.kind === 'support' ? this.colors.support : this.colors.resistance;
-          ctx.font = `${pill.z.nearest ? 600 : 400} ${11 * vr}px "IBM Plex Sans", system-ui, sans-serif`;
-          const textW = ctx.measureText(pill.z.label).width / hr;
-          const w = textW + 12;
-          // Moved down when it would overlap the pill above.
-          const top = Math.max(pill.y - h / 2, lastBottom + 2);
-          lastBottom = top + h;
-          const x = width - w - 4;
-          ctx.save();
-          ctx.fillStyle = this.colors.elev;
-          ctx.strokeStyle = color;
-          ctx.lineWidth = (pill.z.nearest ? 2 : 1) * hr;
-          ctx.beginPath();
-          ctx.roundRect(x * hr, top * vr, w * hr, h * vr, 4 * hr);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = this.colors.ink;
-          ctx.textBaseline = 'middle';
-          ctx.fillText(pill.z.label, (x + 6) * hr, (top + h / 2) * vr);
-          ctx.restore();
+        const height = bitmapSize.height / vr;
+        ctx.save();
+        ctx.fillStyle = this.colors.ink;
+        ctx.font = `400 ${10 * vr}px "IBM Plex Sans", system-ui, sans-serif`;
+        // The word sits just above the band's top edge at its start, inside the plot.
+        for (const { z, x, top } of this.boxes(width)) {
+          ctx.textBaseline = 'bottom';
+          ctx.textAlign = 'left';
+          ctx.fillText(z.label, (Math.max(x, 0) + 4) * hr, Math.max(top - 2, 11) * vr);
         }
+        const ex = this.extremes;
+        if (ex) {
+          ctx.textAlign = 'center';
+          const place = (pt: { value: number; date: string; label: string }, above: boolean) => {
+            const y = p.series.priceToCoordinate(pt.value);
+            const xc = p.chart.timeScale().timeToCoordinate(pt.date as Time);
+            if (y === null || xc === null) return;
+            const half = ctx.measureText(pt.label).width / hr / 2 + 2;
+            const xx = Math.min(Math.max(xc, half), width - half);
+            ctx.textBaseline = above ? 'bottom' : 'top';
+            const yy = above ? Math.max(y - 4, 11) : Math.min(y + 4, height - 11);
+            ctx.fillText(pt.label, xx * hr, yy * vr);
+          };
+          place(ex.high, true);
+          place(ex.low, false);
+        }
+        ctx.restore();
       },
     );
   }

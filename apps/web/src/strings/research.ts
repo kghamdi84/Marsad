@@ -308,9 +308,11 @@ export const research = {
     levelShort: (kind: string, touches: number, price: string, dist: string) =>
       `${kind} (${touches} touches) ${price}, ${dist} from close`,
     noLevels: 'No level was touched twice in the stored bars.',
-    /** Zones on the chart (levels-2, ADR 0060). */
-    zonePill: (name: string, touches: number, dist: string) =>
-      `${name} · ${touches} touches · ${dist}`,
+    /** The small word at a band's start (ADR 0061): the nearest level by its kind, the others by rank. */
+    zoneWord: (name: string, kind: 'support' | 'resistance', nearest: boolean) =>
+      nearest ? (kind === 'support' ? 'Support' : 'Resistance') : name,
+    /** A distance in words, never a signed figure next to a level (ADR 0061). */
+    aboveBelow: (pct: string, above: boolean) => `${pct}% ${above ? 'above' : 'below'} the close`,
     zoneShort: (
       name: string,
       kind: string,
@@ -320,8 +322,8 @@ export const research = {
       dist: string,
     ) =>
       low === high
-        ? `${name} ${kind.toLowerCase()} ${low} (${touches} touches), ${dist} from close`
-        : `${name} ${kind.toLowerCase()} ${low} to ${high} (${touches} touches), ${dist} from close`,
+        ? `${name} ${kind.toLowerCase()} ${low} (${touches} touches), ${dist}`
+        : `${name} ${kind.toLowerCase()} ${low} to ${high} (${touches} touches), ${dist}`,
     levelLine: (
       kind: string,
       touches: number,
@@ -331,7 +333,7 @@ export const research = {
       to: string,
     ) => `${kind} (${touches} touches) ${price}, ${dist} from close (${from} to ${to})`,
     levelsNote: (d: string, version: string) =>
-      `Levels from past daily prices to ${d} (${version}: swing highs and lows 5 bars each side, grouped within 1.5%, at least 2 touches; each zone runs from its lowest to its highest turn; support is shaded solid, resistance hatched). They describe where price turned before; they do not predict where it will turn. Not advice.`,
+      `Levels from past daily prices to ${d} (${version}: swing highs and lows 5 bars each side, grouped within 1.5%, at least 2 touches; each band runs from its lowest to its highest turn; support has a solid edge, resistance a dashed edge). They describe where price turned before; they do not predict where it will turn. Not advice.`,
     source: (d: string, n: number) =>
       `Source: Massive daily bars to ${d} (${n} sessions), split-adjusted. Bollinger bollinger@1.`,
   },

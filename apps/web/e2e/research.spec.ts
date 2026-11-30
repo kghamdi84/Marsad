@@ -514,19 +514,18 @@ test('chart: weekly candles, levels with the note, analyst targets as an overlay
   await expect(
     page.getByRole('group', { name: 'Chart range' }).getByRole('button', { name: '5Y' }),
   ).toBeDisabled();
-  await page
-    .getByRole('group', { name: 'Chart overlays' })
-    .getByRole('button', { name: 'Analyst targets' })
-    .click();
-  // Support and resistance zones are on by default (ADR 0060), with their text list and what they are not.
-  await expect(
-    page
-      .getByRole('group', { name: 'Chart overlays' })
-      .getByRole('button', { name: 'Support and resistance' }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  // The 5Y reason is in Chart details (ADR 0061), not under the range buttons.
+  await page.getByRole('button', { name: /^Indicators/ }).click();
+  const sheet = page.getByRole('region', { name: 'Indicators and events' });
+  await sheet.getByRole('checkbox', { name: 'Analyst targets' }).check();
+  // Support and resistance: the nearest on each side by default (ADR 0061), with the full list and what they are not
+  // in Chart details.
+  await expect(sheet.getByRole('radio', { name: 'Nearest on each side' })).toBeChecked();
+  await page.locator('summary', { hasText: 'Chart details' }).click();
   await expect(page.getByText(/Levels from past daily prices to 27 Nov 2026/)).toBeVisible();
   await expect(page.getByText(/they do not predict where it will turn/).first()).toBeVisible();
   await expect(page.getByText(/Marsad stores daily bars only/).first()).toBeVisible();
+  await expect(page.getByText(/Ranges not available: .*5Y: needs/)).toBeVisible();
 });
 
 test.describe('in Daylight', () => {

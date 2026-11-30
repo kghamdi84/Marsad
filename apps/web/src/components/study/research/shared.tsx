@@ -96,11 +96,14 @@ export function Choice<K extends string>({
   options,
   value,
   onChange,
+  inlineReasons = true,
 }: {
   label: string;
   options: readonly { key: K; label: string; disabled?: string | null }[];
   value: K;
   onChange: (k: K) => void;
+  /** Off: a disabled option's reason stays in its title only (the caller lists it elsewhere, ADR 0061). */
+  inlineReasons?: boolean;
 }) {
   const off = options.filter((o) => o.disabled);
   return (
@@ -126,7 +129,7 @@ export function Choice<K extends string>({
           </button>
         ))}
       </div>
-      {off.length > 0 && (
+      {inlineReasons && off.length > 0 && (
         <p className="text-xs text-ink3">
           <Num>{off.map((o) => `${o.label}: ${o.disabled}`).join(' · ')}</Num>
         </p>
