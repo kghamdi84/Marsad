@@ -17,11 +17,27 @@ import { titlesAr } from '../strings/titlesAr';
  * when storage is blocked. The theme and language are applied to <html> (data-theme, lang, dir) before the first
  * paint by `applyStoredDisplay` in main.tsx.
  */
-export type Theme = 'dark' | 'light';
+export type Theme = 'dark' | 'black' | 'graphite' | 'light';
+export type DarkTheme = Exclude<Theme, 'light'>;
 export type Lang = 'en' | 'ar';
+
+/** Navy dark (stored as `dark`, the default), Black, Graphite and Daylight (ADR 0060). */
+export const THEMES: readonly Theme[] = ['dark', 'black', 'graphite', 'light'];
+const DARK: readonly DarkTheme[] = ['dark', 'black', 'graphite'];
+/** The phone status bar colour for each theme: its canvas. */
+const THEME_COLOR: Record<Theme, string> = {
+  dark: '#001a57',
+  black: '#000000',
+  graphite: '#141518',
+  light: '#ffffff',
+};
+
+export const isDarkTheme = (t: Theme): t is DarkTheme => t !== 'light';
 
 export interface Display {
   theme: Theme;
+  /** The dark theme chosen last, so the menu's light/dark switch returns to it. */
+  lastDark: DarkTheme;
   lang: Lang;
   /** IANA zone shown next to ET; Asia/Riyadh by default. */
   zone: string;
@@ -31,13 +47,27 @@ const KEY = 'marsad.display';
 export const ZONES = ['Asia/Riyadh', 'Europe/London', 'UTC'] as const;
 
 function read(): Display {
-  const fallback: Display = { theme: 'dark', lang: 'en', zone: DEFAULT_LOCAL_ZONE };
+  const fallback: Display = {
+    theme: 'dark',
+    lastDark: 'dark',
+    lang: 'en',
+    zone: DEFAULT_LOCAL_ZONE,
+  };
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return fallback;
     const v = JSON.parse(raw) as Partial<Display>;
+    const theme: Theme = (THEMES as readonly unknown[]).includes(v.theme)
+      ? (v.theme as Theme)
+      : 'dark';
+    const lastDark: DarkTheme = (DARK as readonly unknown[]).includes(v.lastDark)
+      ? (v.lastDark as DarkTheme)
+      : isDarkTheme(theme)
+        ? theme
+        : 'dark';
     return {
-      theme: v.theme === 'light' ? 'light' : 'dark',
+      theme,
+      lastDark,
       lang: v.lang === 'ar' ? 'ar' : 'en',
       zone:
         typeof v.zone === 'string' && (ZONES as readonly string[]).includes(v.zone)
@@ -54,9 +84,7 @@ function apply(d: Display) {
   html.dataset['theme'] = d.theme;
   html.lang = d.lang;
   html.dir = d.lang === 'ar' ? 'rtl' : 'ltr';
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', d.theme === 'light' ? '#ffffff' : '#001a57');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[d.theme]);
 }
 
 /** Called once before React renders, so the first paint already has the right theme and direction. */
@@ -76,6 +104,7 @@ export function DisplayProvider({ children }: { children: ReactNode }) {
   const set = useCallback((patch: Partial<Display>) => {
     setD((prev) => {
       const next = { ...prev, ...patch };
+      if (patch.theme && isDarkTheme(patch.theme)) next.lastDark = patch.theme;
       try {
         window.localStorage.setItem(KEY, JSON.stringify(next));
       } catch {
@@ -93,11 +122,17 @@ export function useDisplay(): Ctx {
   return (
     useContext(DisplayContext) ?? {
       theme: 'dark',
+      lastDark: 'dark',
       lang: 'en',
       zone: DEFAULT_LOCAL_ZONE,
       set: () => undefined,
     }
   );
+}
+
+/** The menu's light/dark switch: Daylight, or back to the dark theme chosen last. */
+export function toggledTheme(d: Pick<Display, 'theme' | 'lastDark'>): Theme {
+  return isDarkTheme(d.theme) ? 'light' : d.lastDark;
 }
 
 /** Navigation, page titles and notices in the chosen language. */

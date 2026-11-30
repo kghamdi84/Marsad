@@ -76,14 +76,34 @@ function useCursor(count: number, open: (i: number) => void) {
 }
 
 /** The "Highest impact" list: impact-1's top five with the level as a word, the time, why and the source. */
-export function ImpactList({ items, now }: { items: readonly WatchImpactItem[]; now: Date }) {
+export function ImpactList({
+  items,
+  now,
+  stale,
+}: {
+  items: readonly WatchImpactItem[];
+  now: Date;
+  /** Names of stale feeds, or null while the feed status is not loaded (ADR 0060). */
+  stale?: readonly string[] | null;
+}) {
   const h = useHomeWatch();
   const open = useQuickLook();
   const { cur, setCur, refs, onKey } = useCursor(items.length, (i) => {
     const it = items[i];
     if (it) open(it.ticker);
   });
-  if (items.length === 0) return <PanelEmpty>{h.emptyImp}</PanelEmpty>;
+  if (items.length === 0)
+    return (
+      <PanelEmpty>
+        {h.emptyImp}
+        <span
+          data-testid="impact-feeds"
+          className={`mt-1 block text-[11px] ${stale && stale.length > 0 ? 'text-warn' : 'text-ink3'}`}
+        >
+          {h.impFeeds(stale ?? [], stale === null || stale === undefined)}
+        </span>
+      </PanelEmpty>
+    );
   const why = (x: WatchImpactItem) => {
     switch (x.kind) {
       case 'halt':

@@ -1,5 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import {
+  adx,
+  atr,
   priceLevels,
   resampleBars,
   toFixedHalfUp,
@@ -9,7 +11,9 @@ import {
   type EarningsMove,
   type Timeframe,
 } from '@marsad/core';
-import type { ChartToggles, PriceLine } from '../PriceChart';
+import type { PriceLine } from '../PriceChart';
+import type { ChartZone } from '../chart/zones';
+import { LOWER_PANES, toggleLowerPane, useChartPrefs, type ChartPrefs } from '../../lib/chartPrefs';
 import { Info } from '../Info';
 import { Segmented, SkeletonCards, cardClass, useRemembered, useWide } from '../Card';
 import { Num, signedPct } from '../ui/kit';
@@ -47,40 +51,6 @@ const overlayOf = (m: ChartMarker): Overlay =>
       : m.kind === 'insider-buy'
         ? 'insider'
         : (m.kind as Overlay);
-
-const defaultToggles: ChartToggles = {
-  sma50: true,
-  sma200: true,
-  ema20: false,
-  rsi: false,
-  volume: true,
-};
-
-/** The indicator toggles, remembered in this browser only (storage may be blocked, so every access is guarded). */
-function useStoredToggles() {
-  const key = 'marsad.study.toggles';
-  const [v, setV] = useState<ChartToggles>(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      const parsed = raw ? (JSON.parse(raw) as Partial<ChartToggles>) : {};
-      const out = { ...defaultToggles };
-      for (const k of Object.keys(out) as (keyof ChartToggles)[])
-        if (typeof parsed[k] === 'boolean') out[k] = parsed[k];
-      return out;
-    } catch {
-      return defaultToggles;
-    }
-  });
-  const set = (next: ChartToggles) => {
-    setV(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // Not remembered; the choice still applies to this visit.
-    }
-  };
-  return [v, set] as const;
-}
 
 /** One marker in words: "2026-11-23: 8-K: Executive or director change (High)". */
 const markerText = (m: ChartMarker) =>
@@ -148,7 +118,7 @@ export function StudyChart({
   const ticker = data.ticker;
   const bars = data.bars;
   const wide = useWide();
-  const [toggles, setToggles] = useStoredToggles();
+  const [toggles, setToggles] = useChartPrefs();
   const [range, setRange] = useRemembered<Range>('marsad.study.range', RANGES, '1y');
   const [tf, setTf] = useRemembered<Timeframe>('marsad.study.timeframe', TIMEFRAMES, 'daily');
   const [bollinger, setBollinger] = useState(false);
@@ -162,7 +132,9 @@ export function StudyChart({
     alert: true,
   });
   const [targets, setTargets] = useState(false);
-  const [levelsOn, setLevelsOn] = useState(false);
+  // Support and resistance zones: on by default, in the shared chart preference (ADR 0060).
+  const levelsOn = toggles.levels;
+  const setLevelsOn = (on: boolean) => setToggles({ ...toggles, levels: on });
   const [picked, setPicked] = useState<string | null>(null);
   const analyst = useAnalystTargets(ticker);
   const a = analyst.ok ? analyst.value : null;
@@ -189,6 +161,49 @@ export function StudyChart({
       });
   }, [markers, ov, shown, tf]);
   const levels = useMemo(() => priceLevels(bars), [bars]);
+  // ADX 14 and ATR 14 as readouts (ADR 0060): trend strength and the day's typical range, for sizing a stop.
+  const readouts = useMemo(() => {
+    const hi = bars.map((b) => b.high);
+    const lo = bars.map((b) => b.low);
+    const cl = bars.map((b) => b.close);
+    const lastOf = (v: readonly (number | null)[]) => v.at(-1) ?? null;
+    const adxV = lastOf(adx(hi, lo, cl, 14).adx);
+    const atrV = lastOf(atr(hi, lo, cl, 14));
+    const close = cl.at(-1) ?? null;
+    return {
+      adx: adxV === null ? null : toFixedHalfUp(adxV, 1),
+      atr: atrV === null ? null : usd(atrV),
+      atrPct: atrV === null || !close ? null : toFixedHalfUp((atrV / close) * 100, 1),
+    };
+  }, [bars]);
+  // Ranked by distance from the close on each side: R1 and S1 are the nearest. Phones show only those two.
+  const ranked = useMemo(() => {
+    const rank = (kind: 'support' | 'resistance') =>
+      levels.levels
+        .filter((l) => l.kind === kind)
+        .sort((x, y) => Math.abs(x.distancePct) - Math.abs(y.distancePct))
+        .map((l, i) => ({
+          ...l,
+          name: `${kind === 'support' ? 'S' : 'R'}${i + 1}`,
+          nearest: i === 0,
+        }));
+    return [...rank('resistance'), ...rank('support')].filter((l) => wide || l.nearest);
+  }, [levels, wide]);
+  const zones = useMemo<ChartZone[]>(
+    () =>
+      levelsOn
+        ? ranked.map((l) => ({
+            kind: l.kind,
+            low: l.low,
+            high: l.high,
+            from: l.from,
+            touches: l.touches,
+            nearest: l.nearest,
+            label: rc.zonePill(l.name, l.touches, signedPct(l.distancePct, 1)),
+          }))
+        : [],
+    [levelsOn, ranked],
+  );
   const lines = useMemo(() => {
     const out: PriceLine[] = [];
     if (targets && a) {
@@ -204,16 +219,13 @@ export function StudyChart({
       if (a.target_low_price !== null)
         out.push({ price: a.target_low_price, title: rc.targetLow, tone: 'down', style: 'dashed' });
     }
+    // Each level keeps its price on the axis; the zone draws the level itself.
     if (levelsOn)
-      for (const l of levels.levels)
-        out.push({
-          price: l.price,
-          title: l.kind === 'support' ? rc.support : rc.resistance,
-          tone: 'muted',
-          style: 'dotted',
-        });
+      for (const l of ranked)
+        // No title: the zone's pill names it, and a title would cover the pill's end.
+        out.push({ price: l.price, title: '', tone: 'muted', style: 'dotted', axisOnly: true });
     return out;
-  }, [targets, a, levelsOn, levels]);
+  }, [targets, a, levelsOn, ranked]);
 
   // The picked session, or the newest marker until one is picked.
   const shownDate = picked ?? placed.at(-1)?.date ?? null;
@@ -235,8 +247,18 @@ export function StudyChart({
       {label}
     </button>
   );
-  const chip = (k: keyof ChartToggles, label: string) =>
-    pill(toggles[k], label, () => setToggles({ ...toggles, [k]: !toggles[k] }), k);
+  const chip = (k: keyof ChartPrefs, label: string) =>
+    pill(
+      toggles[k],
+      label,
+      () =>
+        setToggles(
+          (LOWER_PANES as readonly string[]).includes(k)
+            ? toggleLowerPane(toggles, k as (typeof LOWER_PANES)[number])
+            : { ...toggles, [k]: !toggles[k] },
+        ),
+      k,
+    );
 
   return (
     <section aria-labelledby="chart-h" className={`${cardClass} gap-2.5`}>
@@ -249,6 +271,8 @@ export function StudyChart({
           {chip('sma200', t.study.sma200)}
           {chip('ema20', t.study.ema20)}
           {chip('rsi', ui.rsiChip(summary.rsi14 === null ? null : toFixedHalfUp(summary.rsi14, 1)))}
+          {chip('macd', ui.macdChip)}
+          {chip('atr', ui.atrChip)}
           {chip('volume', t.study.volume)}
           {pill(bollinger, rc.indicatorNames['bollinger'] ?? '', () => setBollinger(!bollinger))}
         </div>
@@ -292,11 +316,15 @@ export function StudyChart({
             bars={shown}
             markers={placed}
             toggles={toggles}
-            height={wide ? 300 : 240}
+            // Each lower pane adds room, so the price keeps its height (ADR 0060).
+            height={
+              (wide ? 300 : 240) + (wide ? 100 : 80) * LOWER_PANES.filter((k) => toggles[k]).length
+            }
             visibleSessions={visible}
             onPick={setPicked}
             bollinger={bollinger}
             priceLines={lines}
+            zones={zones}
           />
         </Suspense>
       </div>
@@ -313,6 +341,9 @@ export function StudyChart({
         </span>
       </div>
       <p className="text-xs text-ink2">
+        <Num>{ui.readouts(readouts.adx, readouts.atr, readouts.atrPct)}</Num>
+      </p>
+      <p className="text-xs text-ink2">
         {ui.trendLine(
           t.study.trendLabels[summary.trend],
           summary.sma50 === null ? t.study.unavailable : usd(summary.sma50),
@@ -322,14 +353,16 @@ export function StudyChart({
       {levelsOn && (
         <p className="text-xs text-ink3">
           <Num>
-            {levels.levels.length === 0
+            {ranked.length === 0
               ? rc.noLevels
-              : levels.levels
+              : ranked
                   .map((l) =>
-                    rc.levelShort(
+                    rc.zoneShort(
+                      l.name,
                       l.kind === 'support' ? rc.support : rc.resistance,
                       l.touches,
-                      toFixedHalfUp(l.price, 2),
+                      toFixedHalfUp(l.low, 2),
+                      toFixedHalfUp(l.high, 2),
                       `${l.distancePct >= 0 ? '+' : '−'}${toFixedHalfUp(Math.abs(l.distancePct), 1)}%`,
                     ),
                   )

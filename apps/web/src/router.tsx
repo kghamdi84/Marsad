@@ -46,6 +46,12 @@ const routeTree = root.addChildren([
     validateSearch: viewSearch,
     component: lazyRouteComponent(() => import('./routes/Markets'), 'Markets'),
   }),
+  // A Regime card's detail page (ADR 0060): the summary card on the grid links here.
+  createRoute({
+    getParentRoute: () => root,
+    path: '/markets/regime/$card',
+    component: lazyRouteComponent(() => import('./routes/RegimeDetail'), 'RegimeDetail'),
+  }),
   createRoute({
     getParentRoute: () => root,
     path: '/screener',

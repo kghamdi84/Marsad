@@ -9,7 +9,7 @@ import { NewsView } from './NewsView';
 import { PerformanceView } from './PerformanceView';
 import { ReviewView } from './ReviewView';
 import { ExposureOnly, ExposurePanel, SummaryCard } from './Summary';
-import { AutoGrid } from '../ui/kit';
+import { CardGrid } from '../ui/SummaryCard';
 
 /** The views ADR 0048 gives the Portfolio page, in its order; Review first. */
 export const PORTFOLIO_VIEWS = [
@@ -37,10 +37,10 @@ export function PortfolioView({ view }: { view: PortfolioViewKey }) {
       <div className="flex flex-col gap-3">
         <SummaryCard />
         <HoldingsTable />
-        <AutoGrid min={380} className="items-start">
+        <CardGrid>
           <ExposureOnly />
           <ReviewView />
-        </AutoGrid>
+        </CardGrid>
       </div>
     );
   if (view === 'review') return <ReviewView />;
@@ -54,18 +54,18 @@ export function PortfolioView({ view }: { view: PortfolioViewKey }) {
     );
   if (view === 'analysis')
     return (
-      <AutoGrid min={380} className="items-start">
+      <CardGrid>
         <AnalysisView />
         <ExposurePanel />
-      </AutoGrid>
+      </CardGrid>
     );
   if (view === 'performance') return <PerformanceView />;
   if (view === 'income')
     return (
-      <AutoGrid min={380} className="items-start">
+      <CardGrid>
         <IncomeView />
         <DividendCompare />
-      </AutoGrid>
+      </CardGrid>
     );
   return <NewsView />;
 }

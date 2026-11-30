@@ -10,7 +10,7 @@ import { useWatchLayout, type PanelId } from '../components/home/layout';
 import { useHomeWatch, useViewportWidth, PHONE_MAX } from '../components/shell/prefs';
 import { loadHoldings } from '../lib/journal';
 import { loadBriefs, loadCalendar, loadCockpit, loadCompanies, loadWatch } from '../lib/watch';
-import { loadPulse } from '../lib/pulse';
+import { loadPulse, viewPulse } from '../lib/pulse';
 import { buildFeed, impactCandidates, loadHomeEvents, moveOf } from '../lib/home';
 import { useLiveNews } from '../lib/liveNews';
 import { t } from '../strings';
@@ -319,7 +319,13 @@ export function Watch() {
             style={panelStyle('imp')}
             railVertical={three}
           >
-            {stateOf(wq) ?? <ImpactList items={impact} now={now} />}
+            {stateOf(wq) ?? (
+              <ImpactList
+                items={impact}
+                now={now}
+                stale={pulse.data ? viewPulse(pulse.data, now).stale : null}
+              />
+            )}
           </Panel>
           <Panel
             id="news"

@@ -56,6 +56,33 @@ test('settings: Daylight theme and Arabic are applied to the whole page and kept
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
+test('settings: Black and Graphite themes; the menu switch returns to the dark theme chosen last (ADR 0060)', async ({
+  page,
+}) => {
+  await page.goto('/settings');
+  const html = page.locator('html');
+  const theme = page.getByRole('group', { name: 'Theme' });
+  const canvas = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await theme.getByRole('button', { name: 'Black' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'black');
+  await expect.poll(canvas).toBe('rgb(0, 0, 0)');
+  expect(await axeViolations(page)).toEqual([]);
+  await theme.getByRole('button', { name: 'Graphite' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'graphite');
+  await expect.poll(canvas).toBe('rgb(20, 21, 24)');
+  expect(await axeViolations(page)).toEqual([]);
+  // The phone status bar follows the theme.
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#141518');
+  // The menu switch goes to Daylight and back to Graphite, not to Navy.
+  const nav = page.getByRole('navigation', { name: 'Main menu' });
+  await nav.getByRole('button', { name: 'Light theme' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await nav.getByRole('button', { name: 'Dark theme' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'graphite');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'graphite');
+});
+
 test('settings: the second time zone changes the clock label in the header', async ({ page }) => {
   await page.goto('/settings');
   await page

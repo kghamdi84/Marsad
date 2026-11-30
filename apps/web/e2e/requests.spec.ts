@@ -85,7 +85,9 @@ test('requests: Watch reads the summary once and the bars in batches', async ({ 
   const c = count(seen);
   console.log(`Watch REST requests: ${seen.length}`, JSON.stringify(c));
   expect(c['ticker_daily_summary'] ?? 0).toBe(1);
-  expect(seen.length).toBeLessThanOrEqual(33);
+  // 34: the company overview reads a year of bars for its one selected ticker (SMA 50 and 200, support and
+  // resistance; ADR 0060). One request for the panel, not one per ticker.
+  expect(seen.length).toBeLessThanOrEqual(34);
 });
 
 test('requests: Portfolio review', async ({ page }) => {

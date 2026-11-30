@@ -107,3 +107,35 @@ export function fetchStockSnapshots(
     snapshotItems,
   );
 }
+
+/** A US stock or ETF ticker as `price_quotes` and `market_quotes` accept it. */
+const LISTED_TICKER = /^[A-Z][A-Z0-9.-]{0,9}$/;
+
+/**
+ * The whole-market snapshot (ADR 0060): the same endpoint with no ticker list returns every US stock and ETF in one
+ * request (13,226 tickers in the response recorded before the open on 2026-11-30, fixture
+ * `snapshot-market-2026-11-30-sample.json`). Rows are parsed as for a ticker list: a ticker without a positive day
+ * close is left out (before the first trade of the day the snapshot is cleared, so a stored row keeps its last
+ * session's price, labelled closed), and tickers outside the listed format are dropped. Never cached.
+ */
+export function fetchMarketSnapshot(
+  http: HttpClient,
+  cfg: MassiveConfig,
+): Promise<AdapterResult<SnapshotQuote[]>> {
+  return massiveCall(
+    http,
+    cfg,
+    MASSIVE_SNAPSHOT_ENDPOINT,
+    MASSIVE_SNAPSHOT_ENDPOINT,
+    0,
+    (items) => {
+      const value = parseStockSnapshots(items).filter((q) => LISTED_TICKER.test(q.ticker));
+      const times = value.map((q) => q.priceTime).filter((t): t is string => t !== null);
+      const newest = times.sort().at(-1);
+      return { value, asOf: newest ? new Date(newest) : cfg.now() };
+    },
+    undefined,
+    undefined,
+    snapshotItems,
+  );
+}

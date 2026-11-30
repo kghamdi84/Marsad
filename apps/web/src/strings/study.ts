@@ -549,6 +549,18 @@ export const study = {
       off: 'Shariah aid off',
     } as Record<string, string>,
     rsiChip: (v: string | null) => (v === null ? 'RSI 14: not enough history' : `RSI 14: ${v}`),
+    /** Study's extra panes and readouts (ADR 0060). At most two lower panes at once. */
+    macdChip: 'MACD (12, 26, 9)',
+    atrChip: 'ATR 14',
+    readouts: (adx: string | null, atr: string | null, atrPct: string | null) =>
+      [
+        adx === null
+          ? 'ADX 14: insufficient history'
+          : `ADX 14: ${adx} (above 25 is a trending market)`,
+        atr === null
+          ? 'ATR 14: insufficient history'
+          : `ATR 14: ${atr}${atrPct === null ? '' : ` (${atrPct}% of the close)`}, the typical daily range`,
+      ].join(' · '),
     markerPrompt:
       'Tap a marker on the chart, or choose one from the list below, to see its detail here.',
     nextSession: (pct: string) => `${pct} next session`,

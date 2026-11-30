@@ -52,3 +52,26 @@ describe('levels-1', () => {
     expect(priceLevels([]).levels).toEqual([]);
   });
 });
+
+describe('levels-2 (ADR 0060): the same levels as levels-1, each with its zone', () => {
+  it('gives each level the lowest and highest pivot of its group', () => {
+    // Same bars as the first levels-1 case: lows 90 and 90.9, highs 110 and 110.5.
+    const r = priceLevels(bars({ 10: 90, 30: 90.9, 50: 80 }, { 20: 110, 40: 110.5 }));
+    expect(LEVELS_VERSION).toBe('levels-2');
+    const [res, sup] = r.levels;
+    expect(res).toMatchObject({ low: 110, high: 110.5 });
+    expect(sup).toMatchObject({ low: 90, high: 90.9 });
+    // The level stays the mean, inside its zone.
+    for (const l of r.levels) {
+      expect(l.price).toBeGreaterThanOrEqual(l.low);
+      expect(l.price).toBeLessThanOrEqual(l.high);
+    }
+  });
+
+  it('a group of equal pivots is a zone of zero height at that price', () => {
+    const r = priceLevels(bars({ 10: 95, 30: 95 }, {}));
+    expect(r.levels).toEqual([
+      expect.objectContaining({ kind: 'support', price: 95, low: 95, high: 95, touches: 2 }),
+    ]);
+  });
+});

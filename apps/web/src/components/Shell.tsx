@@ -21,7 +21,7 @@ import { stripAsOf, stripCells, withDelayed } from '../lib/strip';
 import { supabase } from '../lib/supabase';
 import { t } from '../strings';
 import { zoneName } from './Clock';
-import { useDisplay, useShellText } from '../lib/display';
+import { isDarkTheme, toggledTheme, useDisplay, useShellText } from '../lib/display';
 import { Sheet } from './Sheet';
 import { SideMenu } from './shell/SideMenu';
 import { TopBar, type SessionChip } from './shell/TopBar';
@@ -477,8 +477,8 @@ function ShellFrame() {
       {
         id: 'a:theme',
         group: 'actions',
-        label: display.theme === 'dark' ? h.lightTheme : h.darkTheme,
-        run: () => display.set({ theme: display.theme === 'dark' ? 'light' : 'dark' }),
+        label: isDarkTheme(display.theme) ? h.lightTheme : h.darkTheme,
+        run: () => display.set({ theme: toggledTheme(display) }),
       },
       {
         id: 'a:lang',

@@ -9,6 +9,10 @@ export const loading = 'Loading' as const;
 
 export const common = {
   showDetails: 'Show details',
+  /** Summary cards (ADR 0060). */
+  moreDetails: 'More details',
+  sourceAsOf: (source: string, asOf: string) => `${source} · as of ${asOf}`,
+  sourceUnavailable: (source: string) => `${source} · Data unavailable`,
   /** AI text (ADR 0007): what every AI panel says about its sources and model. */
   ai: {
     sources: 'Sources cited',

@@ -5,7 +5,7 @@ import { LogoMark } from './LogoMark';
 import { Tip } from './Tip';
 import { MENU, MENU_BOTTOM, type MenuItem, type MenuKey } from './menu';
 import { useHome } from './prefs';
-import { useDisplay } from '../../lib/display';
+import { isDarkTheme, toggledTheme, useDisplay } from '../../lib/display';
 
 /**
  * The left menu of the home redesign: 220 px expanded, 56 px as icons (with tooltips naming the item and its
@@ -32,7 +32,7 @@ export function SideMenu({
   drawer?: boolean;
 }) {
   const h = useHome();
-  const { theme, lang, set } = useDisplay();
+  const { theme, lastDark, lang, set } = useDisplay();
   const itemH = 'h-9 pointer-coarse:h-11';
   const pad = expanded ? 'px-2' : 'justify-center px-0';
   const item = (m: MenuItem) => {
@@ -144,9 +144,9 @@ export function SideMenu({
         {MENU_BOTTOM.map(item)}
         <li>
           {button(
-            theme === 'dark' ? h.lightTheme : h.darkTheme,
-            theme === 'dark' ? Sun : Moon,
-            () => set({ theme: theme === 'dark' ? 'light' : 'dark' }),
+            isDarkTheme(theme) ? h.lightTheme : h.darkTheme,
+            isDarkTheme(theme) ? Sun : Moon,
+            () => set({ theme: toggledTheme({ theme, lastDark }) }),
           )}
         </li>
         <li>{button(h.language, Globe, () => set({ lang: lang === 'ar' ? 'en' : 'ar' }))}</li>

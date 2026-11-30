@@ -7,6 +7,7 @@ import type { Target } from './areas';
 import { dayMonth, dayMonthYear } from '../../lib/dates';
 import type { RegimeData } from '../../lib/regime';
 import { t } from '../../strings';
+import { regimeCards } from '../../strings/regimeCards';
 
 const r = t.regime;
 const u = r.ui;
@@ -79,6 +80,11 @@ export function SummaryRows({ data, go }: { data: RegimeData; go: (to: Target) =
 
   const cap = data.capitulation.latest;
   const capMet = cap ? cap.conditions.filter((c) => c.met === true).length : 0;
+  const capMissing = cap ? cap.conditions.filter((c) => c.value === null).length : 0;
+  const capFailed = cap ? cap.conditions.some((c) => c.met === false) : false;
+  // "Incomplete" only when no known input already fails; the missing count shows either way (ADR 0060).
+  const capIncomplete =
+    cap !== null && cap !== undefined && cap.state !== 'on' && capMissing > 0 && !capFailed;
   const planOn = data.capitulation.plan !== null && !data.capitulation.plan.expired;
 
   const ranked = rows.filter((x) => x.m1 !== null);
@@ -144,8 +150,8 @@ export function SummaryRows({ data, go }: { data: RegimeData; go: (to: Target) =
         label={m.capitulation}
         value={
           cap ? (
-            <span className={cap.state === 'on' ? 'text-warn' : 'text-ink'}>
-              {r.capitulation.state[cap.state]}
+            <span className={cap.state === 'on' || capIncomplete ? 'text-warn' : 'text-ink'}>
+              {capIncomplete ? regimeCards.capIncomplete : r.capitulation.state[cap.state]}
             </span>
           ) : (
             <span className="text-ink3">{m.unavailable}</span>
@@ -153,7 +159,7 @@ export function SummaryRows({ data, go }: { data: RegimeData; go: (to: Target) =
         }
         sub={
           cap
-            ? `${m.capMet(capMet)}${planOn ? ` · ${m.capPlan}` : ''}${otherDay(cap.date)}`
+            ? `${m.capMet(capMet)}${cap.state !== 'on' && capMissing > 0 ? ` · ${regimeCards.capMissing(capMissing)}` : ''}${planOn ? ` · ${m.capPlan}` : ''}${otherDay(cap.date)}`
             : m.capNone
         }
         onGo={() => go({ area: 'risk', view: 'capitulation' })}

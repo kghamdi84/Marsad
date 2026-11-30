@@ -10,7 +10,8 @@ import { supabase } from '../lib/supabase';
 import { ZONES, useDisplay, type Lang, type Theme } from '../lib/display';
 import { NotificationsCard, PushSetup } from '../components/status/Notifications';
 import { Card, Segmented } from '../components/Card';
-import { AutoGrid, PageTitle, Pill } from '../components/ui/kit';
+import { PageTitle, Pill } from '../components/ui/kit';
+import { CardGrid } from '../components/ui/SummaryCard';
 import { zoneName } from '../components/Clock';
 import { Info } from '../components/Info';
 import { LimitsCard } from '../components/portfolio/LimitsCard';
@@ -47,7 +48,7 @@ export function Settings() {
           />
         }
       />
-      <AutoGrid min={380} className="items-start">
+      <CardGrid>
         <div hidden={off('display')} className="contents">
           <DisplayCard />
           <SecurityCard />
@@ -64,7 +65,7 @@ export function Settings() {
           <QuoteSourceCard />
           <Exports />
         </div>
-      </AutoGrid>
+      </CardGrid>
     </div>
   );
 }
@@ -122,6 +123,8 @@ function DisplayCard() {
             label={s.theme}
             options={[
               { key: 'dark', label: s.navy },
+              { key: 'black', label: s.black },
+              { key: 'graphite', label: s.graphite },
               { key: 'light', label: s.daylight },
             ]}
             value={d.theme}

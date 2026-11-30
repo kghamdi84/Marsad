@@ -3,7 +3,7 @@ name: Massive quotes
 # Delayed quotes from the Massive stocks snapshot (ADR 0057). Every 5 minutes from 13:00 to 21:59 UTC on weekdays,
 # which covers the regular session (09:30 to 16:00 ET) in both daylight saving settings. The job itself skips (no
 # call) outside the regular session and 15 minutes after the close. Stocks Starter: 15-minute delayed, no call
-# limit; one or two requests a run. Supabase Cron starts it on time (ADR 0008); GitHub's scheduler can run late.
+# limit; two or three requests a run (the curated tickers, then the whole market for search, ADR 0060). Supabase Cron starts it on time (ADR 0008); GitHub's scheduler can run late.
 on:
   schedule:
     - cron: '*/5 13-21 * * 1-5'

@@ -1,11 +1,9 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { seriesDifference } from '@marsad/core';
 import { Card, SkeletonCards } from '../Card';
 import { Tip } from '../shell/Tip';
-import { AutoGrid } from '../ui/kit';
-import { Breadth } from '../regime/Breadth';
-import { MeasuresCard } from '../regime/Measures';
+import { CardGrid } from '../ui/SummaryCard';
+import { BreadthSummary, MeasureSummary } from '../regime/SummaryCards';
 import { SectorsCard } from '../watch/Market';
 import { UniverseMoversCard } from '../watch/Movers';
 import { Failure } from '../watch/shared';
@@ -105,31 +103,29 @@ export function MarketsOverview({ go, now }: { go: (v: MarketsView) => void; now
           </div>
         )}
       </Card>
-      <AutoGrid min={380} className="items-start">
+      <CardGrid>
         <MarketsSummary go={go} now={now} />
         {wq.data && <SectorsCard data={wq.data} />}
         {wq.data && <UniverseMoversCard movers={wq.data.movers} />}
-        {d && <Breadth data={d} />}
+        {/* Breadth and rates as summaries; each opens its Regime detail page (ADR 0060). */}
+        {d && <BreadthSummary data={d} />}
         {d && (
-          <MeasuresCard
+          <MeasureSummary
             id="markets-rates-h"
+            card="credit"
             title={c.title}
+            data={d}
             rows={[
-              { label: c.dgs10, obs: d.series['DGS10'] ?? [] },
-              { label: c.curve3m, obs: d.series['T10Y3M'] ?? [] },
-              { label: c.curve2y, obs: d.series['T10Y2Y'] ?? [] },
-              { label: c.hy, obs: d.series['BAMLH0A0HYM2'] ?? [] },
-              { label: c.ig, obs: d.series['BAMLC0A0CM'] ?? [] },
-              {
-                label: c.hyIg,
-                obs: seriesDifference(d.series['BAMLH0A0HYM2'] ?? [], d.series['BAMLC0A0CM'] ?? []),
-              },
+              { label: c.dgs10, key: 'DGS10' },
+              { label: c.curve3m, key: 'T10Y3M' },
+              { label: c.curve2y, key: 'T10Y2Y' },
+              { label: c.hy, key: 'BAMLH0A0HYM2' },
+              { label: c.ig, key: 'BAMLC0A0CM' },
             ]}
-            notes={[c.source]}
           />
         )}
         {rq.isError && <Failure message={rq.error.message} />}
-      </AutoGrid>
+      </CardGrid>
     </div>
   );
 }

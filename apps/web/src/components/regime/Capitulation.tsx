@@ -7,6 +7,7 @@ import { CheckRow } from './CheckRow';
 import { HORIZONS, fixed, pct } from './format';
 import type { RegimeData } from '../../lib/regime';
 import { t } from '../../strings';
+import { regimeCards } from '../../strings/regimeCards';
 
 const r = t.regime;
 const u = r.ui;
@@ -37,6 +38,11 @@ export function Capitulation({ data }: { data: RegimeData }) {
     );
   const on = latest.state === 'on';
   const met = latest.conditions.filter((c) => c.met === true).length;
+  // The watch is on only when all 4 are met. With inputs missing it reads "Incomplete" unless a known input already
+  // fails (then "Off" is certain); either way the missing count is shown (ADR 0060).
+  const missing = latest.conditions.filter((c) => c.value === null).length;
+  const failed = latest.conditions.some((c) => c.met === false);
+  const incomplete = !on && missing > 0 && !failed;
   const showPlan = plan !== null && !plan.expired;
   return (
     <Card
@@ -45,12 +51,19 @@ export function Capitulation({ data }: { data: RegimeData }) {
       subtitle={k.asOf(latest.date, latest.version)}
       className={on ? 'border-warn' : ''}
       aside={
-        <Pill tone={on ? 'warn' : 'neutral'} className="font-semibold">
-          <span data-testid="capitulation-state">{k.state[latest.state]}</span>
+        <Pill tone={on || incomplete ? 'warn' : 'neutral'} className="font-semibold">
+          <span data-testid="capitulation-state">
+            {incomplete ? regimeCards.capIncomplete : k.state[latest.state]}
+          </span>
           {` · ${u.metCount(met)}`}
         </Pill>
       }
     >
+      {!on && missing > 0 && (
+        <p role="note" className="text-[13px] text-warn">
+          {regimeCards.capMissing(missing)}
+        </p>
+      )}
       <ul className="flex flex-col gap-1.5">
         {latest.conditions.map((c) => (
           <CheckRow
