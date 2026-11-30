@@ -106,7 +106,7 @@ function fakeRealtime(ws: WebSocketRoute) {
   };
 }
 
-test('live news: the card says Live once subscribed, and a stored story appears marked New', async ({
+test('live news: Latest news says it is updating once subscribed, and a stored story appears marked New', async ({
   page,
 }) => {
   await seedSession(page, 'aal2');
@@ -120,9 +120,10 @@ test('live news: the card says Live once subscribed, and a stored story appears 
   });
 
   await page.goto('/');
-  const news = page.getByRole('region', { name: 'News and filings' });
+  // News has one place, Latest news (ADR 0061 confirmation round).
+  const news = page.getByRole('region', { name: 'Latest news' });
   await expect(news).toContainText('NVIDIA supplier lifts guidance');
-  await expect(news.getByRole('status')).toContainText('Live');
+  await expect(news.getByRole('status')).toContainText('Updating');
   await expect(news.getByText('New', { exact: true })).toHaveCount(0);
 
   // The news job stores a story: the page hears the row, refetches and marks it.

@@ -294,7 +294,11 @@ export function Watch() {
           <Panel
             id="news"
             title={h.news}
-            aside={<span className="truncate text-[11px] text-ink3">{h.clustered}</span>}
+            aside={
+              <span role="status" className="truncate text-[11px] text-ink3">
+                {live.live ? h.newsLive : h.clustered}
+              </span>
+            }
             open={!layout.shut.includes('news')}
             onToggle={() => toggle('news')}
             onMove={(d) => move('news', d)}
@@ -302,7 +306,7 @@ export function Watch() {
             style={panelStyle('news')}
             railVertical={three}
           >
-            {stateOf(wq) ?? <NewsList news={wq.data?.news ?? []} now={now} />}
+            {stateOf(wq) ?? <NewsList news={wq.data?.news ?? []} now={now} live={live} />}
           </Panel>
         </div>
       </div>

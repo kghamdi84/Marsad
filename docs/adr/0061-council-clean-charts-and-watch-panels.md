@@ -170,7 +170,12 @@ from all four. Watch: PASS from all four.**
 
 The hidden row now reads "Hide the 2 opinion and tier 3 or 4 pieces" when open (designer).
 
-Open, a cleanup that is not a fault (momentum trader and coach): the lower "News and filings" card and the top
-"Latest news" panel can show the same tier 1 or 2 headline. The card carries what the panel does not: impact-1
-ranking with "why it matters" (for example an 8-K that touches a holding) and the realtime "New" tags. The next step
-is to fold those into Latest news and keep the lower tab for Calendar and Dividends. Recorded in `docs/IDEAS.md`.
+News in one place (momentum trader and coach, done in the same round):
+
+- **Latest news** is the one place for news. It carries the realtime state ("Updating: new stories appear as they
+  are stored") and a "New" tag on a story stored while the page is open. A vendor link that is not https is shown
+  as text, never as a link (the guard the lower card had).
+- **The lower card** is now "Filings ranked by impact". It keeps impact-1 ranking and "why it matters" for filings
+  only, and its tab reads Filings.
+- **What was given up:** impact scores are no longer shown for news items. Every news item is still labelled with
+  its tier and, where it applies, as opinion.

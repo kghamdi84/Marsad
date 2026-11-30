@@ -955,7 +955,8 @@ test('insiders: Forms 3 and 5 with their lags, an owns-nothing statement, a join
   await expect(joint).toContainText('Indirect: By GV 2019 L.P.');
   await expect(joint).toContainText('4,556,532 shares');
   if (process.env.SHOT_DIR)
-    await panel.screenshot({ path: `${process.env.SHOT_DIR}/insiders.png` });
+    // Two regions share the name (the card and its scrolling table); the card is the first.
+    await panel.first().screenshot({ path: `${process.env.SHOT_DIR}/insiders.png` });
 });
 
 test('short data: both definitions, the lag, and the real rows', async ({ page }) => {
