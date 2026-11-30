@@ -29,15 +29,19 @@ function signalValue(s: RecessionSignal): string {
 }
 
 /** The short value for the row pill. */
-function signalShort(s: RecessionSignal): string {
+export function signalShort(s: RecessionSignal): string {
   if (s.value === null) return r.noData;
   if (s.id === 'claims') return fixed(s.value, 0);
   if (s.id === 'curve') return signedFixed(s.value);
   return s.id === 'nfci' ? signedFixed(s.value, 3) : fixed(s.value);
 }
 
-const STATE_TONE: Record<string, Tone> = { triggered: 'down', clear: 'up', unavailable: 'neutral' };
-const LEVEL_TONE: Record<string, Tone> = {
+export const STATE_TONE: Record<string, Tone> = {
+  triggered: 'down',
+  clear: 'up',
+  unavailable: 'neutral',
+};
+export const LEVEL_TONE: Record<string, Tone> = {
   low: 'up',
   elevated: 'warn',
   high: 'crit',

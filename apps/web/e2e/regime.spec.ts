@@ -285,6 +285,23 @@ async function show(page: Page) {
   await openInfo(page);
 }
 
+/**
+ * A card's detail page (ADR 0060): the summary card on the grid links to it; it holds the full card as before, so
+ * its details and "About this data" are opened the same way.
+ */
+async function detail(page: Page, card: string, name: string) {
+  await page.goto(`/markets/regime/${card}`);
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  // The full card, once its data has loaded.
+  await expect(page.getByRole('region', { name }).first()).toBeVisible();
+  await page.locator('details:not([open])').evaluateAll((ds) => {
+    for (const d of ds as HTMLDetailsElement[]) {
+      const text = d.querySelector(':scope > summary')?.textContent ?? '';
+      if (text === 'Show details' || text.includes('About this data')) d.open = true;
+    }
+  });
+}
+
 test('regime: the label with its reason and inputs, the recession filter, the event study and every panel with its source and date', async ({
   page,
 }) => {
@@ -345,7 +362,8 @@ test('regime: the label with its reason and inputs, the recession filter, the ev
   await expect(line(/^Geopolitics/)).toContainText(/Of the past year · data for .*2026-11-23/);
   await expect(line(/^Geopolitics/)).toContainText('GPR from 20 days only');
 
-  // The recession filter on 2026-11-23: elevated, with only the curve triggered.
+  // The recession filter on 2026-11-23: elevated, with only the curve triggered (its detail page, ADR 0060).
+  await detail(page, 'recession', 'Recession filter');
   const rec = page.getByRole('region', { name: 'Recession filter' });
   await expect(rec.getByText('Elevated', { exact: true })).toBeVisible();
   await expect(
@@ -356,8 +374,15 @@ test('regime: the label with its reason and inputs, the recession filter, the ev
   await expect(curve).toContainText('inverted on 50 of the last 378 sessions');
   await expect(rec.getByRole('row', { name: /Sahm rule/ })).toContainText('Clear');
   await expect(rec.getByRole('row', { name: /Jobless claims/ })).toContainText('197,750');
+  // The recession filter rows : the value, the state, the rule and the data date of each signal.
+  await expect(rec.getByRole('listitem').filter({ hasText: /^Yield curve/ })).toContainText(
+    /Triggered · triggers below zero now.* · FRED T10Y3M, data for \d{4}-\d{2}-\d{2}/,
+  );
+  // The page charts the curve's history from the stored FRED rows, with its values as a table.
+  await expect(page.getByRole('table', { name: /the last values$/ })).toBeVisible();
 
   // The event study: 16 stress episodes with a 63-session return is not enough to show numbers.
+  await detail(page, 'event-study', 'What the S&P did next');
   const study = page.getByRole('region', { name: 'What the S&P did next' });
   await expect(study.getByRole('row', { name: /^Stress/ })).toContainText(
     'Insufficient history: 16 episodes, 30 needed',
@@ -397,12 +422,8 @@ test('regime: the label with its reason and inputs, the recession filter, the ev
   await expect(
     study.getByRole('row', { name: /VIX at or above 30, recession filter not high/ }),
   ).toContainText('Insufficient history: 9 episodes');
-  // The recession filter rows (the default Risk gauges view): the value, the state, the rule and the data date of each signal.
-  await expect(rec.getByRole('listitem').filter({ hasText: /^Yield curve/ })).toContainText(
-    /Triggered · triggers below zero now.* · FRED T10Y3M, data for \d{4}-\d{2}-\d{2}/,
-  );
 
-  await show(page);
+  await detail(page, 'breadth', 'Marsad universe breadth');
   // Breadth, labelled as Marsad's own universe (synthetic data here: the last synthetic day is 2026-04-08, with 6 of 12
   // above the 50-day and 8 of 12 above the 200-day, and one Zweig thrust in the series).
   const breadth = page.getByRole('region', { name: 'Marsad universe breadth' });
@@ -419,17 +440,19 @@ test('regime: the label with its reason and inputs, the recession filter, the ev
   await expect(breadth.getByText(/^Last fired \d{4}-\d{2}-\d{2}\.$/)).toBeVisible();
   await expect(breadth.getByText(/Source: Massive grouped daily/)).toBeVisible();
 
-  await show(page);
-  // Every panel names its source and gives the date of each value.
+  // Every panel names its source and gives the date of each value (each on its own detail page).
+  await detail(page, 'volatility', 'Volatility and its term structure');
   const vol = page.getByRole('region', { name: 'Volatility and its term structure' });
   await expect(vol.getByRole('row', { name: /^VIX / })).toContainText('2026-11-23');
   await expect(vol.getByRole('row', { name: /^VIX / })).toContainText('96'); // 95.6, the 1-year percentile
   await expect(vol.getByText(/Source: FRED VIXCLS and VXVCLS/)).toBeVisible();
+  await detail(page, 'credit', 'Credit and the curve');
   const credit = page.getByRole('region', { name: 'Credit and the curve' });
   await expect(
     credit.getByRole('row', { name: /High-yield minus investment-grade/ }),
   ).toContainText('2.66');
   await expect(credit.getByText(/Source: FRED/)).toBeVisible();
+  await detail(page, 'uncertainty', 'Geopolitical risk and policy uncertainty');
   const unc = page.getByRole('region', { name: 'Geopolitical risk and policy uncertainty' });
   await expect(unc.getByRole('row', { name: /Geopolitical Risk/ })).toContainText('2026-11-23');
   // Only 20 GPR days are recorded in the fixture: the percentile says how few it rests on.
@@ -437,7 +460,7 @@ test('regime: the label with its reason and inputs, the recession filter, the ev
     'of 20 days only',
   );
   await expect(unc.getByText(/Caldara and Iacoviello/)).toBeVisible();
-  await show(page);
+  await detail(page, 'fear-greed', 'Fear and Greed');
   // The composite on 2026-11-23: 41.88 from the independent implementation, so 42, fear, with 5 of 7 components.
   const fg = page.getByRole('region', { name: 'Fear and Greed' });
   await expect(fg.getByTestId('fear-greed-value')).toHaveText('42');
@@ -457,7 +480,7 @@ test('regime: the label with its reason and inputs, the recession filter, the ev
   await expect(fg.getByRole('row', { name: /^Volatility/ })).toContainText('FRED VIXCLS');
   await expect(fg.getByText(/Bands: 0 to 24 extreme fear/)).toBeVisible();
 
-  await show(page);
+  await detail(page, 'capitulation', 'Capitulation watch');
   // The capitulation watch on 2026-11-23: VIX 26.62 is under 30, so it is off, with every condition shown.
   const cap = page.getByRole('region', { name: 'Capitulation watch' });
   await expect(cap.getByTestId('capitulation-state')).toHaveText('Off');
@@ -477,7 +500,7 @@ test('regime: the label with its reason and inputs, the recession filter, the ev
   );
   await expect(cap.getByText(/^When all 4 are met/)).toBeVisible();
 
-  await show(page);
+  await detail(page, 'rotation', 'Sector rotation against SPY');
   // Sector rotation against SPY, from the stored closes (sector-rotation-1), best 1 month first.
   const rot = page.getByRole('region', { name: 'Sector rotation against SPY' });
   await expect(rot.getByText('Massive daily bars · close of 23 Nov')).toBeVisible();
@@ -496,7 +519,7 @@ test('regime: the label with its reason and inputs, the recession filter, the ev
   await expect(rot.getByRole('row', { name: /^XLRE/ })).toContainText('n/a');
   await expect(rows).toHaveCount(12);
 
-  await show(page);
+  await detail(page, 'geopolitics', 'Geopolitics');
   const geo = page.getByRole('region', { name: 'Geopolitics' });
   await expect(geo.getByText(/^Keyword topics \(AI off\) · 7 days to 2026-11-24/)).toBeVisible();
   await expect(
@@ -536,6 +559,54 @@ test('regime: the label with its reason and inputs, the recession filter, the ev
     await page.screenshot({ path: `${process.env.SHOT_DIR}/regime.png`, fullPage: true });
 });
 
+test('regime: capitulation with missing inputs shows the count; Incomplete unless a known input already fails (ADR 0060)', async ({
+  page,
+}) => {
+  await mock(page);
+  const json = (body: unknown) => ({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  });
+  const glance = page.getByRole('list', { name: 'Regime at a glance' });
+  const summary = page.getByRole('region', { name: 'Capitulation watch' });
+  // VIX 35 meets its condition and the other three are not stored: neither on nor off can be called.
+  let day = capitulationDay({
+    date: '2026-11-23',
+    vix: 35,
+    above50: null,
+    n50: null,
+    composite: null,
+    recession: 'unavailable',
+  });
+  await page.route('**/rest/v1/capitulation_daily**', (r) => r.fulfill(json([day])));
+  await page.goto('/markets?view=regime');
+  await expect(glance.getByRole('button', { name: /^Capitulation/ })).toContainText('Incomplete');
+  await expect(summary.getByTestId('capitulation-summary-state')).toHaveText('Incomplete');
+  await expect(summary).toContainText('3 of 4 inputs have no data stored');
+  // The bear case stays on the summary.
+  await expect(summary).toContainText('Bear case:');
+  await detail(page, 'capitulation', 'Capitulation watch');
+  const cap = page.getByRole('region', { name: 'Capitulation watch' });
+  await expect(cap.getByTestId('capitulation-state')).toHaveText('Incomplete');
+  await expect(cap).toContainText('3 of 4 inputs have no data stored');
+  // The production case of 30 Nov 2026: a known input fails, so Off is certain, and the missing count still shows.
+  day = capitulationDay({
+    date: '2026-11-23',
+    vix: 26.8,
+    above50: null,
+    n50: null,
+    composite: null,
+    recession: 'unavailable',
+  });
+  await page.goto('/markets?view=regime');
+  await expect(summary.getByTestId('capitulation-summary-state')).toHaveText('Off');
+  await expect(summary).toContainText('3 of 4 inputs have no data stored');
+  await expect(glance.getByRole('button', { name: /^Capitulation/ })).toContainText(
+    '3 of 4 inputs have no data stored',
+  );
+});
+
 test('regime: capitulation on, with its staged plan, exits and bear case', async ({ page }) => {
   await mock(page);
   // The brief's example reading, built by the core function, and a plan on the synthetic SPY bars (not market data)
@@ -564,7 +635,7 @@ test('regime: capitulation on, with its staged plan, exits and bear case', async
   await expect(glance.getByRole('button', { name: /^Capitulation/ })).toContainText(
     'On4 of 4 conditions met · staged plan running',
   );
-  await show(page);
+  await detail(page, 'capitulation', 'Capitulation watch');
   const cap = page.getByRole('region', { name: 'Capitulation watch' });
   await expect(cap.getByTestId('capitulation-state')).toHaveText('On');
   await expect(cap.getByRole('row', { name: /Marsad universe above/ })).toContainText('9.0%');
@@ -581,26 +652,38 @@ test('regime: capitulation on, with its staged plan, exits and bear case', async
   await expect(cap.getByText(/^Bear case: in 2008/)).toBeVisible();
 });
 
-test('regime: a summary row moves focus to its card; every card is on the page (ADR 0059)', async ({
+test('regime: a summary row moves focus to its card; each summary card opens its detail page and Back returns (ADR 0060)', async ({
   page,
 }) => {
   await mock(page);
   await page.goto('/markets?view=regime');
   const glance = page.getByRole('list', { name: 'Regime at a glance' });
-  // No switch: the recession filter, Fear and Greed and what the S&P did next are all on the page.
+  // No switch: every gauge is a summary card on the page.
   await expect(page.getByRole('group', { name: 'Risk gauges' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Recession filter' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'What the S&P did next' })).toBeVisible();
   await glance.getByRole('button', { name: /^Fear and Greed/ }).click();
   const fg = page.getByRole('region', { name: 'Fear and Greed' });
-  await expect(fg.getByTestId('fear-greed-value')).toHaveText('42');
+  await expect(fg).toContainText('42');
+  await expect(fg).toContainText('5 of 7 components');
   await expect(fg.getByRole('heading', { name: 'Fear and Greed' })).toBeFocused();
+  // Every summary names its source and date in the footer, and opens its own detail page.
+  await expect(fg).toContainText('Marsad fear-greed-1 · as of');
+  await fg.getByRole('link', { name: 'More details: Fear and Greed' }).click();
+  await expect(page).toHaveURL(/\/markets\/regime\/fear-greed$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Fear and Greed' })).toBeVisible();
+  await expect(page.getByTestId('fear-greed-value')).toHaveText('42');
+  await page.getByRole('link', { name: 'Back to Regime' }).click();
+  await expect(page).toHaveURL(/\/markets\?view=regime#fear-greed$/);
   await glance.getByRole('button', { name: /^Geopolitics/ }).click();
   await expect(page.getByRole('region', { name: 'Geopolitics' })).toBeVisible();
   await glance.getByRole('button', { name: /^Sectors against SPY/ }).click();
   await expect(page.getByRole('region', { name: 'Sector rotation against SPY' })).toBeVisible();
   await glance.getByRole('button', { name: /^Regime/ }).click();
   await expect(page.locator('#regime-why')).toBeFocused();
+  // An unknown card goes back to the grid.
+  await page.goto('/markets/regime/nonsense');
+  await expect(page).toHaveURL(/\/markets\?view=regime$/);
 });
 
 test('regime: before the job has run, the page says so', async ({ page }) => {
@@ -669,7 +752,12 @@ test('regime: the quality screen lists passing companies with its counts and cav
       ]),
     ),
   );
+  // The grid's summary: the count and the highest ranked, then the full table on the detail page (ADR 0060).
   await page.goto('/markets?view=regime');
+  const summary = page.getByRole('region', { name: 'Quality at a discount' });
+  await expect(summary).toContainText('1 pass of 512 screened');
+  await expect(summary).toContainText('JNJ');
+  await page.goto('/markets/regime/quality');
   const s = page.getByRole('region', { name: 'Quality at a discount' });
   await expect(
     s.getByText('Capitulation watch is off: shown for study, not as a signal.'),
@@ -720,10 +808,8 @@ test.describe('on a phone', () => {
     const a = await label.boundingBox();
     expect(glance && why && why.y >= glance.y + glance.height).toBe(true);
     expect(rec && a && rec.y >= a.y + a.height).toBe(true);
-    // Every card is on the page, one column, none behind a switch (ADR 0059).
-    await expect(
-      page.getByRole('region', { name: 'Fear and Greed' }).getByTestId('fear-greed-value'),
-    ).toHaveText('42');
+    // Every gauge is a summary card on the page, one column, none behind a switch (ADR 0059, ADR 0060).
+    await expect(page.getByRole('region', { name: 'Fear and Greed' })).toContainText('42 Fear');
     await expect(page.getByRole('region', { name: 'Sector rotation against SPY' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Geopolitics' })).toBeVisible();
     // The page never scrolls sideways on a phone.
