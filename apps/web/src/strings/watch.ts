@@ -174,8 +174,8 @@ export const watch = {
   },
   v2: {
     switch: {
-      feedLabel: 'Filings, calendar or dividends',
-      feed: { news: 'Filings', calendar: 'Calendar', dividends: 'Dividends' },
+      feedLabel: 'Calendar or dividends',
+      feed: { calendar: 'Calendar', dividends: 'Dividends' } as Record<string, string>,
       marketLabel: 'Sectors, movers or gaps',
       market: { sectors: 'US sectors', movers: 'Movers', gaps: 'Gaps' },
     },

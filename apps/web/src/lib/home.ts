@@ -261,3 +261,22 @@ export function feedTime(iso: string, now: Date): string {
     month: 'short',
   }).format(d);
 }
+
+/** The time a filing counts from: its acceptance, or the close of its filing date when that is unknown. */
+export const filingAt = (f: StoredFiling): string => f.acceptedAt ?? sessionEnd(f.filingDate);
+
+/**
+ * Filings for Latest news (ADR 0061), newest first, leaving out any filing already pinned as Highest impact in
+ * Events, so no item appears twice on Watch.
+ */
+export function newsFilings(
+  filings: readonly StoredFiling[],
+  pinned: readonly WatchImpactCandidate[],
+): StoredFiling[] {
+  const keys = new Set(
+    pinned.filter((p) => p.kind === 'filing').map((p) => `${p.ticker}|${p.at}|${p.form}`),
+  );
+  return [...filings]
+    .filter((f) => !f.tickers.some((tk) => keys.has(`${tk}|${filingAt(f)}|${f.form}`)))
+    .sort((a, b) => Date.parse(filingAt(b)) - Date.parse(filingAt(a)));
+}

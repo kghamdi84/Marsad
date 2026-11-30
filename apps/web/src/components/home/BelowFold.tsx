@@ -3,7 +3,6 @@ import type { DailyBar } from '@marsad/core';
 import { Segmented, SkeletonCards, useRemembered } from '../Card';
 import { Cockpit } from '../watch/Cockpit';
 import { WatchlistCard } from '../watch/WatchlistCard';
-import { NewsCard } from '../watch/NewsCard';
 import { CalendarCard } from '../watch/CalendarCard';
 import { DividendCalendar } from '../watch/DividendCalendar';
 import { GapsCard, SectorsCard } from '../watch/Market';
@@ -18,9 +17,9 @@ import type {
   loadCompanies,
   loadWatch,
 } from '../../lib/watch';
-import type { useLiveNews } from '../../lib/liveNews';
 
-const FEED_TABS = ['news', 'calendar', 'dividends'] as const;
+/** News and filings are in Latest news at the top of Watch (ADR 0061); the lower tabs hold the calendars. */
+const FEED_TABS = ['calendar', 'dividends'] as const;
 const MARKET_TABS = ['sectors', 'movers', 'gaps'] as const;
 
 type Q<F extends (...a: never[]) => Promise<unknown>> = UseQueryResult<Awaited<ReturnType<F>>>;
@@ -40,10 +39,8 @@ export function BelowFold({
   hq,
   names,
   held,
-  heldList,
   companyTickers,
   bars,
-  live,
 }: {
   now: Date;
   bq: Q<typeof loadBriefs>;
@@ -54,12 +51,10 @@ export function BelowFold({
   hq: Q<typeof loadHoldings>;
   names: Record<string, string>;
   held: Set<string>;
-  heldList: string[];
   companyTickers: string[];
   bars: Record<string, DailyBar[]>;
-  live: ReturnType<typeof useLiveNews>;
 }) {
-  const [feedTab, setFeedTab] = useRemembered('marsad.watch.feed', FEED_TABS, 'news');
+  const [feedTab, setFeedTab] = useRemembered('marsad.watch.feed', FEED_TABS, 'calendar');
   const [market, setMarket] = useRemembered('marsad.watch.market', MARKET_TABS, 'sectors');
   const sw = v.switch;
   return (
@@ -79,22 +74,11 @@ export function BelowFold({
       <div className="flex flex-col gap-2.5">
         <Segmented
           label={sw.feedLabel}
-          options={FEED_TABS.map((key) => ({ key, label: sw.feed[key] }))}
+          options={FEED_TABS.map((key) => ({ key, label: sw.feed[key] ?? key }))}
           value={feedTab}
           onChange={setFeedTab}
         />
-        {feedTab === 'news' ? (
-          wq.data && (
-            <NewsCard
-              data={wq.data}
-              filings={co.data?.filings ?? []}
-              holdings={heldList}
-              topics={cq.data?.topics ?? []}
-              readAt={wq.dataUpdatedAt}
-              live={live}
-            />
-          )
-        ) : feedTab === 'dividends' ? (
+        {feedTab === 'dividends' ? (
           <>
             <DividendCalendar tickers={companyTickers} bars={bars} names={names} now={now} />
             <SeeAll view="calendar" />

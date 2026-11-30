@@ -196,3 +196,22 @@ phone.
   collapsed.
 - **Wording change:** three members asked to reword the hidden row. It now reads "1 opinion or lower-tier piece
   hidden. Show".
+
+### Filings folded into Latest news (Khaled, 2026-11-30)
+
+Khaled asked to fold the filings card into Latest news as well. Watch now has one place for news and filings:
+
+- **Latest news** lists tier 1 and 2 stories and SEC filings together, newest first, up to 8 rows. Each row shows:
+  - its source and tier (filings: SEC EDGAR, tier 1);
+  - its age;
+  - a "New" tag when it arrives while the page is open;
+  - a link: to the document on SEC.gov for a filing, and to the article only when the link is https.
+
+  Opinion and tier 3 or 4 pieces stay behind one row.
+
+- **Events** keeps halts, Marsad alerts and movers, plus the top three Highest impact rows pinned. A filing pinned
+  there is left out of Latest news (`newsFilings` in `lib/home.ts`, unit tested), so nothing appears twice. The
+  tape's Filings filter goes with the filings.
+- **The lower tabs** hold Calendar and Dividends only. The old "News and filings" card (`NewsCard.tsx`) is removed.
+- **What was given up:** the per-item impact score and the "why it matters" line for news and filings outside the
+  pinned top three. The pinned rows still say why (for example "8-K filed: Executive or director change").

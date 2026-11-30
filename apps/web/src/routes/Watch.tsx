@@ -11,7 +11,7 @@ import { useHomeWatch, useViewportWidth, PHONE_MAX } from '../components/shell/p
 import { loadHoldings } from '../lib/journal';
 import { loadBriefs, loadCalendar, loadCockpit, loadCompanies, loadWatch } from '../lib/watch';
 import { loadPulse, viewPulse } from '../lib/pulse';
-import { buildFeed, impactCandidates, loadHomeEvents, moveOf } from '../lib/home';
+import { buildFeed, impactCandidates, loadHomeEvents, moveOf, newsFilings } from '../lib/home';
 import { useLiveNews } from '../lib/liveNews';
 import { t } from '../strings';
 
@@ -128,18 +128,14 @@ export function Watch() {
   const feed = useMemo(
     () =>
       buildFeed({
-        filings: (co.data?.filings ?? []).filter(
-          (f) =>
-            Date.parse(f.acceptedAt ?? `${f.filingDate}T21:00:00Z`) >=
-            now.getTime() - 2 * 86_400_000,
-        ),
+        // News and filings are in Latest news (ADR 0061), so the event tape carries neither.
+        filings: [],
         halts: ev.data?.halts ?? [],
         alerts: ev.data?.alerts ?? [],
-        // News has its own panel, so the event feed carries none (ADR 0061): no item appears twice.
         news: [],
         moves,
       }),
-    [co.data, ev.data, moves, now],
+    [ev.data, moves],
   );
   const [shown, setShown] = useState<ReadonlySet<string> | null>(null);
   const paused = shown !== null;
@@ -306,7 +302,14 @@ export function Watch() {
             style={panelStyle('news')}
             railVertical={three}
           >
-            {stateOf(wq) ?? <NewsList news={wq.data?.news ?? []} now={now} live={live} />}
+            {stateOf(wq) ?? (
+              <NewsList
+                news={wq.data?.news ?? []}
+                now={now}
+                live={live}
+                filings={newsFilings(co.data?.filings ?? [], impact.slice(0, 3))}
+              />
+            )}
           </Panel>
         </div>
       </div>
@@ -324,10 +327,8 @@ export function Watch() {
           hq={hq}
           names={names}
           held={held}
-          heldList={heldList}
           companyTickers={companyTickers}
           bars={bars}
-          live={live}
         />
       </Suspense>
     </div>

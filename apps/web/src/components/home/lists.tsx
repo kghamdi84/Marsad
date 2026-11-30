@@ -3,6 +3,7 @@ import { Pause, Play } from 'lucide-react';
 import {
   US_EASTERN,
   clusterNews,
+  describeEightK,
   formatClock,
   toFixedHalfUp,
   type NewsItem,
@@ -10,6 +11,7 @@ import {
 } from '@marsad/core';
 import {
   feedTime,
+  filingAt,
   filingLabel,
   signedPctText,
   type FeedEvent,
@@ -17,6 +19,8 @@ import {
 } from '../../lib/home';
 import { weekdayDayMonth } from '../../lib/dates';
 import { isNew, type LiveNews } from '../../lib/liveNews';
+import { secUrl } from '../../lib/study';
+import type { StoredFiling } from '../../lib/watch';
 import { useQuickLook } from '../QuickLook';
 import { useHomeWatch } from '../shell/prefs';
 import { HoverPreview } from './HoverPreview';
@@ -213,11 +217,14 @@ export function NewsList({
   news,
   now,
   live,
+  filings = [],
 }: {
   news: readonly NewsItem[];
   now: Date;
   /** The realtime state: a story stored while the page is open is marked New for a minute. */
   live?: LiveNews;
+  /** Filings on the watchlist and holdings (tier 1, SEC EDGAR), newest first, already without the pinned ones. */
+  filings?: readonly StoredFiling[];
 }) {
   const h = useHomeWatch();
   const [showRest, setShowRest] = useState(false);
@@ -226,10 +233,72 @@ export function NewsList({
       Date.parse(b.articles.at(-1)?.publishedAt ?? b.earliest) -
       Date.parse(a.articles.at(-1)?.publishedAt ?? a.earliest),
   );
-  if (all.length === 0) return <PanelEmpty>{h.emptyNews}</PanelEmpty>;
-  const primary = all.filter((c) => c.bestTier <= 2 && !c.opinionOnly).slice(0, 6);
+  if (all.length === 0 && filings.length === 0) return <PanelEmpty>{h.emptyNews}</PanelEmpty>;
+  const primaryNews = all.filter((c) => c.bestTier <= 2 && !c.opinionOnly);
   const rest = all.filter((c) => !(c.bestTier <= 2 && !c.opinionOnly));
-  const clusters = showRest ? [...primary, ...rest.slice(0, 6)] : primary;
+  // ADR 0061: news and filings in one list, newest first; opinion and tier 3 or 4 behind one row.
+  type Item =
+    | { kind: 'news'; at: string; c: (typeof all)[number] }
+    | { kind: 'filing'; at: string; f: StoredFiling };
+  const primary: Item[] = [
+    ...primaryNews.map((c): Item => ({
+      kind: 'news',
+      at: c.articles.at(-1)?.publishedAt ?? c.earliest,
+      c,
+    })),
+    ...filings.map((f): Item => ({ kind: 'filing', at: filingAt(f), f })),
+  ]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, 8);
+  const clusters = showRest ? rest.slice(0, 6) : [];
+  const filingRow = (f: StoredFiling) => {
+    const d = describeEightK(f.form.startsWith('8-K') ? f.items : []);
+    const top = d.items.find((i) => i.materiality === d.materiality) ?? d.items[0];
+    const title = h.filingTitle(
+      f.tickers[0] ?? f.cik,
+      f.form,
+      f.form.startsWith('8-K') ? f.items.join(', ') : '',
+      top?.plain ?? '',
+    );
+    const url = secUrl(f.cik, f);
+    return (
+      <article
+        role="listitem"
+        key={`f:${f.accession}`}
+        className="flex flex-col gap-1 border-b border-line px-3 py-2"
+      >
+        <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink3">
+          {live && isNew([f.accession], live) && (
+            <span className="rounded bg-up-soft px-1.5 py-px font-semibold text-up">
+              {h.newTag}
+            </span>
+          )}
+          <span>{h.secEdgar}</span>
+          <span aria-hidden="true">·</span>
+          <span>{h.tier(1)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{ago(filingAt(f), now)}</span>
+        </span>
+        {url ? (
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[13px] leading-snug font-semibold text-ink no-underline hover:underline"
+          >
+            {title}
+          </a>
+        ) : (
+          <span className="text-[13px] leading-snug font-semibold text-ink">{title}</span>
+        )}
+        <span className="flex flex-wrap items-center gap-1.5">
+          {f.tickers.slice(0, 3).map((t) => (
+            <TickerChip key={t} ticker={t} />
+          ))}
+        </span>
+      </article>
+    );
+  };
   return (
     <div role="list" aria-label={h.news} className="flex flex-col">
       {primary.length === 0 && (
@@ -237,70 +306,8 @@ export function NewsList({
           {h.noPrimaryNews}
         </p>
       )}
-      {clusters.map((c) => {
-        const head = c.articles[0];
-        if (!head) return null;
-        const newest = c.articles.at(-1) ?? head;
-        const tickers = [...new Set(c.articles.flatMap((a) => a.tickers))].slice(0, 3);
-        return (
-          <article
-            role="listitem"
-            key={c.id}
-            className="flex flex-col gap-1 border-b border-line px-3 py-2"
-          >
-            <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink3">
-              {c.opinionOnly && (
-                <span className="rounded bg-warn-soft px-1.5 py-px font-semibold text-warn">
-                  {h.opinion}
-                </span>
-              )}
-              {live &&
-                isNew(
-                  c.articles.map((a) => a.id),
-                  live,
-                ) && (
-                  <span className="rounded bg-up-soft px-1.5 py-px font-semibold text-up">
-                    {h.newTag}
-                  </span>
-                )}
-              <span>{head.publisher}</span>
-              <span aria-hidden="true">·</span>
-              <span>{h.tier(c.bestTier)}</span>
-              <span aria-hidden="true">·</span>
-              <span>{ago(newest.publishedAt, now)}</span>
-            </span>
-            {/^https:\/\//.test(head.url) ? (
-              <a
-                href={head.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`text-[13px] leading-snug no-underline hover:underline ${
-                  c.bestTier <= 2 && !c.opinionOnly ? 'font-semibold text-ink' : 'text-ink2'
-                }`}
-              >
-                {head.title}
-              </a>
-            ) : (
-              // A vendor link that is not https is shown as text, never as a link.
-              <span
-                className={`text-[13px] leading-snug ${
-                  c.bestTier <= 2 && !c.opinionOnly ? 'font-semibold text-ink' : 'text-ink2'
-                }`}
-              >
-                {head.title}
-              </span>
-            )}
-            <span className="flex flex-wrap items-center gap-1.5">
-              {tickers.map((t) => (
-                <TickerChip key={t} ticker={t} />
-              ))}
-              {c.outlets.length > 1 && (
-                <span className="text-[11px] text-up">{h.similar(c.outlets.length - 1)}</span>
-              )}
-            </span>
-          </article>
-        );
-      })}
+      {primary.map((it) => (it.kind === 'filing' ? filingRow(it.f) : newsRow(it.c)))}
+      {clusters.map((c) => newsRow(c))}
       {rest.length > 0 && (
         <span role="listitem" className="flex">
           <button
@@ -315,6 +322,71 @@ export function NewsList({
       )}
     </div>
   );
+
+  function newsRow(c: (typeof all)[number]) {
+    const head = c.articles[0];
+    if (!head) return null;
+    const newest = c.articles.at(-1) ?? head;
+    const tickers = [...new Set(c.articles.flatMap((a) => a.tickers))].slice(0, 3);
+    return (
+      <article
+        role="listitem"
+        key={c.id}
+        className="flex flex-col gap-1 border-b border-line px-3 py-2"
+      >
+        <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink3">
+          {c.opinionOnly && (
+            <span className="rounded bg-warn-soft px-1.5 py-px font-semibold text-warn">
+              {h.opinion}
+            </span>
+          )}
+          {live &&
+            isNew(
+              c.articles.map((a) => a.id),
+              live,
+            ) && (
+              <span className="rounded bg-up-soft px-1.5 py-px font-semibold text-up">
+                {h.newTag}
+              </span>
+            )}
+          <span>{head.publisher}</span>
+          <span aria-hidden="true">·</span>
+          <span>{h.tier(c.bestTier)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{ago(newest.publishedAt, now)}</span>
+        </span>
+        {/^https:\/\//.test(head.url) ? (
+          <a
+            href={head.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`text-[13px] leading-snug no-underline hover:underline ${
+              c.bestTier <= 2 && !c.opinionOnly ? 'font-semibold text-ink' : 'text-ink2'
+            }`}
+          >
+            {head.title}
+          </a>
+        ) : (
+          // A vendor link that is not https is shown as text, never as a link.
+          <span
+            className={`text-[13px] leading-snug ${
+              c.bestTier <= 2 && !c.opinionOnly ? 'font-semibold text-ink' : 'text-ink2'
+            }`}
+          >
+            {head.title}
+          </span>
+        )}
+        <span className="flex flex-wrap items-center gap-1.5">
+          {tickers.map((t) => (
+            <TickerChip key={t} ticker={t} />
+          ))}
+          {c.outlets.length > 1 && (
+            <span className="text-[11px] text-up">{h.similar(c.outlets.length - 1)}</span>
+          )}
+        </span>
+      </article>
+    );
+  }
 }
 
 const KIND_CLASS: Record<FeedKind, string> = {
@@ -324,8 +396,8 @@ const KIND_CLASS: Record<FeedKind, string> = {
   news: 'bg-sub text-ink2',
   mover: 'bg-sub text-ink2',
 };
-/** No News filter: news has its own panel, so no item appears twice (ADR 0061). */
-const FILTERS = ['all', 'filing', 'halt', 'alert', 'mover'] as const;
+/** No News or Filings filter: both are in Latest news, so no item appears twice (ADR 0061). */
+const FILTERS = ['all', 'halt', 'alert', 'mover'] as const;
 const FEED_ROWS = 8;
 type Filter = (typeof FILTERS)[number];
 
