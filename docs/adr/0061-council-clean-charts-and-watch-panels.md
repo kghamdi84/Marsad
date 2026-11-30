@@ -69,6 +69,7 @@ Four members ruled independently, then read each other's rulings and argued in a
 
   Everything else goes into one "Chart details" disclosure: all levels with touches, ADX, the method, the event
   legend, the marker list, the intraday note and the source. Insufficient-history warnings stay visible.
+
 - **ADX** leaves the default text ("trending" reads like a signal) and stays in Chart details.
 
 ### Settled by vote or by the chair
