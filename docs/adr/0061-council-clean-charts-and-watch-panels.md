@@ -222,3 +222,6 @@ tape said "No events in the last two days" directly under a pinned 8-K. Fixed:
 - The tape's empty line now reads "No halts, alerts or movers in the last two days".
 - Its note now reads "Prices delayed 15 min. Halts as published."
 - The cockpit names every filing it counts, up to three, so "2 Tier 1 filings" lists both.
+
+After the fix, all four members confirmed each point as fixed against new desktop and phone screenshots. **Watch:
+PASS from all four.**
