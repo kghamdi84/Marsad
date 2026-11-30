@@ -10,7 +10,7 @@
 @import '@fontsource/ibm-plex-mono/500.css';
 
 /*
- * Marsad home tokens (Claude Design handoff "Marsad home", 2026-11-28; earlier v2 values where unchanged) (Claude Design handoff "Marsad v2", 2026-11-27): two themes set by data-theme on <html>.
+ * Marsad home tokens (Claude Design handoff "Marsad home", 2026-11-28; earlier v2 values where unchanged) (Claude Design handoff "Marsad v2", 2026-11-27): four themes set by data-theme on <html> (Navy dark, Black, Graphite, Daylight; ADR 0060).
  * Navy dark is the default; Daylight values were chosen to pass WCAG AA. Utilities read the variables below, so
  * every class (bg-surface, text-ink3, bg-up-soft) follows the theme.
  */
@@ -22,20 +22,20 @@
   --c-elev: #002475;
   --c-sub: rgba(138, 153, 178, 0.2);
   --c-line: rgba(138, 153, 178, 0.22);
-  --c-line-strong: rgba(183, 193, 210, 0.45);
+  --c-line-strong: rgba(183, 193, 210, 0.55);
   --c-ink: #ffffff;
   --c-ink2: #e8ecf3;
   --c-ink3: #b7c1d2;
   --c-accent: #ffffff;
   --c-accent-ink: #002475;
   --c-up: #7fa8ff;
-  --c-up-soft: rgba(127, 168, 255, 0.16);
+  --c-up-soft: rgba(127, 168, 255, 0.14);
   --c-down: #ff9f5a;
   --c-down-soft: rgba(255, 159, 90, 0.16);
   --c-warn: #f5d06f;
   --c-warn-soft: rgba(245, 208, 111, 0.16);
-  --c-crit: #ff6b70;
-  --c-crit-soft: rgba(255, 107, 112, 0.18);
+  --c-crit: #ff8a8d;
+  --c-crit-soft: rgba(255, 138, 141, 0.18);
   --c-link: #7fa8ff;
   --c-ema: #c9a8ff;
   --c-scrim: rgba(0, 8, 32, 0.55);
@@ -49,7 +49,7 @@
   --c-elev: #f3f5f9;
   --c-sub: #e8ecf3;
   --c-line: #e1e6ee;
-  --c-line-strong: #b7c1d2;
+  --c-line-strong: #7d89a1;
   --c-ink: #001a57;
   --c-ink2: #24304d;
   --c-ink3: #4f5d7a;
@@ -67,6 +67,65 @@
   --c-ema: #6b3fb8;
   --c-scrim: rgba(0, 26, 87, 0.25);
   --c-focus: #002475;
+}
+
+/*
+ * Black and Graphite (ADR 0060): the same meaning on a neutral canvas. Black is true black for OLED screens, where
+ * the border, not a shadow, draws the card edge; Graphite is a neutral grey. Blue up, orange down, warn and crit keep
+ * their hue in every dark theme. Contrast is checked by theme-contrast.test.ts.
+ */
+[data-theme='black'] {
+  color-scheme: dark;
+  --c-canvas: #000000;
+  --c-surface: #0c0d0f;
+  --c-elev: #17191d;
+  --c-sub: rgba(255, 255, 255, 0.12);
+  --c-line: rgba(255, 255, 255, 0.14);
+  --c-line-strong: rgba(255, 255, 255, 0.4);
+  --c-ink: #ffffff;
+  --c-ink2: #e6e8eb;
+  --c-ink3: #a4a9b2;
+  --c-accent: #ffffff;
+  --c-accent-ink: #0c0d0f;
+  --c-up: #7fa8ff;
+  --c-up-soft: rgba(127, 168, 255, 0.16);
+  --c-down: #ff9f5a;
+  --c-down-soft: rgba(255, 159, 90, 0.16);
+  --c-warn: #f5d06f;
+  --c-warn-soft: rgba(245, 208, 111, 0.16);
+  --c-crit: #ff6b70;
+  --c-crit-soft: rgba(255, 107, 112, 0.18);
+  --c-link: #7fa8ff;
+  --c-ema: #c9a8ff;
+  --c-scrim: rgba(0, 0, 0, 0.6);
+  --c-focus: #7fa8ff;
+}
+
+[data-theme='graphite'] {
+  color-scheme: dark;
+  --c-canvas: #141518;
+  --c-surface: #1d1f23;
+  --c-elev: #272a2f;
+  --c-sub: rgba(255, 255, 255, 0.12);
+  --c-line: rgba(255, 255, 255, 0.16);
+  --c-line-strong: rgba(255, 255, 255, 0.4);
+  --c-ink: #f7f8fa;
+  --c-ink2: #e3e5e9;
+  --c-ink3: #aeb3bc;
+  --c-accent: #ffffff;
+  --c-accent-ink: #1d1f23;
+  --c-up: #86adff;
+  --c-up-soft: rgba(134, 173, 255, 0.16);
+  --c-down: #ffa463;
+  --c-down-soft: rgba(255, 164, 99, 0.16);
+  --c-warn: #f5d06f;
+  --c-warn-soft: rgba(245, 208, 111, 0.16);
+  --c-crit: #ff8a8d;
+  --c-crit-soft: rgba(255, 138, 141, 0.18);
+  --c-link: #86adff;
+  --c-ema: #c9a8ff;
+  --c-scrim: rgba(0, 0, 0, 0.55);
+  --c-focus: #86adff;
 }
 
 @theme {

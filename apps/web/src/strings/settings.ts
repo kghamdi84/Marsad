@@ -10,6 +10,8 @@ export const settings = {
   arabic: 'العربية',
   theme: 'Theme',
   navy: 'Navy dark',
+  black: 'Black',
+  graphite: 'Graphite',
   daylight: 'Daylight',
   zone: 'Second time zone',
   zoneNote: 'Times show in ET first, then this zone.',

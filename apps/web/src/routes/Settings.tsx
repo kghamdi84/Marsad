@@ -122,6 +122,8 @@ function DisplayCard() {
             label={s.theme}
             options={[
               { key: 'dark', label: s.navy },
+              { key: 'black', label: s.black },
+              { key: 'graphite', label: s.graphite },
               { key: 'light', label: s.daylight },
             ]}
             value={d.theme}
