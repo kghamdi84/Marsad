@@ -1,6 +1,5 @@
 import type { Obs } from '@marsad/core';
 import { Num } from '../ui/kit';
-import { t } from '../../strings';
 import { regimeCards } from '../../strings/regimeCards';
 
 /**

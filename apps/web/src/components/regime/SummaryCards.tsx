@@ -3,7 +3,7 @@ import { breadthReading, seriesSnapshot, topicSummary, type Obs } from '@marsad/
 import { CardGrid, MoreLink, SummaryCard, SummaryRow } from '../ui/SummaryCard';
 import { Num, Pill } from '../ui/kit';
 import { HORIZONS, arrowPct, fixed, toneClass } from './format';
-import { LEVEL_TONE, STATE_TONE, signalShort } from './Recession';
+import { LEVEL_TONE, signalShort } from './Recession';
 import { useRotation } from './Rotation';
 import { toneText } from './FearGreed';
 import { REGIME_CARDS, type RegimeCard } from './cards';

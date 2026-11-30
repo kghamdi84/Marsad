@@ -277,15 +277,6 @@ async function openDetails(page: Page) {
 }
 
 /**
- * The home redesign (ADR 0059) shows every regime card in one grid, none behind a switch; a check opens the details
- * and "About this data" first.
- */
-async function show(page: Page) {
-  await openDetails(page);
-  await openInfo(page);
-}
-
-/**
  * A card's detail page (ADR 0060): the summary card on the grid links to it; it holds the full card as before, so
  * its details and "About this data" are opened the same way.
  */

@@ -11,7 +11,7 @@ import {
   type EarningsMove,
   type Timeframe,
 } from '@marsad/core';
-import type { ChartToggles, PriceLine } from '../PriceChart';
+import type { PriceLine } from '../PriceChart';
 import type { ChartZone } from '../chart/zones';
 import { LOWER_PANES, toggleLowerPane, useChartPrefs, type ChartPrefs } from '../../lib/chartPrefs';
 import { Info } from '../Info';
