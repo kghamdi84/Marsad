@@ -1,14 +1,15 @@
+/// <reference types="node" />
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+
+// Read from disk: Vitest empties CSS imports, `?raw` included.
+const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 
 /**
  * WCAG AA for every theme (ADR 0060), read from styles.css itself: text tokens at least 4.5:1 on canvas, surface
  * and elevated; status text at least 4.5:1 on its own soft pill; control borders (line-strong) and the focus ring
  * at least 3:1 on surface and elevated.
  */
-const css = readFileSync(fileURLToPath(new URL('../styles.css', import.meta.url)), 'utf8');
-
 function block(selector: string): Record<string, string> {
   const start = css.indexOf(selector);
   if (start < 0) throw new Error(`no ${selector} block`);
