@@ -86,3 +86,23 @@ counts) copied, or a flashing last digit, which would imply live prices.
 - End-to-end tests that used the side menu on the iPad project now use the tab bar or its Menu drawer.
 - Still to do: Webull's chart-with-values pattern for Financials (each bar's value printed under it, with a range
   slider), an EPS actual-against-estimate chart and a rank column for Peers.
+
+## Addendum: design reviews (2026-12-01)
+
+A design reviewer compared each build with Khaled's Webull screenshots. The scores were 6/10, 7/10 and then 8/10;
+at 8 the reviewer judged that a Webull iPad user would call it similar. The fixes between rounds:
+
+- flat sections with 20 px titles;
+- the search as an icon;
+- a single-column Overview with full-width label and value rows;
+- a bordered chart frame;
+- each bar's value printed under it;
+- snapshot tiles in one row whose text wraps instead of overflowing;
+- the footer kept clear of the tab bar.
+
+Left open:
+
+- the Technicals view's "bullish" and "bearish" readings, which are existing Marsad content and a decision for
+  Khaled;
+- collapsing the Piotroski detail into one row;
+- moving the chart's "Resistance" word and the TradingView mark.

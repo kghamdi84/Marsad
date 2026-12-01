@@ -363,7 +363,9 @@ function SnapTile({
   return (
     <div className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-elev p-2.5">
       <span className="text-xs text-ink3">{label}</span>
-      <span className={`text-lg font-semibold whitespace-nowrap ${tone ?? 'text-ink'}`}>
+      <span
+        className={`min-w-0 text-lg font-semibold [overflow-wrap:anywhere] ${tone ?? 'text-ink'}`}
+      >
         {value}
       </span>
       {sub && <span className="text-xs text-ink2">{sub}</span>}
