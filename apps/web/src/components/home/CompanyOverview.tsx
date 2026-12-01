@@ -249,7 +249,7 @@ export function CompanyOverview({
         <div
           role="tablist"
           aria-label={h.ranges}
-          className="inline-flex flex-none rounded-md border border-line bg-elev p-0.5"
+          className="inline-flex flex-none rounded-xl bg-elev p-0.5"
         >
           {RANGES.map((r) => (
             <button

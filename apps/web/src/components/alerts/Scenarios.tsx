@@ -51,7 +51,7 @@ function ScenarioItem({ s }: { s: StoredScenario }) {
   ].join(' · ');
   return (
     <li
-      className={`flex flex-col gap-1.5 rounded-md border border-line bg-elev p-2.5 text-[13px] leading-snug ${s.active ? 'text-ink2' : 'text-ink3'}`}
+      className={`flex flex-col gap-1.5 rounded-xl bg-elev p-2.5 text-[13px] leading-snug ${s.active ? 'text-ink2' : 'text-ink3'}`}
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="min-w-0 text-sm font-semibold text-ink">{s.name}</h3>
@@ -328,7 +328,7 @@ export function Scenarios() {
         ))}
       {wide ? (
         open && (
-          <div id="scenario-form" className="rounded-md border border-line bg-elev p-2.5.5">
+          <div id="scenario-form" className="rounded-xl bg-elev p-2.5.5">
             <NewScenario />
           </div>
         )

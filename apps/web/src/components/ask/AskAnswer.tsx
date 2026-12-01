@@ -148,7 +148,7 @@ export function AskAnswer({
               <li
                 key={c.id}
                 id={`${prefix}-${i + 1}`}
-                className="flex scroll-mt-20 flex-col gap-0.5 rounded-lg border border-line bg-elev px-3 py-2 text-sm"
+                className="flex scroll-mt-20 flex-col gap-0.5 rounded-xl bg-elev px-3 py-2 text-sm"
               >
                 <span className="text-ink">
                   <span className="font-semibold tabular-nums">{i + 1}.</span>{' '}

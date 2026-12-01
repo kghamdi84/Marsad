@@ -149,7 +149,7 @@ const FIELDS: readonly ScreenField[] = [...SCREEN_BOOLEAN_FIELDS, ...SCREEN_NUME
 const NUM_OPS = ['gte', 'gt', 'lte', 'lt', 'eq', 'between', 'notNull', 'isNull'] as const;
 const BOOL_OPS = ['eq', 'notNull', 'isNull'] as const;
 const input =
-  'min-h-11 rounded-[7px] border border-line bg-elev px-2 text-[13px] font-semibold text-ink';
+  'min-h-11 rounded-[7px] bg-elev px-2 text-[13px] font-semibold text-ink';
 
 function FilterRow({
   d,
@@ -330,7 +330,7 @@ export function Screener() {
                 setDrafts(p.filters.map(toDraft));
                 write(p.filters, p.sort);
               }}
-              className="min-h-7 rounded-md border border-line bg-elev px-2.5 text-xs font-semibold text-ink2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:text-[13px]"
+              className="min-h-7 rounded-xl bg-elev px-2.5 text-xs font-semibold text-ink2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:text-[13px]"
             >
               {sc.presets[p.id] ?? p.name}
             </button>
@@ -367,7 +367,7 @@ export function Screener() {
             <button
               type="button"
               onClick={() => update([])}
-              className="min-h-11 rounded-[7px] border border-line bg-elev px-3 text-[13px] font-semibold text-ink2"
+              className="min-h-11 rounded-[7px] bg-elev px-3 text-[13px] font-semibold text-ink2"
             >
               {sc.clear}
             </button>

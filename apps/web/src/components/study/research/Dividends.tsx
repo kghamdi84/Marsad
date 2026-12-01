@@ -360,7 +360,7 @@ function PlanCard({
   return (
     <section
       aria-labelledby={id}
-      className="flex flex-col gap-2 rounded-[10px] border border-line bg-surface p-3"
+      className="flex flex-col gap-2 rounded-[10px] bg-surface p-3"
     >
       <h3 id={id} className="text-sm font-semibold text-ink">
         {title}

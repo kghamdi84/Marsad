@@ -36,7 +36,7 @@ const VERDICTS: Verdict[] = ['useful', 'noise', 'acted'];
 const f2 = (x: number) => toFixedHalfUp(x, 2);
 
 /** Inner tile of the card: 10 px radius on the raised colour. */
-const tileBox = 'flex flex-col rounded-md border border-line bg-elev p-2.5.5';
+const tileBox = 'flex flex-col rounded-xl bg-elev p-2.5.5';
 const boxTitle = 'text-[13px] font-semibold text-ink';
 
 function TriggerTiles({ input }: { input: AlertInput }) {
@@ -62,7 +62,7 @@ function TriggerTiles({ input }: { input: AlertInput }) {
       {tiles.map((x) => (
         <div
           key={x.k}
-          className="flex min-w-0 flex-col gap-0.5 rounded-md border border-line bg-elev p-2.5"
+          className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-elev p-2.5"
         >
           <span className="text-xs text-ink3">{x.k}</span>
           <Num className={`text-lg font-semibold whitespace-nowrap ${x.tone ?? 'text-ink'}`}>
@@ -307,7 +307,7 @@ export function AlertDetail({ row, inSheet = false }: { row: StoredAlertRow; inS
   return (
     <section
       aria-labelledby={hid}
-      className={`flex min-w-0 flex-col gap-3.5 ${inSheet ? '' : 'rounded-lg border border-line bg-surface p-3'}`}
+      className={`flex min-w-0 flex-col gap-3.5 ${inSheet ? '' : 'rounded-2xl bg-surface p-3'}`}
     >
       <h2 id={hid} className="sr-only">
         {header?.heading ?? row.kind}

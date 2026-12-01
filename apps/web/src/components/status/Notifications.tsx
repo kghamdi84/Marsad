@@ -26,7 +26,7 @@ import { t } from '../../strings';
 const x = t.status.push;
 const d = x.d;
 const n = t.settings.notifications;
-const stepCard = 'flex flex-col gap-2.5 rounded-md border border-line bg-elev p-2.5.5';
+const stepCard = 'flex flex-col gap-2.5 rounded-xl bg-elev p-2.5.5';
 const btnOutline =
   'min-h-11 rounded-lg border border-line-strong bg-transparent px-3.5 text-[13px] text-ink disabled:opacity-50';
 function StepTitle({ n, children }: { n: number; children: string }) {

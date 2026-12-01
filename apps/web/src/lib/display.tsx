@@ -26,7 +26,7 @@ export const THEMES: readonly Theme[] = ['dark', 'black', 'graphite', 'light'];
 const DARK: readonly DarkTheme[] = ['dark', 'black', 'graphite'];
 /** The phone status bar colour for each theme: its canvas. */
 const THEME_COLOR: Record<Theme, string> = {
-  dark: '#001a57',
+  dark: '#0f1629',
   black: '#000000',
   graphite: '#141518',
   light: '#ffffff',

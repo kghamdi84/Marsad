@@ -205,7 +205,7 @@ function WholeMarket({ data }: { data: MoversData }) {
           <select
             value={floorKey}
             onChange={(e) => setFloorKey(e.target.value)}
-            className="min-h-11 rounded-[7px] border border-line bg-elev px-2 text-[13px] font-semibold text-ink"
+            className="min-h-11 rounded-[7px] bg-elev px-2 text-[13px] font-semibold text-ink"
           >
             {MOVERS_RULES.dollarVolumeFloors.map((f, i) => (
               <option key={f} value={String(i)}>
@@ -219,7 +219,7 @@ function WholeMarket({ data }: { data: MoversData }) {
           aria-pressed={mine === 'on'}
           onClick={() => setMine(mine === 'on' ? 'off' : 'on')}
           className={`min-h-11 rounded-[7px] border border-line px-3 text-[13px] font-semibold ${
-            mine === 'on' ? 'bg-accent text-accent-ink' : 'bg-elev text-ink3 hover:text-ink'
+            mine === 'on' ? 'bg-accent-soft text-accent' : 'bg-elev text-ink3 hover:text-ink'
           }`}
         >
           {m.mineLabel}

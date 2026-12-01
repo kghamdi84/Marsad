@@ -256,7 +256,7 @@ function HoldingCard({
           />
         </div>
       )}
-      <p className="rounded-md border border-line bg-elev p-2.5 text-xs leading-normal text-ink2">
+      <p className="rounded-xl bg-elev p-2.5 text-xs leading-normal text-ink2">
         {rules.map((p, i) => (
           <span key={p.text} className={p.broken ? 'text-down' : ''}>
             {i > 0 && ' · '}
@@ -362,7 +362,7 @@ export function Positions({ onTrade }: { onTrade: () => void }) {
         <form
           id="csv-import"
           onSubmit={submitCsv}
-          className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3"
+          className="flex flex-col gap-2 rounded-2xl bg-surface p-3"
         >
           <label htmlFor="csv" className="text-sm font-semibold text-ink">
             {hh.csvTitle}

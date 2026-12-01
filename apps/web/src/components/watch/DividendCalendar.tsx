@@ -66,7 +66,7 @@ export function DividendCalendar({
               aria-pressed={x === day}
               onClick={() => setDay(x)}
               className={`relative flex min-h-11 min-w-12 flex-none flex-col items-center justify-center rounded-lg border px-2 py-1 text-xs ${
-                x === day ? 'border-accent bg-accent text-accent-ink' : 'border-line text-ink2'
+                x === day ? 'border-accent bg-accent-soft text-accent' : 'border-line text-ink2'
               }`}
             >
               <span className="font-semibold tabular-nums">{dayMonth(x)}</span>
@@ -94,7 +94,7 @@ export function DividendCalendar({
             return (
               <li
                 key={`${r.ticker}-${r.exDate}`}
-                className="flex flex-col gap-1 rounded-md border border-line bg-elev px-3 py-2.5"
+                className="flex flex-col gap-1 rounded-xl bg-elev px-3 py-2.5"
               >
                 <span className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="flex items-baseline gap-2">

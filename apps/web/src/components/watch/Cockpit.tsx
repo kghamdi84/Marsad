@@ -396,7 +396,7 @@ function Brief({ briefs }: { briefs: StoredBrief[] }) {
         {b.sections.map((sec) => (
           <div
             key={sec.heading}
-            className="flex min-w-0 flex-col gap-1 rounded-md border border-line bg-elev p-2.5"
+            className="flex min-w-0 flex-col gap-1 rounded-xl bg-elev p-2.5"
           >
             <h4 className="text-xs font-normal text-ink3">{sec.heading}</h4>
             <ul className="flex flex-col gap-1 text-sm leading-snug text-ink2">

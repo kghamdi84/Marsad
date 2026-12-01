@@ -88,7 +88,7 @@ function Row({
       <Link
         to="/study/$ticker"
         params={{ ticker: tk }}
-        className="grid min-h-[60px] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-md border border-line bg-elev px-3.5 py-3 hover:border-line-strong"
+        className="grid min-h-[60px] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-xl bg-elev px-3.5 py-3 hover:border-line-strong"
       >
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-[15px] font-semibold text-ink">{tk}</span>
@@ -127,7 +127,7 @@ function RecentlyViewed() {
             <Link
               to="/study/$ticker"
               params={{ ticker: tk }}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-elev px-3 text-[15px] font-semibold text-ink hover:border-line-strong"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-elev px-3 text-[15px] font-semibold text-ink hover:border-line-strong"
             >
               {tk}
             </Link>

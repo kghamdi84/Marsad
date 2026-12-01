@@ -76,6 +76,7 @@ function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
  */
 export function TopBar({
   phone,
+  menuButton = true,
   wide,
   coarse,
   session,
@@ -91,6 +92,8 @@ export function TopBar({
   onSignOut,
 }: {
   phone: boolean;
+  /** False when the floating tab bar carries Menu (ADR 0062). */
+  menuButton?: boolean;
   wide: boolean;
   coarse: boolean;
   session: SessionChip;
@@ -108,8 +111,8 @@ export function TopBar({
 }) {
   const h = useHome();
   return (
-    <header className="flex h-[var(--topbar)] flex-none items-center gap-2 border-b border-line bg-surface px-2">
-      {phone && (
+    <header className="flex h-[var(--topbar)] flex-none items-center gap-2 border-b border-divider bg-canvas px-2">
+      {phone && menuButton && (
         <button
           type="button"
           aria-label={h.openMenu}
@@ -124,7 +127,7 @@ export function TopBar({
         type="button"
         onClick={onSearch}
         aria-keyshortcuts="/ Meta+K Control+K"
-        className={`flex h-7 max-w-[380px] min-w-11 items-center gap-2 rounded-md border border-line bg-elev px-2 text-xs text-ink3 pointer-coarse:h-10 ${
+        className={`flex h-7 max-w-[380px] min-w-11 items-center gap-2 rounded-xl bg-elev px-2 text-xs text-ink3 pointer-coarse:h-10 ${
           phone ? 'flex-[1_1_0%]' : 'flex-[1_1_auto]'
         }`}
       >
@@ -146,7 +149,7 @@ export function TopBar({
         <div
           role="group"
           aria-label={h.density}
-          className="inline-flex flex-none rounded-md border border-line bg-elev p-0.5"
+          className="inline-flex flex-none rounded-xl bg-elev p-0.5"
         >
           {(['compact', 'comfortable'] as const).map((d) => (
             <button
@@ -155,7 +158,7 @@ export function TopBar({
               aria-pressed={density === d}
               onClick={() => onDensity(d)}
               className={`h-6 rounded px-2 text-[11px] font-semibold ${
-                density === d ? 'bg-accent text-accent-ink' : 'text-ink3'
+                density === d ? 'bg-accent-soft text-accent' : 'text-ink3'
               }`}
             >
               {h[d]}

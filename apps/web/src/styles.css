@@ -16,30 +16,35 @@
  */
 :root,
 [data-theme='dark'] {
+  /* Midnight (ADR 0062): the palette measured from Khaled's Webull iPad screenshots, with Marsad's blue up and
+     orange down kept (cyan-blue up, so it never reads as the blue of a selected tab). */
   color-scheme: dark;
-  --c-canvas: #000e33;
-  --c-surface: #001a57;
-  --c-elev: #002475;
-  --c-sub: rgba(138, 153, 178, 0.2);
-  --c-line: rgba(138, 153, 178, 0.22);
-  --c-line-strong: rgba(183, 193, 210, 0.55);
-  --c-ink: #ffffff;
-  --c-ink2: #e8ecf3;
-  --c-ink3: #b7c1d2;
-  --c-accent: #ffffff;
-  --c-accent-ink: #002475;
-  --c-up: #7fa8ff;
-  --c-up-soft: rgba(127, 168, 255, 0.14);
+  --c-canvas: #0f1629;
+  --c-surface: #171e32;
+  --c-elev: #1d2438;
+  --c-sub: rgba(184, 189, 209, 0.12);
+  --c-line: rgba(184, 189, 209, 0.1);
+  --c-line-strong: rgba(184, 189, 209, 0.5);
+  --c-ink: #fafbff;
+  --c-ink2: #e4e7f0;
+  --c-ink3: #b8bdd1;
+  --c-accent: #64a2ff;
+  --c-accent-ink: #0f1629;
+  --c-accent-soft: rgba(100, 162, 255, 0.14);
+  --c-up: #5cc8ff;
+  --c-up-soft: rgba(92, 200, 255, 0.14);
   --c-down: #ff9f5a;
   --c-down-soft: rgba(255, 159, 90, 0.16);
   --c-warn: #f5d06f;
   --c-warn-soft: rgba(245, 208, 111, 0.16);
   --c-crit: #ff8a8d;
   --c-crit-soft: rgba(255, 138, 141, 0.18);
-  --c-link: #7fa8ff;
+  --c-link: #6aa6ff;
   --c-ema: #c9a8ff;
-  --c-scrim: rgba(0, 8, 32, 0.55);
-  --c-focus: #7fa8ff;
+  --c-scrim: rgba(5, 9, 20, 0.6);
+  --c-focus: #6aa6ff;
+  --c-divider: #0d1222;
+  --c-dock: #262d40;
 }
 
 [data-theme='light'] {
@@ -55,6 +60,7 @@
   --c-ink3: #4f5d7a;
   --c-accent: #002475;
   --c-accent-ink: #ffffff;
+  --c-accent-soft: rgba(0, 36, 117, 0.08);
   --c-up: #0033a0;
   --c-up-soft: rgba(0, 51, 160, 0.08);
   --c-down: #a84a06;
@@ -87,6 +93,7 @@
   --c-ink3: #a4a9b2;
   --c-accent: #ffffff;
   --c-accent-ink: #0c0d0f;
+  --c-accent-soft: rgba(255, 255, 255, 0.14);
   --c-up: #7fa8ff;
   --c-up-soft: rgba(127, 168, 255, 0.16);
   --c-down: #ff9f5a;
@@ -114,6 +121,7 @@
   --c-ink3: #aeb3bc;
   --c-accent: #ffffff;
   --c-accent-ink: #1d1f23;
+  --c-accent-soft: rgba(255, 255, 255, 0.14);
   --c-up: #86adff;
   --c-up-soft: rgba(134, 173, 255, 0.16);
   --c-down: #ffa463;
@@ -150,6 +158,8 @@
   --color-ink3: var(--c-ink3);
   --color-accent: var(--c-accent);
   --color-accent-ink: var(--c-accent-ink);
+  /* Selected tabs, chips and rows (ADR 0062): the accent on its own tint, as Webull marks a selection. */
+  --color-accent-soft: var(--c-accent-soft);
   /* Blue for up, orange for down; always with a sign and an arrow, never colour alone. */
   --color-up: var(--c-up);
   --color-up-soft: var(--c-up-soft);
@@ -161,6 +171,9 @@
   --color-crit-soft: var(--c-crit-soft);
   --color-link: var(--c-link);
   --color-ema: var(--c-ema);
+  /* Midnight's panel dividers and the floating tab bar (ADR 0062); other themes fall back to line and elev. */
+  --color-divider: var(--c-divider, var(--c-line));
+  --color-dock: var(--c-dock, var(--c-elev));
   /* Names used before v2, kept as aliases of the v2 tokens. */
   --color-bg: var(--c-canvas);
   --color-raised: var(--c-elev);

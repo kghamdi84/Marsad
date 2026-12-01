@@ -105,7 +105,7 @@ export function SummaryCard({
     <section
       aria-labelledby={id}
       data-summary-card=""
-      className={`flex min-w-0 flex-col rounded-lg border border-line bg-surface ${span === 2 ? '@3xl:col-span-2' : ''}`}
+      className={`flex min-w-0 flex-col rounded-2xl bg-surface ${span === 2 ? '@3xl:col-span-2' : ''}`}
     >
       <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-1 ps-3 pe-2">
         <h2 id={id} className="min-w-0 flex-1 text-[13px] leading-[1.4] font-semibold text-ink">

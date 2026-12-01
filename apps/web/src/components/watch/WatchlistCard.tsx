@@ -243,7 +243,7 @@ function PhoneRow({
                 {PERIODS.map((p) => (
                   <span
                     key={p}
-                    className="flex flex-col gap-0.5 rounded-lg border border-line bg-surface p-2"
+                    className="flex flex-col gap-0.5 rounded-2xl bg-surface p-2"
                   >
                     <span className="text-xs text-ink3">{u.periodChips[p]}</span>
                     <span className="font-semibold tabular-nums">

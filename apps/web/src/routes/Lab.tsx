@@ -31,7 +31,7 @@ function EquityChart({ points }: { points: EquityPoints }) {
   const fmt = (e: number) => toFixedHalfUp(e, 2);
   const low = Math.min(...values);
   return (
-    <figure className="flex flex-col gap-1 rounded-md border border-line bg-elev p-2.5.5">
+    <figure className="flex flex-col gap-1 rounded-xl bg-elev p-2.5.5">
       <figcaption className="text-sm font-semibold text-ink">{l.equityTitle}</figcaption>
       <svg
         role="img"
@@ -86,7 +86,7 @@ const PILL: Record<Stage, string> = {
   draft: 'bg-warn-soft text-warn',
   backtested: 'bg-up-soft text-up',
   shadow: 'bg-up-soft text-up',
-  live: 'bg-accent text-accent-ink',
+  live: 'bg-accent-soft text-accent',
   demoted: 'bg-down-soft text-down',
 };
 
@@ -130,7 +130,7 @@ function Gate({ run }: { run: LabRun }) {
         : v.gateNotPassed
       : v.oosTrades;
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-line bg-elev p-2.5.5">
+    <div className="flex flex-col gap-2 rounded-xl bg-elev p-2.5.5">
       <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-semibold text-ink">{head}</span>
         <span className="text-lg font-semibold text-ink tabular-nums">
@@ -411,7 +411,7 @@ export function Lab() {
           {LEFT_OUT.map((x) => (
             <li
               key={x.title}
-              className="flex flex-col gap-0.5 rounded-md border border-line bg-elev p-2.5"
+              className="flex flex-col gap-0.5 rounded-xl bg-elev p-2.5"
             >
               <span className="text-[13px] font-semibold text-ink">{x.title}</span>
               <span className="text-xs text-ink3">{x.why}</span>

@@ -314,7 +314,7 @@ function PreferenceForms({ initial }: { initial: Prefs }) {
     <>
       <form
         aria-labelledby="set-shariah"
-        className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-3"
+        className="flex min-w-0 flex-col gap-3 rounded-2xl bg-surface p-3"
         onSubmit={(e) => {
           e.preventDefault();
           setShMsg(null);
@@ -366,7 +366,7 @@ function PreferenceForms({ initial }: { initial: Prefs }) {
                   onClick={() => setS({ basis: k })}
                   className={`min-h-11 rounded-lg border px-2 text-[13px] font-semibold ${
                     sh.basis === k
-                      ? 'border-accent bg-accent text-accent-ink'
+                      ? 'border-accent bg-accent-soft text-accent'
                       : 'border-line-strong text-ink3'
                   }`}
                 >
@@ -421,7 +421,7 @@ function PreferenceForms({ initial }: { initial: Prefs }) {
       </form>
       <form
         aria-labelledby="set-ai"
-        className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-3"
+        className="flex min-w-0 flex-col gap-3 rounded-2xl bg-surface p-3"
         onSubmit={(e) => {
           e.preventDefault();
           setAiMsg(null);

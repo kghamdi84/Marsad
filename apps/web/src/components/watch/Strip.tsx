@@ -79,7 +79,7 @@ export function Strip({ data }: { data: WatchData }) {
             <li
               key={x.key}
               aria-label={w.strip.aria(name, x.value ?? v.noData)}
-              className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-line bg-surface p-3"
+              className="flex min-w-0 flex-col gap-1.5 rounded-2xl bg-surface p-3"
             >
               <span className="truncate text-xs font-semibold text-ink">{name}</span>
               <span

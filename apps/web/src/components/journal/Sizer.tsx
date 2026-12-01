@@ -126,7 +126,7 @@ export function Sizer({ initialTicker = '' }: { initialTicker?: string }) {
   return (
     <section
       aria-labelledby="sizer"
-      className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-5 rounded-lg border border-line bg-surface p-3"
+      className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-5 rounded-2xl bg-surface p-3"
     >
       <h2 id="sizer" className="sr-only">
         <Tr text={s.title} />
@@ -211,7 +211,7 @@ export function Sizer({ initialTicker = '' }: { initialTicker?: string }) {
                 <span
                   aria-hidden="true"
                   className={`grid size-5 flex-none place-items-center rounded-[5px] border-2 ${
-                    on ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong'
+                    on ? 'border-accent bg-accent-soft text-accent' : 'border-line-strong'
                   }`}
                 >
                   {on && (
@@ -256,7 +256,7 @@ export function Sizer({ initialTicker = '' }: { initialTicker?: string }) {
             void navigator.clipboard?.writeText(ticket).then(() => setCopied(true));
           }}
           className={`min-h-12 rounded-[10px] text-[15px] font-semibold ${
-            ready ? 'bg-accent text-accent-ink' : 'cursor-not-allowed bg-sub text-ink3'
+            ready ? 'bg-accent-soft text-accent' : 'cursor-not-allowed bg-sub text-ink3'
           }`}
         >
           {copied ? s.copiedShort : ready ? s.copy : s.copyCount(n, ITEMS.length)}

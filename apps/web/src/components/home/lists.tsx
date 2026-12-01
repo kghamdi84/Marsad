@@ -445,7 +445,7 @@ export function MarketFeed({
               aria-pressed={filter === f}
               onClick={() => setFilter(f)}
               className={`min-h-6 flex-none rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap pointer-coarse:min-h-11 ${
-                filter === f ? 'border-accent bg-accent text-accent-ink' : 'border-line text-ink2'
+                filter === f ? 'border-accent bg-accent-soft text-accent' : 'border-line text-ink2'
               }`}
             >
               {h.filters[f]}

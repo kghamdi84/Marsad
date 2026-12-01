@@ -87,7 +87,7 @@ export function NewsView() {
           <section
             aria-label={w.paneAria}
             aria-live="polite"
-            className="flex flex-col gap-2 rounded-md border border-line bg-elev p-2.5"
+            className="flex flex-col gap-2 rounded-xl bg-elev p-2.5"
           >
             {chosen ? (
               <>

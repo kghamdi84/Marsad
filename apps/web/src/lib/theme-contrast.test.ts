@@ -76,6 +76,16 @@ describe('theme contrast (WCAG AA)', () => {
           );
     });
 
+    it(`${name}: the accent reads as text on every ground and its fill keeps its own text readable`, () => {
+      for (const g of grounds) expect(ratio(c('accent'), g), 'accent').toBeGreaterThanOrEqual(4.5);
+      expect(ratio(c('accent-ink'), c('accent')), 'accent-ink').toBeGreaterThanOrEqual(4.5);
+      for (const g of grounds.slice(1))
+        expect(
+          ratio(c('accent'), over(c('accent-soft'), g)),
+          'accent on accent-soft',
+        ).toBeGreaterThanOrEqual(4.5);
+    });
+
     it(`${name}: control borders and the focus ring are at least 3:1`, () => {
       for (const g of grounds.slice(1)) {
         expect(ratio(over(c('line-strong'), g), g), 'line-strong').toBeGreaterThanOrEqual(3);

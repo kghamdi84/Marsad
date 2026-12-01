@@ -8,7 +8,7 @@ import { t } from '../../strings';
 export const panelTitle = 'text-sm font-semibold text-ink';
 
 /** A panel inside the company details card: the v2 inner tile (elevated, 10 px radius, 16 px padding). */
-export const tileClass = 'flex min-w-0 flex-col gap-3 rounded-md border border-line bg-elev p-4';
+export const tileClass = 'flex min-w-0 flex-col gap-3 rounded-xl bg-elev p-4';
 
 /** A pulsing placeholder while a panel loads; the text says Loading for screen readers. */
 export function LoadingBar() {
