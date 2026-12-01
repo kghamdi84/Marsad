@@ -225,13 +225,14 @@ function TodayTile({
   if (filings.error) sub2 = k.filingsUnavailable;
   else if (filings.data && lastSession) {
     const since = filingsSinceClose(filings.data, lastSession);
-    const f = since[0];
-    sub2 = k.filings(
-      since.length,
-      f
-        ? `${f.tickers[0] ?? f.cik} ${f.form}${f.items.length ? ` ${f.items.join(', ')}` : ''}`
-        : '',
-    );
+    // Every filing the count covers is named, up to three (ADR 0061 review: the count and the list must match).
+    const named = since
+      .slice(0, 3)
+      .map(
+        (f) =>
+          `${f.tickers[0] ?? f.cik} ${f.form}${f.items.length ? ` ${f.items.join(', ')}` : ''}`,
+      );
+    sub2 = k.filings(since.length, named.join(', '), Math.max(0, since.length - named.length));
     if (since.length > 0) tone = 'text-warn';
   }
   return (
