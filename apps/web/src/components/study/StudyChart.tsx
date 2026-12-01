@@ -536,7 +536,7 @@ export function StudyChart({
             ? t.study.chartLabel(ticker, summary.asOf)
             : rc.aria(ticker, rc.timeframes[tf] ?? tf, summary.asOf)
         }
-        className="scroll-mt-[calc(var(--topbar)+var(--strip)+8px)] overflow-hidden rounded-[10px] bg-elev"
+        className="scroll-mt-[calc(var(--topbar)+var(--strip)+8px)] overflow-hidden rounded-xl border border-elev"
       >
         <Suspense fallback={<SkeletonCards heights={[wide ? '300px' : '240px']} />}>
           <PriceChart

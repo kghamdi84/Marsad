@@ -409,7 +409,7 @@ function Snapshot({
           {t.study.panelError(x.title, facts.error.message)}
         </p>
       )}
-      <AutoGrid min={150} gap="gap-2.5">
+      <AutoGrid min={128} gap="gap-2.5">
         <SnapTile
           label={x.marketValue}
           value={fact(snap?.marketValue == null ? null : formatUsd(snap.marketValue))}

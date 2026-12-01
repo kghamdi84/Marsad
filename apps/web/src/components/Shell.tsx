@@ -604,14 +604,14 @@ function ShellFrame() {
           )}
         </div>
         <main
-          className={`w-full flex-1 ${dock ? 'pb-28' : 'pb-[calc(env(safe-area-inset-bottom)+1.5rem)]'} ${
+          className={`w-full flex-1 ${dock ? 'min-h-dvh pb-28' : 'pb-[calc(env(safe-area-inset-bottom)+1.5rem)]'} ${
             isWatch ? 'p-3' : isCompany ? '' : 'mx-auto max-w-[1280px] p-4 tablet:p-6'
           }`}
         >
           <Outlet />
         </main>
         <footer
-          className={`flex w-full flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-xs text-ink3 ${
+          className={`flex w-full flex-wrap items-center justify-between gap-2 border-t border-line px-4 pt-3 text-xs text-ink3 ${
             dock
               ? 'pb-[calc(env(safe-area-inset-bottom)+6.5rem)]'
               : 'pb-[calc(env(safe-area-inset-bottom)+0.75rem)]'
