@@ -11,6 +11,7 @@ import {
   type UpcomingRow,
 } from '@marsad/core';
 import {
+  quoteWindow,
   runMassiveQuotesJob,
   snapshotTickers,
   type MassiveQuotesStore,
@@ -99,6 +100,18 @@ describe('runMassiveQuotesJob', () => {
       /^4 of 17 delayed quotes .*; no price yet: QQQ, IWM, DIA,/,
     );
     expect(t.log.runs[0]?.job).toBe('massive-quotes');
+  });
+  // Seen live on 2026-11-30: the window ended 15 minutes after the close, so the last run (16:10 ET) stored the
+  // 15-minute-delayed 15:55 ET price and the close never arrived. The window now outlasts the delay.
+  it('keeps polling until the delayed snapshot has passed the close, then stops', () => {
+    const holidays = upcoming.data as UpcomingRow[];
+    const at = (iso: string) => quoteWindow(holidays, new Date(iso));
+    for (const iso of ['2026-11-24T21:10:00Z', '2026-11-24T21:20:00Z', '2026-11-24T21:30:00Z']) {
+      const w = at(iso); // 16:10, 16:20 and 16:30 ET
+      expect(w.skip).toBeNull();
+      expect(w.sessionClose?.toISOString()).toBe('2026-11-24T21:00:00.000Z');
+    }
+    expect(at('2026-11-24T21:40:00Z').skip).toBe('outside the regular session (after-hours)'); // 16:40 ET
   });
   it('outside the session: records skipped and calls nothing', async () => {
     const t = setup(new Date('2026-11-28T16:00:00Z')); // Saturday

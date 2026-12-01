@@ -82,3 +82,25 @@ delayed prices, labelled as such. The first live check is the first weekday sess
   Status page shows like any failed job.
 - Why it matters: after the bell the strip keeps the delayed price next to the stored daily bar of the same
   session, so a delayed price that is not the close would sit beside the real close unnoticed.
+
+### First run, 2026-11-30 (run 46515766297, 16:20 ET)
+
+- **Result:** the check failed, correctly. Both stored copies of SPY (strip and search) differed from Massive's
+  official 2026-11-30 close, 732.92, by 2.870 (allowed 0.3658). The two copies carry the same price, since one job
+  writes both.
+- **Cause:** the quotes job polled for only 15 minutes after the close, but the Stocks Starter snapshot runs 15
+  minutes behind. The last run that wrote (16:10:39 ET) saw trades up to about 15:55 ET, when SPY traded near 735
+  (minute closes 734.63 to 735.57 from 15:50 to 15:55 ET, Massive). SPY fell to 732.92 in the last minutes. The
+  next run (16:15:17 ET) was outside the window and skipped, so the close never reached either table.
+- **Why the label stayed honest:** that price kept its own time (about 15:55 ET, earlier than the close), so it was
+  never stamped as the close. But after the bell the strip showed a price 0.4% away from the close for the whole
+  evening.
+- **Fix:** the quotes job now polls for 35 minutes after the close, the 15-minute delay plus four more polls. The
+  first run that sees past 16:00 ET stores the day bar's close stamped at the close. The day bar ignores
+  after-hours trades: the 2026-11-27 recording was updated at 17:00 ET and its `day.c` equalled the official close.
+  A test pins the window: it runs at 16:10, 16:20 and 16:30 ET and skips at 16:40 ET. It failed against the old
+  15-minute window.
+- **Not changed:** the Tauric quote job keeps its 15-minute window, because Tauric's delay is not confirmed (ADR
+  0041).
+- **To confirm:** the next scheduled nightly run, 00:45 UTC after the next session, should list `strip` and
+  `search` under `quoteChecks` and pass.
