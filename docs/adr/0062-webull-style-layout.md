@@ -110,3 +110,9 @@ Left open:
 
 Done after the third review: the Piotroski detail is one row ("The 9 tests, each with its figures") that opens the
 tests, with the score kept in the section's title row.
+
+## Addendum: Khaled's decisions (2026-12-01)
+
+- The live UI looks similar enough to Webull on his iPad: done as built.
+- Up and down stay blue and orange, with a sign and an arrow.
+- The Technicals view keeps its "bullish" and "bearish" readings and their count.
