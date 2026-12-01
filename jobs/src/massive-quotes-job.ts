@@ -41,9 +41,14 @@ export interface MassiveQuotesDeps {
 
 /** The strip's funds that are not on the starting list (QQQ, IWM, DIA and SPY are). */
 export const STRIP_FUNDS = ['SPY', 'QQQ', 'IWM', 'DIA', 'GLD'] as const;
-const AFTER_CLOSE_MINUTES = 15;
 /** The plan's delay, and the minutes after the open in which an empty snapshot is expected (ADR 0057). */
 const DELAY_MINUTES = 15;
+/**
+ * Polling continues this long after the close. The snapshot runs 15 minutes behind, so a run before 16:15 ET still
+ * sees a pre-close price (seen live on 2026-11-30: the last run, at 16:10 ET, stored SPY at its 15:55 ET price, 2.87
+ * from the official 732.92 close). The 20 minutes past the delay give the close four polls to arrive.
+ */
+const AFTER_CLOSE_MINUTES = DELAY_MINUTES + 20;
 const WARMUP_MINUTES = 20;
 /** The workflow's schedule: every 5 minutes. Freshness allows two missed polls (ADR 0057). */
 export const QUOTE_POLL_SECONDS = 300;
@@ -57,7 +62,7 @@ export function snapshotTickers(
 }
 
 /**
- * When the delayed-quote jobs run (ADR 0057): in the regular session and for 15 minutes after the close. Outside
+ * When the delayed-quote jobs run (ADR 0057): in the regular session and for 35 minutes after the close. Outside
  * that, `skip` says why and nothing is called. `sessionClose` is the close a price is stamped at after the bell.
  */
 export function quoteWindow(holidays: UpcomingRow[], at: Date) {
