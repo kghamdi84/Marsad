@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UpcomingRow } from '@marsad/core';
 import holidays from '../../fixtures/massive/market-status-upcoming.json';
-import { briefText, runBriefJob } from './brief-job.js';
+import { briefMinutesFromEnv, briefText, runBriefJob } from './brief-job.js';
 import { fakeStore } from './fake-store.js';
 
 const latestRows = {
@@ -54,6 +54,18 @@ const latestRows = {
   ],
 };
 const seed = { holidays: holidays.data as UpcomingRow[], latestRows };
+
+describe('briefMinutesFromEnv', () => {
+  // GitHub Actions passes an unset repository variable as '', which Number() reads as 0.
+  it('an unset, empty or invalid value means 60; a set value is kept', () => {
+    expect(briefMinutesFromEnv(undefined)).toBe(60);
+    expect(briefMinutesFromEnv('')).toBe(60);
+    expect(briefMinutesFromEnv('  ')).toBe(60);
+    expect(briefMinutesFromEnv('abc')).toBe(60);
+    expect(briefMinutesFromEnv('0')).toBe(60);
+    expect(briefMinutesFromEnv('45')).toBe(45);
+  });
+});
 
 describe('runBriefJob', () => {
   it('builds the pre-market brief 60 minutes before the open and records email as not configured', async () => {
