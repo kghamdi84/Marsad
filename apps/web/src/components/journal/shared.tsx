@@ -35,7 +35,7 @@ export function StatTile({
   tone?: string;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-md border border-line bg-elev p-2.5">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-elev p-2.5">
       <span className="text-xs text-ink3">{label}</span>
       <span className={`text-lg font-semibold whitespace-nowrap tabular-nums ${tone}`}>
         {value}

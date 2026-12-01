@@ -24,7 +24,7 @@ import {
   type ChartPreset,
 } from '../../lib/chartPrefs';
 import { Info } from '../Info';
-import { Segmented, SkeletonCards, cardClass, useRemembered, useWide } from '../Card';
+import { Segmented, SkeletonCards, useRemembered, useWide } from '../Card';
 import { Num, signedPct } from '../ui/kit';
 import { dayMonthYear } from '../../lib/dates';
 import type { StudyData } from '../../lib/study';
@@ -343,7 +343,7 @@ export function StudyChart({
   };
 
   return (
-    <section aria-labelledby="chart-h" className={`${cardClass} gap-2.5`}>
+    <section aria-labelledby="chart-h" className="flex min-w-0 flex-col gap-2.5">
       <h2 id="chart-h" className="sr-only">
         {t.study.chart}
       </h2>
@@ -409,7 +409,7 @@ export function StudyChart({
           // On a phone the sheet is an overlay from the bottom (ADR 0061 final review), so the chart stays in view.
           className={
             wide
-              ? 'grid gap-x-6 gap-y-2 rounded-lg border border-line bg-elev p-3 @3xl:grid-cols-2 @6xl:grid-cols-4'
+              ? 'grid gap-x-6 gap-y-2 rounded-xl bg-elev p-3 @3xl:grid-cols-2 @6xl:grid-cols-4'
               : 'fixed inset-x-0 bottom-0 z-50 grid max-h-[55dvh] grid-cols-2 gap-x-4 gap-y-2 overflow-y-auto rounded-t-xl border-t border-line-strong bg-elev p-3 pb-[max(12px,env(safe-area-inset-bottom))]'
           }
         >
@@ -536,7 +536,7 @@ export function StudyChart({
             ? t.study.chartLabel(ticker, summary.asOf)
             : rc.aria(ticker, rc.timeframes[tf] ?? tf, summary.asOf)
         }
-        className="scroll-mt-[calc(var(--topbar)+var(--strip)+8px)] overflow-hidden rounded-[10px] bg-elev"
+        className="scroll-mt-[calc(var(--topbar)+var(--strip)+8px)] overflow-hidden rounded-xl border border-elev"
       >
         <Suspense fallback={<SkeletonCards heights={[wide ? '300px' : '240px']} />}>
           <PriceChart

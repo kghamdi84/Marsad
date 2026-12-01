@@ -24,6 +24,7 @@ import { zoneName } from './Clock';
 import { isDarkTheme, toggledTheme, useDisplay, useShellText } from '../lib/display';
 import { Sheet } from './Sheet';
 import { SideMenu } from './shell/SideMenu';
+import { Dock } from './shell/Dock';
 import { TopBar, type SessionChip } from './shell/TopBar';
 import { TickerStrip, type FreshChip } from './shell/TickerStrip';
 import { CommandPalette, type PaletteItem } from './shell/CommandPalette';
@@ -390,11 +391,13 @@ function ShellFrame() {
   const width = useViewportWidth();
   const coarse = useCoarsePointer();
   const phone = width < PHONE_MAX;
+  // Touch screens (Khaled's iPad) and phones get the floating tab bar instead of the side menu (ADR 0062).
+  const dock = phone || coarse;
   const menu = useMenuState(width);
   const [density, setDensity] = useDensity();
   const [drawerWanted, setDrawer] = useState(false);
-  // The drawer exists only on phones; widening the window closes it without an effect.
-  const drawer = drawerWanted && phone;
+  // The drawer exists only with the tab bar; widening the window closes it without an effect.
+  const drawer = drawerWanted && dock;
   const [palette, setPalette] = useState(false);
   const [sheet, setSheet] = useState(false);
   const { q, now, view, health } = usePulse();
@@ -402,6 +405,8 @@ function ShellFrame() {
   const location = useRouterState({ select: (r) => r.location });
   // Watch reads everything the strip needs in its own query; other pages read only the strip's few rows.
   const onWatch = location.pathname === '/';
+  // A company page lays out its own rails edge to edge (ADR 0062).
+  const isCompany = location.pathname.startsWith('/study/');
   const full = useQuery({ queryKey: ['watch'], queryFn: loadWatch, enabled: onWatch });
   const light = useQuery({ queryKey: ['strip'], queryFn: loadStrip, enabled: !onWatch });
   const watch = onWatch ? full : light;
@@ -545,7 +550,7 @@ function ShellFrame() {
   const isWatch = location.pathname === '/';
   return (
     <div className="flex min-h-dvh">
-      {!phone && (
+      {!dock && (
         <div className="sticky top-0 h-dvh flex-none">
           <SideMenu
             expanded={menu.expanded}
@@ -557,9 +562,10 @@ function ShellFrame() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="sticky top-0 z-40 bg-surface pt-[env(safe-area-inset-top)]">
+        <div className="sticky top-0 z-40 bg-canvas pt-[env(safe-area-inset-top)]">
           <TopBar
             phone={phone}
+            menuButton={!dock}
             wide={width >= 1180}
             coarse={coarse}
             session={session}
@@ -574,7 +580,10 @@ function ShellFrame() {
             onSession={() => setSheet(true)}
             onSignOut={signOut}
           />
-          <TickerStrip cells={cells} fresh={fresh} loading={watch.isPending} />
+          {/* A company page's rails carry the quote and the watchlist on wide screens (ADR 0062). */}
+          {!(isCompany && width >= 1100) && (
+            <TickerStrip cells={cells} fresh={fresh} loading={watch.isPending} />
+          )}
         </div>
         <div
           role="status"
@@ -595,13 +604,19 @@ function ShellFrame() {
           )}
         </div>
         <main
-          className={`w-full flex-1 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] ${
-            isWatch ? 'p-3' : 'mx-auto max-w-[1280px] p-4 tablet:p-6'
+          className={`w-full flex-1 ${dock ? 'min-h-dvh pb-28' : 'pb-[calc(env(safe-area-inset-bottom)+1.5rem)]'} ${
+            isWatch ? 'p-3' : isCompany ? '' : 'mx-auto max-w-[1280px] p-4 tablet:p-6'
           }`}
         >
           <Outlet />
         </main>
-        <footer className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-xs text-ink3">
+        <footer
+          className={`flex w-full flex-wrap items-center justify-between gap-2 border-t border-line px-4 pt-3 text-xs text-ink3 ${
+            dock
+              ? 'pb-[calc(env(safe-area-inset-bottom)+6.5rem)]'
+              : 'pb-[calc(env(safe-area-inset-bottom)+0.75rem)]'
+          }`}
+        >
           <span>{text.footer}</span>
           <span dir="ltr" className="tabular-nums">
             {etDate(now)} · {clock.et} {t.clock.et} ({clock.local} {zoneName(zone)})
@@ -609,7 +624,11 @@ function ShellFrame() {
         </footer>
       </div>
 
-      {phone && drawer && (
+      {dock && (
+        <Dock active={active} alerts={alerts} menuOpen={drawer} onMenu={() => setDrawer(true)} />
+      )}
+
+      {drawer && (
         <>
           <div aria-hidden="true" onClick={closeDrawer} className="fixed inset-0 z-[70] bg-scrim" />
           <div

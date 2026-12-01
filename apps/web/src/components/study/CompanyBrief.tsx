@@ -18,7 +18,6 @@ import {
 } from '@marsad/core';
 import { Info } from '../Info';
 import { ChangeBadge, Num } from '../ui/kit';
-import { cardClass } from '../Card';
 import { formatUsd, secUrl, type StudyData } from '../../lib/study';
 import {
   loadBusinessSection,
@@ -53,9 +52,9 @@ const price = (v: number) =>
 /** One line: the label on the start side, the answer and its context after it. */
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-x-3 py-1.5 text-sm">
-      <dt className="text-xs text-ink3">{label}</dt>
-      <dd className="min-w-0 text-ink">{children}</dd>
+    <div className="flex min-h-11 items-baseline justify-between gap-x-6 border-b border-elev py-2.5 text-[15px]">
+      <dt className="flex-none text-sm text-ink3">{label}</dt>
+      <dd className="min-w-0 text-end text-ink">{children}</dd>
     </div>
   );
 }
@@ -81,7 +80,7 @@ function Block({
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
-        <h3 id={id} className="text-[13px] font-semibold tracking-[0.02em] text-ink2 uppercase">
+        <h3 id={id} className="text-lg font-semibold text-ink">
           {title}
         </h3>
         {action}
@@ -382,9 +381,12 @@ export function CompanyBrief({
   const eightK = latest && latest.form.startsWith('8-K') ? describeEightK(latest.items) : null;
 
   return (
-    <section aria-labelledby="brief-h" className={`${cardClass} gap-2`}>
+    <section
+      aria-labelledby="brief-h"
+      className="flex min-w-0 flex-col gap-3 border-b border-divider pb-8 text-[15px]"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="brief-h" className="text-[13px] leading-[1.4] font-semibold text-ink">
+        <h2 id="brief-h" className="text-xl leading-tight font-semibold text-ink">
           <Tr text={b.title} />
         </h2>
         <span className="text-xs text-ink3">{b.aside}</span>
@@ -394,7 +396,7 @@ export function CompanyBrief({
           {b.failed(failed.join(', '))}
         </p>
       )}
-      <div className="grid grid-cols-1 gap-x-8 gap-y-3 tablet:grid-cols-2">
+      <div className="flex flex-col gap-8">
         <Block
           id="brief-company"
           title={b.sections.company}

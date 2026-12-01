@@ -122,7 +122,7 @@ export function CompanySearch({
       )}
       {matches.length > 0 && (
         <nav aria-label={s.ui.searchMatches}>
-          <ul className="flex flex-col rounded-[10px] border border-line bg-surface">
+          <ul className="flex flex-col rounded-[10px] bg-surface">
             {matches.map((m) => (
               <li key={m.ticker} className="border-b border-line last:border-b-0">
                 <Link

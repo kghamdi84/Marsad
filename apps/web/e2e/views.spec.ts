@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { scanAfterEach, seedSession } from './helpers';
+import { scanAfterEach, seedSession, studyTab } from './helpers';
 
 scanAfterEach();
 
@@ -21,18 +21,21 @@ async function remember(page: Page, key: string, value: string) {
   );
 }
 
+/** The Study company page's view pills (ADR 0062): the top tab News also names a pill. */
+const sections = (page: Page) => page.getByRole('tablist', { name: 'Company sections' });
+
 test('study: ?view= opens that view over the remembered one, and a tap rewrites the URL in place', async ({
   page,
 }) => {
   await empty(page);
-  await remember(page, 'marsad.study.section', 'news');
+  await remember(page, 'marsad.study.section.v2', 'news');
   await page.goto('/study');
   await page.goto('/study/NVDA?view=analysts');
-  await expect(page.getByRole('tab', { name: 'Analysts', exact: true })).toHaveAttribute(
+  await expect(sections(page).getByRole('tab', { name: 'Analysts', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
   );
-  await page.getByRole('tab', { name: 'Earnings', exact: true }).click();
+  await studyTab(page, 'Earnings');
   await expect(page).toHaveURL(/\/study\/NVDA\?view=earnings$/);
   // Replace, not push: Back leaves the company page instead of stepping through views.
   await page.goBack();
@@ -41,9 +44,9 @@ test('study: ?view= opens that view over the remembered one, and a tap rewrites 
 
 test('study: an unknown view falls back to the remembered one', async ({ page }) => {
   await empty(page);
-  await remember(page, 'marsad.study.section', 'news');
+  await remember(page, 'marsad.study.section.v2', 'news');
   await page.goto('/study/NVDA?view=nonsense');
-  await expect(page.getByRole('tab', { name: 'News', exact: true })).toHaveAttribute(
+  await expect(sections(page).getByRole('tab', { name: 'News', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
   );
@@ -218,10 +221,12 @@ for (const pg of PAGES)
       await page.goto(url);
       await expect(page.getByRole('heading', { level: 1, name: pg.title })).toBeVisible();
       if (label && pg.views?.tabs)
-        await expect(page.getByRole('tab', { name: label, exact: true })).toHaveAttribute(
-          'aria-selected',
-          'true',
-        );
+        await expect(
+          (pg.path.startsWith('/study/') ? sections(page) : page).getByRole('tab', {
+            name: label,
+            exact: true,
+          }),
+        ).toHaveAttribute('aria-selected', 'true');
       else if (label && pg.views?.group)
         await expect(
           page

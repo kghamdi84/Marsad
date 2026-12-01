@@ -507,6 +507,7 @@ export const research = {
   },
   fin: {
     fTitle: 'Financial health: Piotroski F-score',
+    showTests: (n: number) => `The ${n} tests, each with its figures`,
     score: (n: number) => `${n} of 9 tests passed`,
     partial: (p: number, a: number) =>
       `${p} of 9 tests passed (${9 - a} not available, so no full count)`,

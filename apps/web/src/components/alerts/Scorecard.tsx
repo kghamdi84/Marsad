@@ -118,7 +118,7 @@ export function Scorecard() {
       {thin.map((r) => (
         <div
           key={`${r.ruleId}-${r.status}`}
-          className="flex flex-col gap-1.5 rounded-md border border-line bg-elev px-3 py-2.5"
+          className="flex flex-col gap-1.5 rounded-xl bg-elev px-3 py-2.5"
         >
           <span className="text-xs text-ink3">{s.ruleLabel(r.ruleId, r.status === 'shadow')}</span>
           <span className="text-sm text-ink">{s.insufficientRow(r.n)}</span>

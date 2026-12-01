@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { axeViolations, seedSession, scanAfterEach } from './helpers';
+import { axeViolations, seedSession, scanAfterEach, mainMenu } from './helpers';
 
 scanAfterEach();
 
@@ -40,11 +40,8 @@ test('settings: Daylight theme and Arabic are applied to the whole page and kept
   await expect(html).toHaveAttribute('dir', 'rtl');
   await expect(html).toHaveAttribute('lang', 'ar');
   await expect(page.getByRole('heading', { level: 1, name: 'الإعدادات' })).toBeVisible();
-  await expect(
-    page
-      .getByRole('navigation', { name: 'القائمة الرئيسية' })
-      .getByRole('link', { name: 'المراقبة' }),
-  ).toBeVisible();
+  await expect((await mainMenu(page, 'ar')).getByRole('link', { name: 'المراقبة' })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // Kept after a reload, before the first paint.
   await page.reload();
@@ -74,7 +71,7 @@ test('settings: Black and Graphite themes; the menu switch returns to the dark t
   // The phone status bar follows the theme.
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#141518');
   // The menu switch goes to Daylight and back to Graphite, not to Navy.
-  const nav = page.getByRole('navigation', { name: 'Main menu' });
+  const nav = await mainMenu(page);
   await nav.getByRole('button', { name: 'Light theme' }).click();
   await expect(html).toHaveAttribute('data-theme', 'light');
   await nav.getByRole('button', { name: 'Dark theme' }).click();

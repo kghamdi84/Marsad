@@ -52,13 +52,16 @@ async function mock(page: Page, at: string) {
   return () => pulses;
 }
 
-test('phone: the menu is a drawer from the top-left button; no bottom tab bar', async ({
+test('phone: the floating tab bar marks the page; its Menu opens the full menu as a drawer (ADR 0062)', async ({
   page,
 }) => {
   await mock(page, '2026-11-24T15:00:00Z');
   await page.goto('/');
   await expect(page.getByRole('navigation', { name: 'Main menu' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Open menu' }).click();
+  const tabs = page.getByRole('navigation', { name: 'Main tabs' });
+  await expect(tabs.getByRole('link', { name: 'Watch' })).toHaveAttribute('aria-current', 'page');
+  const menu = tabs.getByRole('button', { name: 'Menu', exact: true });
+  await menu.click();
   const drawer = page.getByRole('dialog', { name: 'Main menu' });
   await expect(drawer.getByRole('link', { name: 'Watch' })).toHaveAttribute('aria-current', 'page');
   // On touch screens every menu target is at least 44 points tall.
@@ -67,7 +70,8 @@ test('phone: the menu is a drawer from the top-left button; no bottom tab bar', 
   await drawer.getByRole('link', { name: 'Markets' }).click();
   await expect(page).toHaveURL(/\/markets$/);
   await expect(drawer).toBeHidden();
-  await page.getByRole('button', { name: 'Open menu' }).click();
+  await expect(tabs.getByRole('link', { name: 'Markets' })).toHaveAttribute('aria-current', 'page');
+  await menu.click();
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
 });

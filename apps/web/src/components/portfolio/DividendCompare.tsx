@@ -204,7 +204,7 @@ export function DividendCompare() {
             {tickers.map((tk) => (
               <li
                 key={tk}
-                className="flex items-center gap-1 rounded-full border border-line bg-elev ps-3 text-sm font-semibold text-ink"
+                className="flex items-center gap-1 rounded-full bg-elev ps-3 text-sm font-semibold text-ink"
               >
                 {tk}
                 <button
@@ -283,7 +283,7 @@ export function DividendCompare() {
           aria-pressed={drip}
           onClick={() => setDrip(!drip)}
           className={`min-h-11 rounded-lg border border-line-strong px-3 text-sm font-semibold ${
-            drip ? 'bg-accent text-accent-ink' : 'bg-surface text-ink'
+            drip ? 'bg-accent-soft text-accent' : 'bg-surface text-ink'
           }`}
         >
           {drip ? c.dripOn : c.dripOff}

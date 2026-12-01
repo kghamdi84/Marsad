@@ -98,6 +98,8 @@ export async function openSection(
     | 'Short data'
     | 'Dividends',
 ) {
+  // Views under the top tabs open through them (ADR 0062); the older names stay plain tabs.
+  if (name in STUDY_TOP) return studyTab(page, name);
   await page.getByRole('tab', { name }).click();
 }
 
@@ -114,4 +116,49 @@ export async function openInfo(scope: Page | Locator): Promise<void> {
       if (d.querySelector(':scope > summary')?.textContent?.includes('About this data'))
         d.open = true;
   });
+}
+
+/** The Study company page's top tab of each view (ADR 0062): Chart, News, Analysis, Company. */
+const STUDY_TOP: Record<string, string> = {
+  Chart: 'Chart',
+  News: 'News',
+  Filings: 'News',
+  Analysts: 'Analysis',
+  Earnings: 'Analysis',
+  Technicals: 'Analysis',
+  Overview: 'Company',
+  Financials: 'Company',
+  Dividends: 'Company',
+  Ownership: 'Company',
+  'Shariah aid': 'Company',
+};
+
+/** Opens a Study view by its pill's name: its top tab first, then the pill (a top tab with one view has no pill). */
+export async function studyTab(page: Page, name: string) {
+  const top = STUDY_TOP[name];
+  if (!top) throw new Error(`no Study view ${name}`);
+  await page.getByRole('tab', { name: top, exact: true }).first().click();
+  if (top === name) return;
+  await page
+    .getByRole('tablist', { name: 'Company sections' })
+    .getByRole('tab', { name, exact: true })
+    .click();
+}
+
+/**
+ * The full menu: the side menu with a mouse, or, on touch screens and phones, the drawer that the floating tab
+ * bar's Menu opens (ADR 0062). Returns the menu's navigation landmark.
+ */
+export async function mainMenu(page: Page, lang: 'en' | 'ar' = 'en') {
+  const name = lang === 'ar' ? 'القائمة الرئيسية' : 'Main menu';
+  const tabs = page.getByRole('navigation', {
+    name: lang === 'ar' ? 'التبويبات الرئيسية' : 'Main tabs',
+  });
+  const menu = page.getByRole('navigation', { name });
+  await expect(menu.or(tabs).first()).toBeVisible();
+  if (await tabs.isVisible())
+    await tabs
+      .getByRole('button', { name: lang === 'ar' ? 'القائمة' : 'Menu', exact: true })
+      .click();
+  return menu;
 }

@@ -41,7 +41,10 @@ export function Financials({ cik, bars }: { cik: string; bars: readonly DailyBar
       ) : (
         <>
           <p className="text-sm text-muted">{f.note(s.latest.filed)}</p>
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+            tabIndex={0}
+          >
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr>
@@ -140,7 +143,10 @@ export function Financials({ cik, bars }: { cik: string; bars: readonly DailyBar
           {s.annual.length > 0 && (
             <>
               <h3 className="mt-2 text-sm font-medium">{f.annual}</h3>
-              <div className="overflow-x-auto">
+              <div
+                className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+                tabIndex={0}
+              >
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr>

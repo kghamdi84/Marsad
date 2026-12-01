@@ -82,7 +82,7 @@ export function CheckBox({ state }: { state: 'ok' | 'no' | 'open' }) {
     <span
       aria-hidden="true"
       className={`flex size-5 flex-none items-center justify-center rounded-md border ${
-        state === 'ok' ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong text-ink3'
+        state === 'ok' ? 'border-accent bg-accent-soft text-accent' : 'border-line-strong text-ink3'
       }`}
     >
       <svg

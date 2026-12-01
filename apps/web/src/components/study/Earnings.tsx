@@ -83,7 +83,10 @@ export function Earnings({
       ) : (
         <>
           <Info>{e.note}</Info>
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+            tabIndex={0}
+          >
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr>

@@ -51,7 +51,7 @@ export function Panel({
         if (dragged) onDrop(dragged);
       }}
       style={style}
-      className={`relative flex min-w-0 flex-col rounded-lg border border-line bg-surface text-[13px] leading-[1.4] text-ink ${className}`}
+      className={`relative flex min-w-0 flex-col rounded-2xl bg-surface text-[13px] leading-[1.4] text-ink ${className}`}
     >
       {open ? (
         <>

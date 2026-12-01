@@ -15,7 +15,7 @@ const TONE: Record<Tone, string> = {
   warn: 'bg-warn-soft text-warn',
   crit: 'bg-crit-soft text-crit',
   neutral: 'bg-sub text-ink2',
-  accent: 'bg-accent text-accent-ink',
+  accent: 'bg-accent-soft text-accent',
 };
 
 /**

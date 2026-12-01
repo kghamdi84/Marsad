@@ -186,7 +186,10 @@ export function AnalystsView({
           </ul>
         </div>
       )}
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+        tabIndex={0}
+      >
         <table className="w-full border-collapse">
           <caption className="sr-only">{x.targetsCaption}</caption>
           <thead>
@@ -272,7 +275,10 @@ export function RecommendationTrend({ ticker }: { ticker: string }) {
           ) : (
             <p className="text-xs text-ink3">{x.trendBuilds}</p>
           )}
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+            tabIndex={0}
+          >
             <table className="w-full border-collapse">
               <caption className="sr-only">{x.trendTitle}</caption>
               <thead>

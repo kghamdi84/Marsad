@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seedSession, scanAfterEach } from './helpers';
+import { seedSession, scanAfterEach, mainMenu } from './helpers';
 
 scanAfterEach();
 
@@ -144,5 +144,8 @@ test('lab: playbooks with evidence, stored runs with intervals or insufficient h
   const dual = page.getByRole('region', { name: 'Dual momentum rotation' });
   await expect(dual.getByText(/Needs ranking across assets/)).toBeVisible();
   await expect(page.getByText('Copying congressional trades', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Lab' })).toHaveAttribute('aria-current', 'page');
+  await expect((await mainMenu(page)).getByRole('link', { name: 'Lab' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
 });

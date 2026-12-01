@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { seedSession, scanAfterEach } from './helpers';
+import { seedSession, scanAfterEach, studyTab } from './helpers';
 
 scanAfterEach();
 
@@ -286,25 +286,24 @@ async function mock(page: Page, research: Obj[] = [row()]) {
   });
 }
 
-const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
+const tab = (page: Page, name: string) => studyTab(page, name);
 
-test('study: ten views, the overview with Tauric facts, the labelled AI thesis and the mean target line', async ({
+test('study: four top tabs over ten views, the overview with Tauric facts, the labelled AI thesis and the mean target line', async ({
   page,
 }) => {
   await mock(page);
   await page.goto('/study/NVDA');
-  await expect(page.getByRole('tab')).toHaveText([
-    'Overview',
-    'Analysts',
-    'Financials',
-    'Earnings',
-    'Technicals',
-    'Dividends',
-    'Ownership',
+  // ADR 0062: Chart, News, Analysis and Company on top; each holds its views as pills.
+  await expect(page.getByRole('tablist', { name: 'Company page' }).getByRole('tab')).toHaveText([
+    'Chart',
     'News',
-    'Filings',
-    'Shariah aid',
+    'Analysis',
+    'Company',
   ]);
+  await tab(page, 'Overview');
+  await expect(page.getByRole('tablist', { name: 'Company sections' }).getByRole('tab')).toHaveText(
+    ['Overview', 'Financials', 'Dividends', 'Ownership', 'Shariah aid'],
+  );
   // The brief carries the mean target against Marsad's last close, never an "upside" headline.
   await expect(
     page.getByText(
@@ -374,6 +373,7 @@ test('a ticker Tauric has no research for says so in every view that needs it', 
 }) => {
   await mock(page, []);
   await page.goto('/study/NVDA');
+  await tab(page, 'Overview');
   await expect(page.getByText(/No Tauric research stored for NVDA yet/)).toBeVisible();
   await tab(page, 'Analysts');
   await expect(
@@ -389,6 +389,8 @@ test('financials: Piotroski as n of 9 tests passed with every test shown', async
   await tab(page, 'Financials');
   const f = page.getByRole('region', { name: 'Financial health: Piotroski F-score' });
   await expect(f.getByText('6 of 9 tests passed')).toBeVisible();
+  // The tests open from one row (ADR 0062).
+  await f.getByText('The 9 tests, each with its figures').click();
   await expect(f.getByText('Profitability: 4 of 4 passed (4 tests)')).toBeVisible();
   await expect(f.getByText('Diluted shares no higher')).toBeVisible();
   await expect(f.getByText('105 against 100')).toBeVisible();

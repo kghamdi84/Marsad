@@ -111,7 +111,7 @@ export function Geopolitics({ data }: { data: RegimeData }) {
         })}
       </div>
       {topic && (
-        <div className="flex flex-col rounded-md border border-line bg-elev px-4 py-3">
+        <div className="flex flex-col rounded-xl bg-elev px-4 py-3">
           <h3 className="pb-1.5 text-[13px] font-normal text-ink3">
             {u.topicHeadlines(g.names[topic] ?? topic, sel.length)}
           </h3>

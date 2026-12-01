@@ -33,7 +33,7 @@ function blocked(r: AskResult | undefined): { title: string; body?: string } | n
 
 function Notice({ title, body }: { title: string; body?: string | undefined }) {
   return (
-    <div role="status" className="flex flex-col gap-1 rounded-lg border border-line bg-elev p-3">
+    <div role="status" className="flex flex-col gap-1 rounded-xl bg-elev p-3">
       <p className="font-semibold text-ink">{title}</p>
       {body && <p className="text-sm text-fg">{body}</p>}
     </div>

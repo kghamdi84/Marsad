@@ -4,6 +4,10 @@
  * a title missing here simply stays in English. Form names (10-K, 13F, 8-K), tickers and vendor names are kept.
  */
 export const titlesAr: Readonly<Record<string, string>> = {
+  // Company page tabs and rails (ADR 0062)
+  Ownership: 'الملكية',
+  'Shariah aid': 'أداة الفحص الشرعي',
+  Quote: 'السعر',
   // Alerts
   'Playbooks by stage': 'الأدلة حسب المرحلة',
   '5-item checklist': 'قائمة تحقق من 5 بنود',

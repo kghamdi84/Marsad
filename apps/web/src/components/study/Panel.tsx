@@ -4,11 +4,15 @@ import { formatFactValue, type Metric } from '@marsad/core';
 import { cardClass } from '../Card';
 import { t } from '../../strings';
 
-/** The title style every Study panel inside the company details card shares (v2: 14 px, 600). */
-export const panelTitle = 'text-sm font-semibold text-ink';
+/** The title every Study section shares (ADR 0062, after Webull's company page: 20 px, 600). */
+export const panelTitle = 'text-xl leading-tight font-semibold text-ink';
 
-/** A panel inside the company details card: the v2 inner tile (elevated, 10 px radius, 16 px padding). */
-export const tileClass = 'flex min-w-0 flex-col gap-3 rounded-md border border-line bg-elev p-4';
+/**
+ * A Study section (ADR 0062): flat on the page like Webull's, separated by space and a divider rather than boxed.
+ * Small stat tiles keep their own raised boxes.
+ */
+export const tileClass =
+  'flex min-w-0 flex-col gap-4 border-b border-divider pb-8 text-[15px] last:border-b-0';
 
 /** A pulsing placeholder while a panel loads; the text says Loading for screen readers. */
 export function LoadingBar() {
@@ -55,7 +59,7 @@ export function PanelShell({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2
           id={id}
-          className={card ? 'text-[13px] leading-[1.4] font-semibold text-ink' : panelTitle}
+          className={card ? 'text-[17px] leading-[1.35] font-semibold text-ink' : panelTitle}
         >
           <Tr text={title} />
         </h2>
