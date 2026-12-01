@@ -104,5 +104,9 @@ Left open:
 
 - the Technicals view's "bullish" and "bearish" readings, which are existing Marsad content and a decision for
   Khaled;
-- collapsing the Piotroski detail into one row;
-- moving the chart's "Resistance" word and the TradingView mark.
+- the chart's "Resistance" word stays at the band's start, as the day-trader review placed it (ADR 0061);
+- the TradingView mark stays in the chart: its licence requires the attribution, and the production CSP pins the
+  logo's exact style (ADR 0002).
+
+Done after the third review: the Piotroski detail is one row ("The 9 tests, each with its figures") that opens the
+tests, with the score kept in the section's title row.

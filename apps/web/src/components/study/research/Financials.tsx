@@ -64,40 +64,51 @@ function FScore({ facts }: { facts: readonly FinancialFact[] }) {
           </Num>
         </p>
       )}
-      <div className="grid grid-cols-1 gap-4 tablet:grid-cols-3">
-        {groups.map((g) => (
-          <section key={g} aria-labelledby={`rs-f-${g}`} className="flex flex-col gap-1.5">
-            <h3 id={`rs-f-${g}`} className="text-xs font-semibold text-ink2">
-              <Num>
-                {x.group(x.groups[g], r.groups[g].passed, r.groups[g].available, r.groups[g].of)}
-              </Num>
-            </h3>
-            <Checklist
-              items={r.tests
-                .filter((t) => t.group === g)
-                .map((t) => ({
-                  state:
-                    t.passed === null
-                      ? ('open' as const)
-                      : t.passed
-                        ? ('ok' as const)
-                        : ('no' as const),
-                  label: (
-                    <span>
-                      <span className="sr-only">
-                        {t.passed === null ? x.na : t.passed ? x.passed : x.failed}:{' '}
+      {/* One row by default, as Webull's company page does; the nine tests open from it (ADR 0062). */}
+      <details className="group rounded-xl bg-elev">
+        <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 text-[15px] font-medium text-ink select-none">
+          {x.showTests(r.tests.length)}
+          <span aria-hidden="true" className="text-ink3 transition-transform group-open:rotate-90">
+            ›
+          </span>
+        </summary>
+        <div className="grid grid-cols-1 gap-4 px-4 pb-4 tablet:grid-cols-3">
+          {groups.map((g) => (
+            <section key={g} aria-labelledby={`rs-f-${g}`} className="flex flex-col gap-1.5">
+              <h3 id={`rs-f-${g}`} className="text-xs font-semibold text-ink2">
+                <Num>
+                  {x.group(x.groups[g], r.groups[g].passed, r.groups[g].available, r.groups[g].of)}
+                </Num>
+              </h3>
+              <Checklist
+                items={r.tests
+                  .filter((t) => t.group === g)
+                  .map((t) => ({
+                    state:
+                      t.passed === null
+                        ? ('open' as const)
+                        : t.passed
+                          ? ('ok' as const)
+                          : ('no' as const),
+                    label: (
+                      <span>
+                        <span className="sr-only">
+                          {t.passed === null ? x.na : t.passed ? x.passed : x.failed}:{' '}
+                        </span>
+                        {x.tests[t.id]}
                       </span>
-                      {x.tests[t.id]}
-                    </span>
-                  ),
-                  note: (
-                    <Num>{t.passed === null ? x.missing(t.missing.join(', ')) : testValue(t)}</Num>
-                  ),
-                }))}
-            />
-          </section>
-        ))}
-      </div>
+                    ),
+                    note: (
+                      <Num>
+                        {t.passed === null ? x.missing(t.missing.join(', ')) : testValue(t)}
+                      </Num>
+                    ),
+                  }))}
+              />
+            </section>
+          ))}
+        </div>
+      </details>
       <SourceLine>{x.fSource(r.formulaVersion)}</SourceLine>
     </Tile>
   );

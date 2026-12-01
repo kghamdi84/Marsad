@@ -389,6 +389,8 @@ test('financials: Piotroski as n of 9 tests passed with every test shown', async
   await tab(page, 'Financials');
   const f = page.getByRole('region', { name: 'Financial health: Piotroski F-score' });
   await expect(f.getByText('6 of 9 tests passed')).toBeVisible();
+  // The tests open from one row (ADR 0062).
+  await f.getByText('The 9 tests, each with its figures').click();
   await expect(f.getByText('Profitability: 4 of 4 passed (4 tests)')).toBeVisible();
   await expect(f.getByText('Diluted shares no higher')).toBeVisible();
   await expect(f.getByText('105 against 100')).toBeVisible();
