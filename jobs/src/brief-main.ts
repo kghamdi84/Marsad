@@ -4,7 +4,7 @@
  * Never logs a key or the address.
  */
 import type { BriefKind } from '@marsad/core';
-import { runBriefJob } from './brief-job.js';
+import { briefMinutesFromEnv, runBriefJob } from './brief-job.js';
 import { resendSender } from './email.js';
 import { supabaseStore } from './store.js';
 
@@ -20,12 +20,11 @@ if (kind !== 'pre-market' && kind !== 'close-recap')
 
 const sendEmail = resendSender();
 
-const minutes = Number(process.env['BRIEF_MINUTES_BEFORE_OPEN'] ?? '60');
 const run = await runBriefJob({
   store: supabaseStore(need('SUPABASE_URL'), need('SUPABASE_SECRET_KEY')),
   now: () => new Date(),
   kind,
-  minutesBeforeOpen: Number.isFinite(minutes) ? minutes : 60,
+  minutesBeforeOpen: briefMinutesFromEnv(process.env['BRIEF_MINUTES_BEFORE_OPEN']),
   ...(sendEmail ? { sendEmail } : {}),
 });
 console.log(

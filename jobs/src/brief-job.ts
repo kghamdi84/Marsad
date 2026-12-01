@@ -155,6 +155,16 @@ async function gather(store: Store, date: string, eventDate: string, tickers: re
  * The pre-market brief runs only inside its window before a regular open; the recap only on trading days. A brief
  * already emailed for the day is not emailed again.
  */
+/**
+ * The brief's target minutes before the open from its environment value. GitHub Actions passes an unset repository
+ * variable as an empty string, which `Number` reads as 0 and which moved the window to the open itself: from
+ * 2026-11-25 to 2026-12-01 every scheduled pre-market brief skipped. Empty, blank or non-positive values mean 60.
+ */
+export function briefMinutesFromEnv(raw: string | undefined): number {
+  const n = raw === undefined || raw.trim() === '' ? NaN : Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 60;
+}
+
 export async function runBriefJob(deps: BriefJobDeps): Promise<JobRunRecord> {
   const { store, now, kind } = deps;
   const run = await runJob(
