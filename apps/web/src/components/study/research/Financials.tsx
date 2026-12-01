@@ -127,7 +127,10 @@ function Overview({
       {cols.length === 0 ? (
         <p className="text-sm text-ink3">{x.noColumns}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+          tabIndex={0}
+        >
           <table className="w-full border-collapse">
             <caption className="sr-only">{x.oTitle}</caption>
             <thead>

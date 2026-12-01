@@ -211,7 +211,10 @@ export function DividendsView({
         )}
         {recent.length > 0 && (
           <Fold label={x.history((dividends ?? []).length)}>
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+              tabIndex={0}
+            >
               <table className="w-full border-collapse">
                 <caption className="sr-only">{x.history((dividends ?? []).length)}</caption>
                 <thead>
@@ -358,10 +361,7 @@ function PlanCard({
 }) {
   const c = R.calc;
   return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-2 rounded-[10px] bg-surface p-3"
-    >
+    <section aria-labelledby={id} className="flex flex-col gap-2 rounded-[10px] bg-surface p-3">
       <h3 id={id} className="text-sm font-semibold text-ink">
         {title}
       </h3>
@@ -582,7 +582,10 @@ function Calculator({
               </button>
             </div>
             {plan && (
-              <div className="overflow-x-auto">
+              <div
+                className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+                tabIndex={0}
+              >
                 <table className="w-full border-collapse">
                   <caption className="sr-only">{c.yearly}</caption>
                   <thead>

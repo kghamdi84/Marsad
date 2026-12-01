@@ -171,6 +171,7 @@ export function BarChart({
   line,
   height = 200,
   format = (v: number) => toFixedHalfUp(v, 2),
+  valueRows = !stacked && groups.length <= 8,
 }: {
   label: string;
   groups: readonly BarGroup[];
@@ -179,6 +180,11 @@ export function BarChart({
   line?: { name: string; values: readonly (number | null)[]; className: string };
   height?: number;
   format?: (v: number) => string;
+  /**
+   * Each bar's value printed under its group, one row per series (ADR 0062, after Webull's financial charts), so
+   * no number needs a tooltip. On by default for up to eight side-by-side groups.
+   */
+  valueRows?: boolean;
 }) {
   if (groups.length === 0) return null;
   const totals = groups.map((g) =>
@@ -277,6 +283,38 @@ export function BarChart({
           </g>
         )}
       </svg>
+      {valueRows && (
+        <div
+          className="flex max-w-[720px] flex-col gap-1.5 text-[13px] tabular-nums"
+          style={{
+            paddingInlineStart: `${(left / W) * 100}%`,
+            paddingInlineEnd: `${((W - right) / W) * 100}%`,
+          }}
+        >
+          {[
+            ...series.map((s, si) => ({ s, vals: groups.map((g) => g.values[si] ?? null) })),
+            ...(line
+              ? [{ s: { name: line.name, className: line.className }, vals: line.values }]
+              : []),
+          ].map(({ s, vals }) => (
+            <div
+              key={s.name}
+              className="relative grid"
+              style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }}
+            >
+              <span
+                aria-hidden="true"
+                className={`absolute top-1/2 -start-3 size-1.5 -translate-y-1/2 rounded-full bg-current ${s.className}`}
+              />
+              {vals.map((v, i) => (
+                <span key={i} className={`text-center ${v === null ? 'text-ink3' : 'text-ink2'}`}>
+                  {v === null ? 'n/a' : format(v)}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
       <figcaption className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink3">
         {series.map((s) => (
           <span key={s.name} className="inline-flex items-center gap-1">

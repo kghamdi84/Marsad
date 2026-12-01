@@ -24,7 +24,7 @@ export function Dock({
 }) {
   const h = useHome();
   const cell =
-    'relative flex min-h-14 min-w-16 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[11px] no-underline';
+    'relative flex min-h-14 min-w-[3.25rem] flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[11px] no-underline min-[400px]:min-w-16 min-[400px]:px-3';
   const onCls = 'bg-canvas font-bold text-accent';
   const offCls = 'font-medium text-ink2 hover:text-ink';
   const inDock = active !== null && DOCK.includes(active);
@@ -33,7 +33,7 @@ export function Dock({
       aria-label={h.dockNav}
       className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-50 flex justify-center px-3"
     >
-      <ul className="flex items-center gap-1 rounded-full bg-dock p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+      <ul className="flex items-center gap-0.5 rounded-full bg-dock p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.45)] min-[400px]:gap-1">
         {DOCK.map((key) => {
           const m = MENU.find((x) => x.key === key);
           if (!m) return null;

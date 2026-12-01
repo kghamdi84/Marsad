@@ -20,7 +20,10 @@ export function ShortData({ ticker }: { ticker: string }) {
           <>
             <p className="text-sm text-muted">{s.interestDef}</p>
             <p className="text-sm text-muted">{s.lag}</p>
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+              tabIndex={0}
+            >
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr>
@@ -47,7 +50,10 @@ export function ShortData({ ticker }: { ticker: string }) {
               </table>
             </div>
             <Info>{s.volumeDef}</Info>
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+              tabIndex={0}
+            >
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr>

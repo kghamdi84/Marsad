@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from '@tanstack/react-router';
+import { Search } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import {
   buildEventMarkers,
@@ -40,6 +41,10 @@ import { RECENT_MAX, readRecent, rememberViewed } from '../lib/recent';
 import { SizeTradeLink } from '../components/journal/SizeTradeLink';
 import { PriceBlock, SessionStats, WatchRail, useDelayed } from '../components/study/Rails';
 import { Tr } from '../lib/display';
+import { useViewportWidth } from '../components/shell/prefs';
+
+/** At this width and wider the page shows its watchlist and quote rails (ADR 0062). */
+const RAILS_MIN = 1100;
 import { t } from '../strings';
 
 const money = (n: number) =>
@@ -148,9 +153,11 @@ function LatestTauric({ ticker }: { ticker: string }) {
 
 /**
  * The company header (ADR 0062, after Webull's iPad layout): a round badge with the ticker's letters, the ticker,
- * the company name and the Shariah aid status, with the company search at the end.
+ * the company name and the Shariah aid status, with a search button at the end that opens the company search.
  */
 function CompanyHeader({ ticker, data }: { ticker: string; data: StudyData | undefined }) {
+  // The search opens from an icon, as Webull's header does; the shell's search stays in the top bar.
+  const [searching, setSearching] = useState(false);
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span
@@ -166,7 +173,23 @@ function CompanyHeader({ ticker, data }: { ticker: string; data: StudyData | und
         )}
         {data && <ShariahPill cik={data.company?.cik} bars={data.bars} />}
       </div>
-      <CompanySearch id="company-search" label={ui.searchLabel} className="w-full tablet:w-72" />
+      <button
+        type="button"
+        aria-expanded={searching}
+        aria-controls="company-search-box"
+        aria-label={ui.searchLabel}
+        onClick={() => setSearching((v) => !v)}
+        className={`flex size-11 flex-none items-center justify-center rounded-full hover:bg-elev ${
+          searching ? 'bg-elev text-accent' : 'text-ink2'
+        }`}
+      >
+        <Search aria-hidden="true" size={22} strokeWidth={1.75} />
+      </button>
+      {searching && (
+        <div id="company-search-box" className="w-full">
+          <CompanySearch id="company-search" label={ui.searchLabel} className="w-full" />
+        </div>
+      )}
     </header>
   );
 }
@@ -175,31 +198,35 @@ function CompanyHeader({ ticker, data }: { ticker: string; data: StudyData | und
  * The quote rail (ADR 0062): the delayed price while current, else the last close, then the last completed
  * session's figures, the Tauric line when chosen and the position sizer link.
  */
-function QuoteRail({ ticker, data, s }: { ticker: string; data: StudyData; s: BarSummary }) {
-  const delayed = useDelayed(ticker, s.asOf);
-  const stale = !!data.lastCompletedDay && s.asOf < data.lastCompletedDay;
+function QuoteRail({ ticker, data, s }: { ticker: string; data: StudyData; s: BarSummary | null }) {
+  const delayed = useDelayed(ticker, s?.asOf ?? null);
+  const stale = !!s && !!data.lastCompletedDay && s.asOf < data.lastCompletedDay;
   return (
     <aside aria-label={ui.rail.quoteTitle} className="flex flex-col gap-5 p-4">
-      <div className="flex flex-col gap-1.5">
-        <PriceBlock summary={s} delayed={delayed} />
-        {stale && !delayed && (
-          <span className="text-xs font-semibold text-warn">{ui.staleBadge}</span>
-        )}
-        <LatestTauric ticker={ticker} />
-      </div>
-      <SessionStats bars={data.bars} summary={s} />
+      {s && (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <PriceBlock summary={s} delayed={delayed} />
+            {stale && !delayed && (
+              <span className="text-xs font-semibold text-warn">{ui.staleBadge}</span>
+            )}
+            <LatestTauric ticker={ticker} />
+          </div>
+          <SessionStats bars={data.bars} summary={s} />
+        </>
+      )}
       <SizeTradeLink ticker={ticker} className="self-start" />
     </aside>
   );
 }
 
 /** On narrow screens the quote sits under the header instead of in a rail. */
-function QuoteStrip({ ticker, s }: { ticker: string; s: BarSummary }) {
-  const delayed = useDelayed(ticker, s.asOf);
+function QuoteStrip({ ticker, s }: { ticker: string; s: BarSummary | null }) {
+  const delayed = useDelayed(ticker, s?.asOf ?? null);
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="flex flex-col gap-1">
-        <PriceBlock summary={s} delayed={delayed} size="md" />
+        {s && <PriceBlock summary={s} delayed={delayed} size="md" />}
         <LatestTauric ticker={ticker} />
       </div>
       <SizeTradeLink ticker={ticker} />
@@ -473,6 +500,7 @@ function Snapshot({
 export function StudyCompany() {
   const { ticker: raw } = useParams({ from: '/study/$ticker' });
   const ticker = normalizeTicker(raw);
+  const width = useViewportWidth();
   // A new key, so every device opens on the Chart tab once after the layout change (ADR 0062).
   const [section, setSection] = useView<SectionKey>('marsad.study.section.v2', SECTIONS, 'chart');
   const primary = primaryOf(section);
@@ -670,30 +698,34 @@ export function StudyCompany() {
   };
 
   const subs = PRIMARY[primary] as readonly SectionKey[];
+  // One layout at a time, so nothing is rendered twice (the rails, or the quote strip and the chips).
+  const rails = width >= RAILS_MIN;
   return (
-    <div className="grid min-h-full grid-cols-1 min-[1100px]:grid-cols-[minmax(200px,17%)_minmax(0,1fr)_minmax(260px,24%)]">
-      <div className="hidden border-e border-divider min-[1100px]:block">
-        <div className="sticky top-[var(--topbar)] max-h-[calc(100dvh-var(--topbar))] overflow-y-auto">
-          <WatchRail ticker={ticker} />
+    <div
+      className={`grid min-h-full ${
+        rails ? 'grid-cols-[minmax(200px,17%)_minmax(0,1fr)_minmax(260px,24%)]' : 'grid-cols-1'
+      }`}
+    >
+      {rails && (
+        <div className="border-e border-divider">
+          <div className="sticky top-[var(--topbar)] max-h-[calc(100dvh-var(--topbar))] overflow-y-auto">
+            <WatchRail ticker={ticker} />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex min-w-0 flex-col gap-4 p-4 tablet:px-6">
-        <Link
-          to="/study"
-          className="-mb-2 inline-flex min-h-11 items-center self-start text-sm text-ink3 underline underline-offset-4 min-[1100px]:hidden"
-        >
-          {t.study.back}
-        </Link>
-        <CompanyHeader ticker={ticker} data={q.data} />
-        {q.data && summary && (
-          <div className="min-[1100px]:hidden">
-            <QuoteStrip ticker={ticker} s={summary} />
-          </div>
+        {!rails && (
+          <Link
+            to="/study"
+            className="-mb-2 inline-flex min-h-11 items-center self-start text-sm text-ink3 underline underline-offset-4"
+          >
+            {t.study.back}
+          </Link>
         )}
-        <div className="min-[1100px]:hidden">
-          <Switcher ticker={ticker} />
-        </div>
+        <CompanyHeader ticker={ticker} data={q.data} />
+        {!rails && q.data && <QuoteStrip ticker={ticker} s={summary} />}
+        {!rails && <Switcher ticker={ticker} />}
         {q.isPending && <SkeletonCards heights={['6rem', '22rem', '7rem']} />}
         {q.isError && (
           <p role="alert" className="text-crit">
@@ -724,7 +756,11 @@ export function StudyCompany() {
                   onChange={setSection}
                 />
               )}
-              <section id="study-area" aria-label={ui.details} className="scroll-mt-4">
+              <section
+                id="study-area"
+                aria-label={ui.details}
+                className="scroll-mt-4 [&>div]:gap-8"
+              >
                 {subs.length > 1 ? (
                   <TabPanel idPrefix="study" value={section}>
                     <Suspense fallback={<SkeletonCards heights={['14rem']} />}>
@@ -742,11 +778,13 @@ export function StudyCompany() {
         )}
       </div>
 
-      <div className="hidden border-s border-divider min-[1100px]:block">
-        <div className="sticky top-[var(--topbar)]">
-          {q.data && summary && <QuoteRail ticker={ticker} data={q.data} s={summary} />}
+      {rails && (
+        <div className="border-s border-divider">
+          <div className="sticky top-[var(--topbar)]">
+            {q.data && <QuoteRail ticker={ticker} data={q.data} s={summary} />}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { openSection, seedSession, scanAfterEach } from './helpers';
+import { openSection, seedSession, scanAfterEach, studyTab } from './helpers';
 
 scanAfterEach();
 
@@ -172,7 +172,8 @@ test('the company page shows the summary, a drawn chart, labelled filings and ho
     page.getByText('F · 23 Nov 2026 · 8-K: Executive or director change (High)'),
   ).toBeVisible();
 
-  // The company brief (company-brief-1), under the header and above the chart: computed by code from stored data.
+  // The company brief (company-brief-1), on Company > Overview (ADR 0062): computed by code from stored data.
+  await studyTab(page, 'Overview');
   const brief = page.getByRole('region', { name: 'Company brief' });
   await expect(brief.getByText('Code-based checks, not advice')).toBeVisible();
   // Returns from the closes (they rise 0.5 a session to 300.00): 21 sessions 300 / 289.5, 63 sessions 300 / 268.5,
@@ -213,13 +214,13 @@ test('the company page shows the summary, a drawn chart, labelled filings and ho
   await expect(snapshot.getByText('Market value', { exact: true })).toBeVisible();
   await expect(snapshot.getByText('Not reported').first()).toBeVisible();
   // News and filings are tabs of the one company area (squeezed); each is one tap away.
-  await page.getByRole('tab', { name: 'News', exact: true }).click();
+  await studyTab(page, 'News');
   await expect(page.getByRole('heading', { name: 'Latest company news' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Filings', exact: true }).click();
+  await studyTab(page, 'Filings');
   await expect(page.getByRole('heading', { name: 'Filings and announcements' })).toBeVisible();
 
   // Anything the free plan cannot give says so, and says what it would take (Overview, open first).
-  await page.getByRole('tab', { name: 'Overview', exact: true }).click();
+  await studyTab(page, 'Overview');
   await expect(page.getByText('Requires a higher Massive plan.').first()).toBeVisible();
   await expect(
     page.getByText('Earnings against estimates, surprise and implied move'),
@@ -243,12 +244,12 @@ test('the company page shows the summary, a drawn chart, labelled filings and ho
     'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nvda-20261122.htm',
   );
   // Quarterly risk factors are built now (ADR 0036): the other half of the risk factor diff toggle.
-  await page.getByRole('tab', { name: 'Filings', exact: true }).click();
+  await studyTab(page, 'Filings');
   await page.getByRole('button', { name: 'Quarter on quarter (10-Q)' }).click();
   await expect(
     page.getByRole('heading', { name: 'Risk factors, quarter over quarter (10-Q)' }),
   ).toBeVisible();
-  await page.getByRole('tab', { name: 'Ownership', exact: true }).click();
+  await studyTab(page, 'Ownership');
   await expect(page.getByRole('heading', { name: 'Institutional holders (13F)' })).toBeVisible();
   if (process.env.SHOT_DIR)
     await page.screenshot({ path: `${process.env.SHOT_DIR}/study.png`, fullPage: true });
@@ -282,7 +283,7 @@ test('a ticker with no stored bars says so instead of showing an empty chart', a
   await page.goto('/study/RKLB');
   await expect(page.getByText(/No daily bars stored for this ticker yet/)).toBeVisible();
   await expect(page.getByText(/No company record yet/)).toBeVisible();
-  await page.getByRole('tab', { name: 'Filings', exact: true }).click();
+  await studyTab(page, 'Filings');
   await expect(page.getByText('No filings stored for this company.')).toBeVisible();
 });
 
@@ -341,6 +342,8 @@ test('search lists stocks and ETFs with their delayed price while typing; Enter 
     if (q === 'Rocket Lab') return json(r, [row('RKLB', 'Rocket Lab Corp', 'CS', 52.1, 0.031)]);
     return json(r, []);
   });
+  // The header's search opens from its icon (ADR 0062).
+  await page.getByRole('button', { name: 'Search ticker or company' }).click();
   const search = page.getByRole('searchbox', { name: 'Search ticker or company' });
   await search.fill('semi');
   const matches = page.getByRole('navigation', { name: 'Matching companies' });
@@ -404,7 +407,7 @@ test('the chart draws under the production Content Security Policy, with no viol
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('study: one view at a time behind a chip row, the overview first', async ({
+  test('study: the chart first, then one view at a time behind the top tabs and pills (ADR 0062)', async ({
     page,
   }, info) => {
     test.skip(
@@ -414,9 +417,14 @@ test.describe('on a phone', () => {
     await mock(page, '2026-11-24');
     await page.goto('/study/NVDA');
     await expect(page.getByRole('heading', { level: 1, name: 'NVDA' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Chart', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await studyTab(page, 'Overview');
     await expect(page.getByRole('region', { name: 'Thesis card' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Institutional holders (13F)' })).toHaveCount(0);
-    await page.getByRole('tab', { name: 'Ownership', exact: true }).click();
+    await studyTab(page, 'Ownership');
     await expect(page.getByRole('heading', { name: 'Institutional holders (13F)' })).toBeVisible();
     // The page never scrolls sideways on a phone.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

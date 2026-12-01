@@ -172,7 +172,10 @@ export function EarningsView({
               series={[{ name: x.reported, className: 'text-link' }]}
               format={(v) => money(v)}
             />
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+              tabIndex={0}
+            >
               <table className="w-full border-collapse">
                 <caption className="sr-only">{x.epsTitle}</caption>
                 <thead>

@@ -96,22 +96,22 @@ export function WatchRail({ ticker }: { ticker: string }) {
                 to="/study/$ticker"
                 params={{ ticker: tk }}
                 aria-current={on ? 'page' : undefined}
-                className={`grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-divider px-4 py-2.5 no-underline ${
+                className={`grid min-h-[72px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-elev px-4 py-2.5 no-underline ${
                   on ? 'bg-elev' : 'hover:bg-surface'
                 }`}
               >
                 <span className="flex min-w-0 flex-col">
-                  <span className={`text-[15px] text-ink ${on ? 'font-bold' : 'font-semibold'}`}>
+                  <span className={`text-[17px] text-ink ${on ? 'font-semibold' : 'font-medium'}`}>
                     {tk}
                   </span>
-                  <span className="truncate text-xs text-ink3">{q.data?.names[tk] ?? ''}</span>
+                  <span className="truncate text-[13px] text-ink3">{q.data?.names[tk] ?? ''}</span>
                 </span>
                 <span className="flex flex-col items-end">
-                  <span className="text-[15px] font-medium text-ink">
+                  <span className="text-[17px] font-medium text-ink">
                     <Num>{p === null ? x.noPrice : price(p)}</Num>
                   </span>
                   {pct !== null && (
-                    <span className={`text-xs font-semibold ${toneOf(pct)}`}>
+                    <span className={`text-[13px] font-semibold ${toneOf(pct)}`}>
                       <Num>{signedPct(pct, 2)}</Num>
                     </span>
                   )}

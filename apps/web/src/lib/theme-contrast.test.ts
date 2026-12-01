@@ -86,6 +86,13 @@ describe('theme contrast (WCAG AA)', () => {
         ).toBeGreaterThanOrEqual(4.5);
     });
 
+    it(`${name}: the floating tab bar's labels read on the bar`, () => {
+      for (const k of ['ink2', 'accent'])
+        expect(ratio(c(k), over(c('dock'), c('canvas'))), `${k} on dock`).toBeGreaterThanOrEqual(
+          4.5,
+        );
+    });
+
     it(`${name}: control borders and the focus ring are at least 3:1`, () => {
       for (const g of grounds.slice(1)) {
         expect(ratio(over(c('line-strong'), g), g), 'line-strong').toBeGreaterThanOrEqual(3);

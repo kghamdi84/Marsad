@@ -24,7 +24,7 @@ import {
   type ChartPreset,
 } from '../../lib/chartPrefs';
 import { Info } from '../Info';
-import { Segmented, SkeletonCards, cardClass, useRemembered, useWide } from '../Card';
+import { Segmented, SkeletonCards, useRemembered, useWide } from '../Card';
 import { Num, signedPct } from '../ui/kit';
 import { dayMonthYear } from '../../lib/dates';
 import type { StudyData } from '../../lib/study';
@@ -343,7 +343,7 @@ export function StudyChart({
   };
 
   return (
-    <section aria-labelledby="chart-h" className={`${cardClass} gap-2.5`}>
+    <section aria-labelledby="chart-h" className="flex min-w-0 flex-col gap-2.5">
       <h2 id="chart-h" className="sr-only">
         {t.study.chart}
       </h2>

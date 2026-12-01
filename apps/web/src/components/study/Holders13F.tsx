@@ -24,7 +24,10 @@ function List({ ticker }: { ticker: string }) {
         {h.summary(d.period, d.filers, int(d.totalShares), usd(d.totalValueUsd))}
       </p>
       <p className="text-xs text-muted">{h.lag(d.period)}</p>
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+        tabIndex={0}
+      >
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr>

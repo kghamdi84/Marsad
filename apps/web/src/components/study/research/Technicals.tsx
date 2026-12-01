@@ -95,7 +95,10 @@ export function TechnicalsView({ bars }: { bars: readonly DailyBar[] }) {
         </p>
         <p className="text-xs text-ink3">{x.intraday}</p>
         <div className="grid grid-cols-1 gap-4 wide:grid-cols-2">
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+            tabIndex={0}
+          >
             <table className="w-full border-collapse">
               <caption className="text-start text-xs font-semibold text-ink2">{x.maTitle}</caption>
               <thead>
@@ -134,7 +137,10 @@ export function TechnicalsView({ bars }: { bars: readonly DailyBar[] }) {
               </tbody>
             </table>
           </div>
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+            tabIndex={0}
+          >
             <table className="w-full border-collapse">
               <caption className="text-start text-xs font-semibold text-ink2">{x.indTitle}</caption>
               <thead>
@@ -168,7 +174,10 @@ export function TechnicalsView({ bars }: { bars: readonly DailyBar[] }) {
           </div>
         </div>
         {pv && (
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+            tabIndex={0}
+          >
             <table className="w-full border-collapse">
               <caption className="text-start text-xs font-semibold text-ink2">
                 <Num>{x.pivotsTitle(dayMonthYear(pv.date))}</Num>

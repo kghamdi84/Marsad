@@ -98,7 +98,10 @@ export function PeersView({
               q.data.basis === 'sub_industry' ? (p?.sub_industry ?? '') : (p?.industry ?? ''),
             )}
           </p>
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto focus-visible:outline focus-visible:outline-focus"
+            tabIndex={0}
+          >
             <table className="w-full border-collapse">
               <caption className="sr-only">{x.title}</caption>
               <thead>

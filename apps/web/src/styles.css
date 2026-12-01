@@ -73,6 +73,8 @@
   --c-ema: #6b3fb8;
   --c-scrim: rgba(0, 26, 87, 0.25);
   --c-focus: #002475;
+  --c-divider: #e1e6ee;
+  --c-dock: #ffffff;
 }
 
 /*
@@ -106,6 +108,8 @@
   --c-ema: #c9a8ff;
   --c-scrim: rgba(0, 0, 0, 0.6);
   --c-focus: #7fa8ff;
+  --c-divider: rgba(255, 255, 255, 0.08);
+  --c-dock: #1d2024;
 }
 
 [data-theme='graphite'] {
@@ -134,6 +138,8 @@
   --c-ema: #c9a8ff;
   --c-scrim: rgba(0, 0, 0, 0.55);
   --c-focus: #86adff;
+  --c-divider: #0f1012;
+  --c-dock: #2f3238;
 }
 
 @theme {
@@ -171,9 +177,9 @@
   --color-crit-soft: var(--c-crit-soft);
   --color-link: var(--c-link);
   --color-ema: var(--c-ema);
-  /* Midnight's panel dividers and the floating tab bar (ADR 0062); other themes fall back to line and elev. */
-  --color-divider: var(--c-divider, var(--c-line));
-  --color-dock: var(--c-dock, var(--c-elev));
+  /* Panel dividers and the floating tab bar (ADR 0062), set in every theme. */
+  --color-divider: var(--c-divider);
+  --color-dock: var(--c-dock);
   /* Names used before v2, kept as aliases of the v2 tokens. */
   --color-bg: var(--c-canvas);
   --color-raised: var(--c-elev);

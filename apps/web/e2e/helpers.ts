@@ -115,3 +115,30 @@ export async function openInfo(scope: Page | Locator): Promise<void> {
         d.open = true;
   });
 }
+
+/** The Study company page's top tab of each view (ADR 0062): Chart, News, Analysis, Company. */
+const STUDY_TOP: Record<string, string> = {
+  Chart: 'Chart',
+  News: 'News',
+  Filings: 'News',
+  Analysts: 'Analysis',
+  Earnings: 'Analysis',
+  Technicals: 'Analysis',
+  Overview: 'Company',
+  Financials: 'Company',
+  Dividends: 'Company',
+  Ownership: 'Company',
+  'Shariah aid': 'Company',
+};
+
+/** Opens a Study view by its pill's name: its top tab first, then the pill (a top tab with one view has no pill). */
+export async function studyTab(page: Page, name: string) {
+  const top = STUDY_TOP[name];
+  if (!top) throw new Error(`no Study view ${name}`);
+  await page.getByRole('tab', { name: top, exact: true }).first().click();
+  if (top === name) return;
+  await page
+    .getByRole('tablist', { name: 'Company sections' })
+    .getByRole('tab', { name, exact: true })
+    .click();
+}

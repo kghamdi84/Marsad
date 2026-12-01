@@ -96,21 +96,24 @@ test('desktop: the left menu lists every page in order; g-shortcuts, [ and the p
   await expect(page.getByRole('heading', { level: 1, name: 'Ask' })).toBeVisible();
 });
 
-test('iPad: under 1200 px the menu is forced to icons with names for screen readers', async ({
+test('iPad: the floating tab bar replaces the side menu, and its Menu holds every page (ADR 0062)', async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== 'ipad', 'The iPad project has the forced-icon width.');
+  test.skip(info.project.name !== 'ipad', 'The iPad project is the touch screen.');
   await empty(page);
   await page.goto('/');
-  const nav = page.getByRole('navigation', { name: 'Main menu' });
-  // evaluateAll reads once without waiting, so wait for the menu first (as the desktop test does); without this the
-  // list read as empty when the menu rendered late on a loaded machine.
-  await expect(nav.getByRole('link')).toHaveCount(12);
-  expect(await names(nav.getByRole('link'))).toEqual(ORDER);
-  await expect(nav.getByRole('link', { name: 'Study' })).toHaveText('');
-  await expect(nav.getByRole('button', { name: 'Collapse menu' })).toHaveCount(0);
-  await nav.getByRole('link', { name: 'Study' }).click();
+  await expect(page.getByRole('navigation', { name: 'Main menu' })).toHaveCount(0);
+  const tabs = page.getByRole('navigation', { name: 'Main tabs' });
+  expect(await names(tabs.getByRole('link'))).toEqual(['Watch', 'Markets', 'Study', 'Alerts']);
+  for (const el of await tabs.getByRole('link').all())
+    expect((await el.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await tabs.getByRole('link', { name: 'Study' }).click();
   await expect(page).toHaveURL(/\/study$/);
+  await expect(tabs.getByRole('link', { name: 'Study' })).toHaveAttribute('aria-current', 'page');
+  await tabs.getByRole('button', { name: 'Menu', exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: 'Main menu' });
+  await expect(drawer.getByRole('link')).toHaveCount(12);
+  expect(await names(drawer.getByRole('link'))).toEqual(ORDER);
 });
 
 test.describe('on a phone', () => {
@@ -124,14 +127,20 @@ test.describe('on a phone', () => {
   });
 
   for (const width of [390, 320])
-    test(`phone at ${width} points: a drawer from the top-left button, no bottom tabs, 44-point targets`, async ({
+    test(`phone at ${width} points: the tab bar's Menu opens the drawer, 44-point targets (ADR 0062)`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
       await empty(page);
       await page.goto('/');
       await expect(page.getByRole('navigation', { name: 'Main menu' })).toHaveCount(0);
-      const button = page.getByRole('button', { name: 'Open menu' });
+      const tabs = page.getByRole('navigation', { name: 'Main tabs' });
+      for (const el of await tabs.getByRole('link').all()) {
+        const box = await el.boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+        expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= width).toBe(true);
+      }
+      const button = tabs.getByRole('button', { name: 'Menu', exact: true });
       await button.click();
       const drawer = page.getByRole('dialog', { name: 'Main menu' });
       await expect(drawer.getByRole('link')).toHaveCount(12);
@@ -163,7 +172,10 @@ test.describe('on a phone', () => {
     );
     await empty(page);
     await page.goto('/');
-    await page.getByRole('button', { name: 'افتح القائمة' }).click();
+    await page
+      .getByRole('navigation', { name: 'التبويبات الرئيسية' })
+      .getByRole('button', { name: 'القائمة', exact: true })
+      .click();
     const drawer = page.getByRole('dialog', { name: 'القائمة الرئيسية' });
     for (const name of ['المراقبة', 'الدراسة', 'المحفظة', 'الأسواق', 'التنبيهات']) {
       const link = drawer.getByRole('link', { name });

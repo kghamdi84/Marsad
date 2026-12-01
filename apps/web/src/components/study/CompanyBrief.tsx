@@ -18,7 +18,6 @@ import {
 } from '@marsad/core';
 import { Info } from '../Info';
 import { ChangeBadge, Num } from '../ui/kit';
-import { cardClass } from '../Card';
 import { formatUsd, secUrl, type StudyData } from '../../lib/study';
 import {
   loadBusinessSection,
@@ -382,9 +381,12 @@ export function CompanyBrief({
   const eightK = latest && latest.form.startsWith('8-K') ? describeEightK(latest.items) : null;
 
   return (
-    <section aria-labelledby="brief-h" className={`${cardClass} gap-2`}>
+    <section
+      aria-labelledby="brief-h"
+      className="flex min-w-0 flex-col gap-3 border-b border-divider pb-8 text-[15px]"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="brief-h" className="text-[13px] leading-[1.4] font-semibold text-ink">
+        <h2 id="brief-h" className="text-xl leading-tight font-semibold text-ink">
           <Tr text={b.title} />
         </h2>
         <span className="text-xs text-ink3">{b.aside}</span>
