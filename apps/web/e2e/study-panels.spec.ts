@@ -342,7 +342,7 @@ test('financials: as filed, with derived quarters marked, and a date picker that
 }) => {
   await setup(page);
   await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   // Snapshot (v2), checked by hand from the recorded facts filed by 2026-11-24. Revenue over the four quarters to
   // 2026-07-26: 57.006 + 68.127 (derived: 215.938 - 147.811) + 81.615 + 96.221 = 302.969 billion. Net income over
   // the same quarters: 31.910 + 42.960 (120.067 - 77.107) + 58.321 + 59.688 = 192.879 billion, 63.66% of revenue.
@@ -415,7 +415,7 @@ test('company brief: the recorded facts, news labels, insiders and short interes
     json(r, [{ date: '2026-11-24', percentile: 90, rank: 3, members: 21 }]),
   );
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   const brief = page.getByRole('region', { name: 'Company brief' });
   // Company: the 300.00 close x 24.1 billion shares (cover page for 2026-08-21) = 7.23 trillion (snapshot-1).
   await expect(brief).toContainText('$7.23T');
@@ -552,7 +552,7 @@ test('earnings: each release matched to its quarter, the move in the session tha
     ),
   );
   await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   await openSection(page, 'Earnings');
   // The key tile estimates the next release from the same 8-K filings, with its range.
   await expect(page.getByText(/^\d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2}$/).first()).toBeVisible();
@@ -579,7 +579,8 @@ test('earnings: each release matched to its quarter, the move in the session tha
   await expect(panel.getByText(/too few reports to say how often/)).toBeVisible();
   await expect(panel.getByText(/requires a higher Massive plan \(Benzinga data\)/)).toBeVisible();
   // Both releases also mark the chart, on the session that reacted (the 17th and 19th were after the close).
-  // Earnings markers are on by default (ADR 0061); the marker list is in Chart details.
+  // Earnings markers are on by default (ADR 0061); the marker list is in Chart details, on the Chart tab.
+  await studyTab(page, 'Chart');
   await page.locator('summary', { hasText: 'Chart details' }).click();
   await expect(page.getByText('2026-11-18: 8-K: Earnings results released (High)')).toBeVisible();
   await expect(page.getByText('2026-08-20: 8-K: Earnings results released (High)')).toBeVisible();
@@ -653,7 +654,7 @@ test('13F holders: the period, the lag, the top filers and the CUSIPs counted', 
       },
     ]),
   );
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   await studyTab(page, 'Ownership');
   const panel = page.getByRole('region', { name: 'Institutional holders (13F)' });
   await panel.getByText('Show the holders').click();
@@ -712,7 +713,7 @@ test('quarterly risk factors: two real Rocket Lab 10-Qs, the newest as filed and
     else flagReads++;
     return json(r, rows);
   });
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   // The brief mounts on Overview only once the study data loads, and reads the flag then. Leaving Overview
   // earlier would unmount it before the read, so wait for that read before switching tabs.
   await expect.poll(() => flagReads).toBe(1);
@@ -762,7 +763,7 @@ test('business: the real 10-K Item 1 text loads only when opened, with its filin
       },
     ]);
   });
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   // The company brief reads the section once for its first sentence, as filed, with the filing date; the panel
   // below reuses that read rather than asking again (company-brief-1).
   const brief = page.getByRole('region', { name: 'Company brief' });
@@ -802,7 +803,7 @@ test('risk factors: nothing is fetched until opened, then two real 10-Ks are com
     fetched++;
     return json(r, sectionRows());
   });
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   await studyTab(page, 'Filings');
   const panel = page.getByRole('region', { name: 'Risk factors, year over year (10-K)' });
   await openInfo(page.getByRole('region', { name: 'Risk factors, year over year (10-K)' }));
@@ -859,7 +860,7 @@ test('risk factors: says why there is nothing to compare', async ({ page }) => {
   const run = async (rows: Json[], expected: RegExp | string) => {
     await page.unroute('**/rest/v1/annual_sections**');
     await page.route('**/rest/v1/annual_sections**', (r) => json(r, rows));
-    await page.goto('/study/NVDA');
+    await page.goto('/study/NVDA?view=overview');
     await studyTab(page, 'Filings');
     const panel = page.getByRole('region', { name: 'Risk factors, year over year (10-K)' });
     await panel.getByText('Show the comparison').click();
@@ -879,7 +880,7 @@ test('insiders: codes explained, the 10b5-1 box shown, totals computed, unreadab
   page,
 }) => {
   await setup(page);
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   await studyTab(page, 'Ownership');
   const panel = page.getByRole('region', { name: 'Insider filings (Forms 3, 4 and 5)' });
   await expect(panel.getByText('Teter Timothy S.').first()).toBeVisible();
@@ -900,7 +901,7 @@ test('insiders: Forms 3 and 5 with their lags, an owns-nothing statement, a join
 }) => {
   await setup(page);
   await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   await studyTab(page, 'Ownership');
   const panel = page.getByRole('region', { name: 'Insider filings (Forms 3, 4 and 5)' });
   // All three lags are stated, and the difference between trade date and filed date is explained.
@@ -961,7 +962,7 @@ test('insiders: Forms 3 and 5 with their lags, an owns-nothing statement, a join
 
 test('short data: both definitions, the lag, and the real rows', async ({ page }) => {
   await setup(page);
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   // The company brief's short interest line (overview) reads the same stored rows as the panel.
   await expect(page.getByText(/M shares$/).first()).toBeVisible();
   await studyTab(page, 'Ownership');
@@ -980,7 +981,7 @@ test('news: tiers and opinion labelled, one story once, links open the publisher
   page,
 }) => {
   await setup(page);
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   // Squeezed: the news is a tab of the company area, beside the filings, one tap away.
   await studyTab(page, 'News');
   const panel = page.getByRole('region', { name: 'Latest company news' });
@@ -1002,7 +1003,7 @@ test('news: tiers and opinion labelled, one story once, links open the publisher
 
 test('dividends: the declared December dividend is listed as upcoming', async ({ page }) => {
   await setup(page);
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   await openSection(page, 'Dividends');
   await expect(
     page.getByText('Ex-dividend 2026-12-02: $0.25, paid 2026-12-23 (upcoming)'),
@@ -1019,7 +1020,7 @@ test('one failing panel shows its own error and leaves the rest of the page work
   await page.route('**/rest/v1/short_volume**', (r) =>
     r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }),
   );
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   await studyTab(page, 'Ownership');
   await expect(
     page
@@ -1062,7 +1063,7 @@ test('thesis card: a new version needs a real bear case, is saved append-only an
     });
     return r.fulfill({ status: 204, body: '' });
   });
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   const card = page.getByRole('region', { name: 'Thesis card' });
   await expect(card).toContainText('Status: Intact.');
   await expect(card).toContainText('Hyperscaler capex peaks');
@@ -1156,7 +1157,7 @@ test('thesis card: the AI draft is labelled, cited, and only fills the form; sav
         : [],
     );
   });
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   const card = page.getByRole('region', { name: 'Thesis card' });
   const ai = card.getByRole('region', { name: 'AI draft, check before saving' });
   await expect(ai).toContainText('Bear case: the 10-Q repeats the annual risk factors');
@@ -1204,7 +1205,7 @@ test('thesis card: a draft that fell back to the template is not offered, and sa
       }),
     ]),
   );
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   const card = page.getByRole('region', { name: 'Thesis card' });
   await expect(card).toContainText(
     'No AI draft for the newest filings: the daily or monthly AI spending cap was reached.',
@@ -1222,7 +1223,7 @@ test('filing summary: the verified AI summary with its label, model, date and li
   await page.route('**/rest/v1/ai_outputs**', (r) =>
     json(r, r.request().url().includes('kind=eq.filing-summary') ? rows : []),
   );
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   await studyTab(page, 'Filings');
   const panel = page.getByRole('region', { name: 'Filing summary' });
   // Before the first run: unavailable, said plainly.
@@ -1268,7 +1269,7 @@ test('filing summary: when the model could not be used, the figures themselves w
       }),
     ]),
   );
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   await studyTab(page, 'Filings');
   const panel = page.getByRole('region', { name: 'Figures from the filings' });
   await expect(panel).toContainText(
@@ -1290,7 +1291,7 @@ test('Shariah screening aid: off by default; when on, ratios from the filings wi
   await page.route('**/rest/v1/user_settings**', (r) =>
     json(r, settings === null ? [] : [settings]),
   );
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=overview');
   await openSection(page, 'Shariah aid');
   await expect(page.getByText('The Shariah screening aid is off.')).toBeVisible();
   // The header says the aid is off rather than showing no status.
@@ -1343,7 +1344,7 @@ test('chart markers: a halt on its session and an after-close alert on the next 
   await page.route('**/rest/v1/alerts**', (r) =>
     json(r, [{ created_at: '2026-11-18T22:40:00+00:00', headline: 'NVDA test alert' }]),
   );
-  await page.goto('/study/NVDA');
+  await page.goto('/study/NVDA?view=chart');
   // Halts and Marsad alerts are on demand (ADR 0061): turned on in the Indicators sheet, listed in Chart details.
   await page.getByRole('button', { name: /^Indicators/ }).click();
   const sheet = page.getByRole('region', { name: 'Indicators and events' });

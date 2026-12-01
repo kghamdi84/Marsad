@@ -98,6 +98,8 @@ export async function openSection(
     | 'Short data'
     | 'Dividends',
 ) {
+  // Views under the top tabs open through them (ADR 0062); the older names stay plain tabs.
+  if (name in STUDY_TOP) return studyTab(page, name);
   await page.getByRole('tab', { name }).click();
 }
 
@@ -141,4 +143,22 @@ export async function studyTab(page: Page, name: string) {
     .getByRole('tablist', { name: 'Company sections' })
     .getByRole('tab', { name, exact: true })
     .click();
+}
+
+/**
+ * The full menu: the side menu with a mouse, or, on touch screens and phones, the drawer that the floating tab
+ * bar's Menu opens (ADR 0062). Returns the menu's navigation landmark.
+ */
+export async function mainMenu(page: Page, lang: 'en' | 'ar' = 'en') {
+  const name = lang === 'ar' ? 'القائمة الرئيسية' : 'Main menu';
+  const tabs = page.getByRole('navigation', {
+    name: lang === 'ar' ? 'التبويبات الرئيسية' : 'Main tabs',
+  });
+  const menu = page.getByRole('navigation', { name });
+  await expect(menu.or(tabs).first()).toBeVisible();
+  if (await tabs.isVisible())
+    await tabs
+      .getByRole('button', { name: lang === 'ar' ? 'القائمة' : 'Menu', exact: true })
+      .click();
+  return menu;
 }
