@@ -241,10 +241,7 @@ function PhoneRow({
               {stale && <p className="text-[0.8125rem] text-warn">{u.olderDate(s.date)}</p>}
               <div className="grid grid-cols-3 gap-1.5">
                 {PERIODS.map((p) => (
-                  <span
-                    key={p}
-                    className="flex flex-col gap-0.5 rounded-2xl bg-surface p-2"
-                  >
+                  <span key={p} className="flex flex-col gap-0.5 rounded-2xl bg-surface p-2">
                     <span className="text-xs text-ink3">{u.periodChips[p]}</span>
                     <span className="font-semibold tabular-nums">
                       <Change v={changeOf(s, p)} />

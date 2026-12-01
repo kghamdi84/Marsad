@@ -60,10 +60,7 @@ function TriggerTiles({ input }: { input: AlertInput }) {
   return (
     <AutoGrid min={150} gap="gap-2.5">
       {tiles.map((x) => (
-        <div
-          key={x.k}
-          className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-elev p-2.5"
-        >
+        <div key={x.k} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-elev p-2.5">
           <span className="text-xs text-ink3">{x.k}</span>
           <Num className={`text-lg font-semibold whitespace-nowrap ${x.tone ?? 'text-ink'}`}>
             {x.v}

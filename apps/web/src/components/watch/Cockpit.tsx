@@ -394,10 +394,7 @@ function Brief({ briefs }: { briefs: StoredBrief[] }) {
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2.5">
         {b.sections.map((sec) => (
-          <div
-            key={sec.heading}
-            className="flex min-w-0 flex-col gap-1 rounded-xl bg-elev p-2.5"
-          >
+          <div key={sec.heading} className="flex min-w-0 flex-col gap-1 rounded-xl bg-elev p-2.5">
             <h4 className="text-xs font-normal text-ink3">{sec.heading}</h4>
             <ul className="flex flex-col gap-1 text-sm leading-snug text-ink2">
               {sec.lines.map((l) => (

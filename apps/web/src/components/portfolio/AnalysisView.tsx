@@ -195,10 +195,7 @@ function Attention({ x }: { x: Portfolio }) {
       {fired.length === 0 && <p className="text-sm text-ink3">{a.attention.none}</p>}
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-3">
         {fired.map((k) => (
-          <li
-            key={k.id}
-            className="flex flex-col gap-2 rounded-xl bg-elev p-2.5"
-          >
+          <li key={k.id} className="flex flex-col gap-2 rounded-xl bg-elev p-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold text-ink">{a.attention.title[k.id]}</span>
               <Pill tone={k.state === 'above' ? 'down' : k.state === 'positive' ? 'up' : 'neutral'}>

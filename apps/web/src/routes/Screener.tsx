@@ -148,8 +148,7 @@ function fromDraft(d: Draft): ScreenFilter {
 const FIELDS: readonly ScreenField[] = [...SCREEN_BOOLEAN_FIELDS, ...SCREEN_NUMERIC_FIELDS];
 const NUM_OPS = ['gte', 'gt', 'lte', 'lt', 'eq', 'between', 'notNull', 'isNull'] as const;
 const BOOL_OPS = ['eq', 'notNull', 'isNull'] as const;
-const input =
-  'min-h-11 rounded-[7px] bg-elev px-2 text-[13px] font-semibold text-ink';
+const input = 'min-h-11 rounded-[7px] bg-elev px-2 text-[13px] font-semibold text-ink';
 
 function FilterRow({
   d,

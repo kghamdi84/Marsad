@@ -409,10 +409,7 @@ export function Lab() {
       <Card id="left-out" title={l.leftOut}>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-2.5">
           {LEFT_OUT.map((x) => (
-            <li
-              key={x.title}
-              className="flex flex-col gap-0.5 rounded-xl bg-elev p-2.5"
-            >
+            <li key={x.title} className="flex flex-col gap-0.5 rounded-xl bg-elev p-2.5">
               <span className="text-[13px] font-semibold text-ink">{x.title}</span>
               <span className="text-xs text-ink3">{x.why}</span>
             </li>
