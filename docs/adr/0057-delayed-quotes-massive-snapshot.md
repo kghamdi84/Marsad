@@ -102,5 +102,9 @@ delayed prices, labelled as such. The first live check is the first weekday sess
   15-minute window.
 - **Not changed:** the Tauric quote job keeps its 15-minute window, because Tauric's delay is not confirmed (ADR
   0041).
-- **To confirm:** the next scheduled nightly run, 00:45 UTC after the next session, should list `strip` and
-  `search` under `quoteChecks` and pass.
+- **Confirmed (2026-12-02):**
+  - On 1 Dec the quotes job wrote rows on every run from 21:10 to 21:30 UTC, including four after 16:15 ET, and
+    skipped from 21:35 UTC (the window ends 35 minutes after the close).
+  - The nightly run of 2 Dec at 00:45 UTC (run 46781514939) passed: 20 checks, with `quoteChecks` listing
+    `strip 2026-12-01` and `search 2026-12-01`, and nothing under `quoteSkipped`.
+  - Both stored SPY prices now match the official close within tolerance.
