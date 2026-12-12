@@ -1,0 +1,1 @@
+import"./src-_SD6joKR.js";import{n as e}from"./levels-gLTu9TqG.js";function t(t){let n=e(t).levels,r=e=>n.filter(t=>t.kind===e).sort((e,t)=>Math.abs(e.distancePct)-Math.abs(t.distancePct))[0]??null;return{support:r(`support`),resistance:r(`resistance`)}}export{t as nearestLevels};
