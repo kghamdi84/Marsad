@@ -5,6 +5,7 @@
  */
 import { clip } from './briefs.js';
 import type { CardSection } from './alerts.js';
+import { SITE_URL } from './site.js';
 
 export const DIGEST_VERSION = 'digest-1';
 
@@ -36,7 +37,7 @@ export interface SystemAlertText {
   pausedRules: readonly string[];
 }
 
-const SITE = 'https://marsad-k84.netlify.app';
+const SITE = SITE_URL;
 
 const utc = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`;
 const et = (iso: string) =>

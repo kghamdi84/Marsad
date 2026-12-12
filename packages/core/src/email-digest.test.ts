@@ -35,7 +35,7 @@ describe('criticalAlertEmail', () => {
         'Bear case',
         '  A halt freezes price discovery.',
         '',
-        'Open the card: https://marsad-k84.netlify.app/alerts#alert-a1',
+        'Open the card: https://marsad.tail5515ad.ts.net/alerts#alert-a1',
         'Marsad never places orders; every decision is yours.',
       ].join('\n'),
     );
@@ -71,7 +71,7 @@ describe('systemAlertEmail', () => {
     expect(m.subject).toBe('Marsad system: feed stale, massive-bars');
     expect(m.text).toContain('System alert, Jul 1, 10:00 ET (2026-07-01 14:00 UTC).');
     expect(m.text).toContain('Paused rules: exit-ema20, catalyst-watch.');
-    expect(m.text).toContain('https://marsad-k84.netlify.app/status');
+    expect(m.text).toContain('https://marsad.tail5515ad.ts.net/status');
   });
 });
 

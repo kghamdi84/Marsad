@@ -53,7 +53,7 @@ describe('runTelegramJob', () => {
     const run = await runTelegramJob({ store: f.store, send, now: () => NOW });
     expect(run.status).toBe('ok');
     expect(sent).toEqual([
-      '[HALT, critical] SOFI: halted (T1)\nNasdaq halt notice.\nhttps://marsad-k84.netlify.app/alerts#alert-a1',
+      '[HALT, critical] SOFI: halted (T1)\nNasdaq halt notice.\nhttps://marsad.tail5515ad.ts.net/alerts#alert-a1',
     ]);
     expect(f.logs.get('alerts:a1')).toEqual({
       push: 'sent to 1 of 1 device',

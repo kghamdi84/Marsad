@@ -266,6 +266,8 @@ describe('before any spend', () => {
     const ok = await pre('https://marsad-k84.netlify.app');
     expect(ok.status).toBe(204);
     expect(ok.headers.get('access-control-allow-origin')).toBe('https://marsad-k84.netlify.app');
+    const nas = await pre('https://marsad.tail5515ad.ts.net');
+    expect(nas.headers.get('access-control-allow-origin')).toBe('https://marsad.tail5515ad.ts.net');
     expect((await pre('https://evil.example')).headers.get('access-control-allow-origin')).toBe(
       null,
     );
