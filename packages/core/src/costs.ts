@@ -20,7 +20,12 @@ export const PLAN_COSTS: readonly {
     usdPerMonth: 0,
     note: 'Pro (USD 25 a month) is a Phase 5 prerequisite, not bought.',
   },
-  { service: 'Netlify', plan: 'Free', usdPerMonth: 0, note: 'Personal team GIG, site marsad-k84.' },
+  {
+    service: 'Synology NAS',
+    plan: 'Own hardware',
+    usdPerMonth: 0,
+    note: 'Web app over Tailscale (ADR 0063). Netlify site marsad-k84 is the fallback until retired.',
+  },
   {
     service: 'Massive',
     plan: 'Free',

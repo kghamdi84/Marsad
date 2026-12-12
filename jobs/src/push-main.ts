@@ -6,6 +6,7 @@
  * configured channel instead.
  */
 import webpush from 'web-push';
+import { SITE_URL } from '@marsad/core';
 import { resendSender } from './email.js';
 import { runCriticalEmailJob } from './email-job.js';
 import { runTelegramJob, telegramSender } from './telegram-job.js';
@@ -25,7 +26,7 @@ const url = need('SUPABASE_URL');
 const key = need('SUPABASE_SECRET_KEY');
 const privateKey = process.env['VAPID_PRIVATE_KEY']?.trim() || null;
 // Push services require a contact; the site address keeps any personal address out of every request.
-const SUBJECT = 'https://marsad-k84.netlify.app';
+const SUBJECT = SITE_URL;
 
 let secretPublicKey: string | null = null;
 let sender: PushSender | null = null;

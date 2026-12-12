@@ -1,4 +1,4 @@
-import { planPush, runJob, type JobRunRecord } from '@marsad/core';
+import { SITE_URL, planPush, runJob, type JobRunRecord } from '@marsad/core';
 import type { PendingPush, PushStore } from './push-job.js';
 
 /** The queue reads and the once-only claim, on the `telegram` field of the delivery log. */
@@ -14,7 +14,7 @@ export interface TelegramJobDeps {
 }
 
 export const TELEGRAM_VERSION = 'telegram-1';
-const SITE = 'https://marsad-k84.netlify.app';
+const SITE = SITE_URL;
 const NOT_CONFIGURED = 'not-configured (TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID missing)';
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 160);
 

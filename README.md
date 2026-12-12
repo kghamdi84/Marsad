@@ -20,7 +20,7 @@ What it does not do: hold positions by default, place orders, store brokerage cr
 
 ## Architecture
 
-- **Web app** (`apps/web`): React, TanStack Router and Query, Tailwind, Lightweight Charts. A PWA hosted on Netlify (site `marsad-k84`). It reads Supabase through row-level security with the publishable key only.
+- **Web app** (`apps/web`): React, TanStack Router and Query, Tailwind, Lightweight Charts. A PWA served from Khaled's NAS over Tailscale (ADR 0063); Netlify site `marsad-k84` is the fallback until retired. It reads Supabase through row-level security with the publishable key only.
 - **Calculation engine** (`packages/core`): pure TypeScript with no DOM, Node or Deno APIs, shared by the web app, the jobs and Supabase Edge Functions. Indicators, statistics, the rule language, the backtester, the alert pipeline, portfolio math and every vendor adapter live here.
 - **Jobs** (`jobs`): Node scripts run by GitHub Actions on a schedule. They fetch data, compute, and write to Supabase with the secret key. Every run writes `public.job_runs`.
 - **Database** (`supabase`): Postgres migrations, applied by the Supabase GitHub integration when a pull request merges. Tests run every migration in PGlite and check row-level security offline.

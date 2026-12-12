@@ -5,7 +5,7 @@
 
 export const configMissing = {
   title: 'Configuration missing',
-  body: 'This build has no Supabase address or publishable key. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in Netlify, then redeploy.',
+  body: 'This build has no Supabase address or publishable key. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY as GitHub Actions variables, then run the workflow Build for the NAS.',
 } as const;
 
 export const signIn = {

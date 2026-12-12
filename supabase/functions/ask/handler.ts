@@ -116,6 +116,9 @@ export interface AskDeps {
 }
 
 const ALLOWED_ORIGINS = [
+  // Served from Khaled's NAS over Tailscale since hosting phase 5 (ADR 0063). The Netlify addresses stay until
+  // that site is retired.
+  /^https:\/\/marsad\.tail5515ad\.ts\.net$/,
   /^https:\/\/marsad-k84\.netlify\.app$/,
   /^https:\/\/[a-z0-9-]+--marsad-k84\.netlify\.app$/,
   /^http:\/\/localhost:(?:5173|4173)$/,
