@@ -1,0 +1,107 @@
+# Marsad on the Synology NAS (phase 5). Project folder: /volume1/docker/apps/marsad
+# Folders that must exist first (DSM will not create them): site, ts-state
+# File Khaled fills in himself (never pasted in chat): ts.env with one line, TS_AUTHKEY=...
+#
+# How it runs:
+#   ts     Tailscale node "marsad". Serves https://marsad.<tailnet>.ts.net to Khaled's devices only. Nothing opens
+#          on the router.
+#   seed   One-shot. Until the branch nas-dist exists (it appears when PR 123 merges), copies the live Netlify
+#          build file by file, so the NAS can serve and be tested right away. Does nothing once a build is here.
+#   web    nginx serving the build with the same security headers as Netlify.
+#   pull   Every 5 minutes, checks the public branch "nas-dist" of kghamdi84/Marsad (built by GitHub Actions on
+#          each merge) and switches /site/current to a new build in one step. No keys: the repository is public.
+services:
+  ts:
+    image: tailscale/tailscale:stable
+    container_name: marsad-ts
+    hostname: marsad
+    restart: unless-stopped
+    env_file: ./ts.env
+    environment:
+      TS_HOSTNAME: marsad
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_AUTH_ONCE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - ./ts-state:/var/lib/tailscale
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /config
+        cat > /config/serve.json <<'JSON'
+        {"TCP":{"443":{"HTTPS":true}},"Web":{"$${TS_CERT_DOMAIN}:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8081"}}}}}
+        JSON
+        exec /usr/local/bin/containerboot
+
+  seed:
+    image: python:3.13-alpine
+    container_name: marsad-seed
+    restart: "no"
+    environment:
+      MIRROR_PY_B64: "IiIiQ29weSBhIHN0YXRpYyB3ZWIgYXBwIGZyb20gaXRzIGxpdmUgYWRkcmVzcyBpbnRvIGEgZm9sZGVyLCBmaWxlIGJ5IGZpbGUgKGhvc3RpbmcgcGhhc2UgNSkuCgpVc2FnZTogcHl0aG9uMyBtaXJyb3IucHkgPGJhc2UgdXJsPiA8b3V0cHV0IGZvbGRlcj4gW2V4dHJhIHBhdGggLi4uXQoKU3RhcnRzIGZyb20gIi8iIGFuZCB0aGUgZXh0cmEgcGF0aHMsIHRoZW4gZm9sbG93cyBldmVyeSBxdW90ZWQgcGF0aCBpbiBIVE1MLCBKYXZhU2NyaXB0LCBDU1MgYW5kIEpTT04gdGhhdApsb29rcyBsaWtlIGEgZmlsZSBvZiB0aGUgc2l0ZSAoc2NyaXB0cywgc3R5bGVzLCBmb250cywgaW1hZ2VzLCBtYW5pZmVzdHMpLiBGYWlscyBpZiB0aGUgaG9tZSBwYWdlIGNhbm5vdCBiZQpmZXRjaGVkLCBzbyBhIGhhbGYgY29weSBuZXZlciByZXBsYWNlcyBhIGdvb2Qgb25lLiBTdGFuZGFyZCBsaWJyYXJ5IG9ubHkuCiIiIgoKaW1wb3J0IG9zCmltcG9ydCByZQppbXBvcnQgc3lzCmltcG9ydCB1cmxsaWIuZXJyb3IKaW1wb3J0IHVybGxpYi5wYXJzZQppbXBvcnQgdXJsbGliLnJlcXVlc3QKCkVYVCA9IHIiKD86anN8bWpzfGNzc3x3b2ZmMj98dHRmfG90Znxwbmd8anBlP2d8c3ZnfGljb3x3ZWJwfGdpZnx3ZWJtYW5pZmVzdHxqc29ufHR4dHx3YXNtfG1hcCkiCiMgUXVvdGVkIG9yIHVybCgpLXdyYXBwZWQgcmVmZXJlbmNlczogIi9hc3NldHMvYS5qcyIsICJhc3NldHMvYS5qcyIsICJzdGF0aWMvY2h1bmtzL3guanMiLCB1cmwoL2ZvbnRzL2Eud29mZjIpClJFRiA9IHJlLmNvbXBpbGUociIiIlsiJ2AoXVxzKigoPzpcLnswLDJ9Lyk/KD86W0EtWmEtejAtOV9AflwtLl0rLykqW0EtWmEtejAtOV9AflwtLiVdK1wuIiIiICsgRVhUICsgciIiIikoPzpbPyNdW14iJ2ApXHNdKik/XHMqWyInYCldIiIiKQpURVhUID0gKCIuaHRtbCIsICIuanMiLCAiLm1qcyIsICIuY3NzIiwgIi5qc29uIiwgIi53ZWJtYW5pZmVzdCIsICIudHh0IikKCgpkZWYgbWFpbigpIC0+IGludDoKICAgIGJhc2UsIG91dCA9IHN5cy5hcmd2WzFdLnJzdHJpcCgiLyIpLCBzeXMuYXJndlsyXQogICAgc2VlZHMgPSBbIi8iXSArIFtwIGlmIHAuc3RhcnRzd2l0aCgiLyIpIGVsc2UgIi8iICsgcCBmb3IgcCBpbiBzeXMuYXJndlszOl1dCiAgICBzZWVuLCBxdWV1ZSwgc2F2ZWQsIG1pc3NpbmcgPSBzZXQoKSwgbGlzdChzZWVkcyksIDAsIFtdCiAgICB3aGlsZSBxdWV1ZToKICAgICAgICBwYXRoID0gcXVldWUucG9wKCkKICAgICAgICBpZiBwYXRoIGluIHNlZW46CiAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgc2Vlbi5hZGQocGF0aCkKICAgICAgICB0cnk6CiAgICAgICAgICAgIHJlcSA9IHVybGxpYi5yZXF1ZXN0LlJlcXVlc3QoYmFzZSArIHBhdGgsIGhlYWRlcnM9eyJVc2VyLUFnZW50IjogIm5hcy1taXJyb3IvMSJ9KQogICAgICAgICAgICB3aXRoIHVybGxpYi5yZXF1ZXN0LnVybG9wZW4ocmVxLCB0aW1lb3V0PTMwKSBhcyByOgogICAgICAgICAgICAgICAgYm9keSA9IHIucmVhZCgpCiAgICAgICAgICAgICAgICBjdHlwZSA9IHIuaGVhZGVycy5nZXQoIkNvbnRlbnQtVHlwZSIsICIiKQogICAgICAgIGV4Y2VwdCB1cmxsaWIuZXJyb3IuSFRUUEVycm9yIGFzIGU6CiAgICAgICAgICAgIGlmIHBhdGggPT0gIi8iOgogICAgICAgICAgICAgICAgcHJpbnQoZiJob21lIHBhZ2UgZmFpbGVkOiBIVFRQIHtlLmNvZGV9IikKICAgICAgICAgICAgICAgIHJldHVybiAxCiAgICAgICAgICAgIG1pc3NpbmcuYXBwZW5kKGYie3BhdGh9ICh7ZS5jb2RlfSkiKQogICAgICAgICAgICBjb250aW51ZQogICAgICAgIGV4Y2VwdCBFeGNlcHRpb24gYXMgZTogICMgbm9xYTogQkxFMDAxCiAgICAgICAgICAgIGlmIHBhdGggPT0gIi8iOgogICAgICAgICAgICAgICAgcHJpbnQoZiJob21lIHBhZ2UgZmFpbGVkOiB7ZX0iKQogICAgICAgICAgICAgICAgcmV0dXJuIDEKICAgICAgICAgICAgbWlzc2luZy5hcHBlbmQoZiJ7cGF0aH0gKHtlfSkiKQogICAgICAgICAgICBjb250aW51ZQogICAgICAgIGlmIHBhdGggIT0gIi8iIGFuZCAidGV4dC9odG1sIiBpbiBjdHlwZSBhbmQgbm90IHBhdGguZW5kc3dpdGgoIi5odG1sIik6CiAgICAgICAgICAgICMgQW4gU1BBIGZhbGxiYWNrIGFuc3dlcmVkIGZvciBhIGZpbGUgdGhhdCBkb2VzIG5vdCBleGlzdC4KICAgICAgICAgICAgbWlzc2luZy5hcHBlbmQoZiJ7cGF0aH0gKGZhbGxiYWNrIHBhZ2UpIikKICAgICAgICAgICAgY29udGludWUKICAgICAgICBuYW1lID0gImluZGV4Lmh0bWwiIGlmIHBhdGggPT0gIi8iIGVsc2UgdXJsbGliLnBhcnNlLnVucXVvdGUocGF0aC5sc3RyaXAoIi8iKSkKICAgICAgICBkZXN0ID0gb3MucGF0aC5qb2luKG91dCwgbmFtZSkKICAgICAgICBvcy5tYWtlZGlycyhvcy5wYXRoLmRpcm5hbWUoZGVzdCkgb3Igb3V0LCBleGlzdF9vaz1UcnVlKQogICAgICAgIHdpdGggb3BlbihkZXN0LCAid2IiKSBhcyBmOgogICAgICAgICAgICBmLndyaXRlKGJvZHkpCiAgICAgICAgc2F2ZWQgKz0gMQogICAgICAgIGlmIG5hbWUuZW5kc3dpdGgoVEVYVCkgb3IgInRleHQiIGluIGN0eXBlIG9yICJqYXZhc2NyaXB0IiBpbiBjdHlwZSBvciAianNvbiIgaW4gY3R5cGU6CiAgICAgICAgICAgIHRleHQgPSBib2R5LmRlY29kZSgidXRmLTgiLCAiaWdub3JlIikKICAgICAgICAgICAgZm9yIHJlZiBpbiBSRUYuZmluZGFsbCh0ZXh0KToKICAgICAgICAgICAgICAgIGlmICI6Ly8iIGluIHJlZjoKICAgICAgICAgICAgICAgICAgICBjb250aW51ZQogICAgICAgICAgICAgICAgaWYgcmVmLnN0YXJ0c3dpdGgoIi8iKToKICAgICAgICAgICAgICAgICAgICB0YXJnZXQgPSByZWYKICAgICAgICAgICAgICAgIGVsaWYgcmVmLnN0YXJ0c3dpdGgoInN0YXRpYy8iKSBhbmQgIi9fbmV4dC8iIGluIHBhdGg6CiAgICAgICAgICAgICAgICAgICAgdGFyZ2V0ID0gIi9fbmV4dC8iICsgcmVmCiAgICAgICAgICAgICAgICBlbHNlOgogICAgICAgICAgICAgICAgICAgIHRhcmdldCA9IHVybGxpYi5wYXJzZS51cmxqb2luKHBhdGggaWYgcGF0aCAhPSAiLyIgZWxzZSAiL2luZGV4Lmh0bWwiLCByZWYpCiAgICAgICAgICAgICAgICAjIEJ1bmRsZXJzIHdyaXRlIHNvbWUgcGF0aHMgcmVsYXRpdmUgdG8gdGhlIHNpdGUgcm9vdCAoImFzc2V0cy9hLmpzIiksIHNvIHRyeSB0aGF0IHRvby4KICAgICAgICAgICAgICAgIGZvciB0IGluIHtvcy5wYXRoLm5vcm1wYXRoKHRhcmdldCksIG9zLnBhdGgubm9ybXBhdGgoIi8iICsgcmVmLmxzdHJpcCgiLi8iKSl9OgogICAgICAgICAgICAgICAgICAgIGlmIHQuc3RhcnRzd2l0aCgiLyIpIGFuZCAiLi4iIG5vdCBpbiB0IGFuZCB0IG5vdCBpbiBzZWVuOgogICAgICAgICAgICAgICAgICAgICAgICBxdWV1ZS5hcHBlbmQodCkKICAgICAgICAgICAgIyBXb3JrYm94IHNlcnZpY2Ugd29ya2VycyBpbXBvcnQgdGhlaXIgcnVudGltZSB3aXRob3V0IGFuIGV4dGVuc2lvbjogZGVmaW5lKFsiLi93b3JrYm94LTFhMmIiXSwgLi4uKQogICAgICAgICAgICBmb3IgcmVmIGluIHJlLmZpbmRhbGwociJbXCInXVwuLyh3b3JrYm94LVswLTlhLWZdKylbXCInXSIsIHRleHQpOgogICAgICAgICAgICAgICAgaWYgIi8iICsgcmVmICsgIi5qcyIgbm90IGluIHNlZW46CiAgICAgICAgICAgICAgICAgICAgcXVldWUuYXBwZW5kKCIvIiArIHJlZiArICIuanMiKQogICAgcHJpbnQoZiJzYXZlZCB7c2F2ZWR9IGZpbGVzIikKICAgIGZvciBtIGluIG1pc3Npbmc6CiAgICAgICAgcHJpbnQoZiJza2lwcGVkIHttfSIpCiAgICByZXR1cm4gMAoKCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6CiAgICBzeXMuZXhpdChtYWluKCkpCg=="
+    volumes:
+      - ./site:/site
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        if [ -e /site/current/index.html ]; then echo "A build is already here, so nothing is copied."; exit 0; fi
+        echo "$$MIRROR_PY_B64" | base64 -d > /tmp/mirror.py
+        python3 -I /tmp/mirror.py https://marsad-k84.netlify.app /site/b-seed /sw.js /push-sw.js /manifest.webmanifest /robots.txt
+        cd /site && ln -sfn b-seed current
+        echo "FILES $$(find /site/b-seed -type f | wc -l)"
+
+  web:
+    image: nginx:1.27-alpine
+    container_name: marsad-web
+    restart: unless-stopped
+    network_mode: service:ts
+    depends_on:
+      ts:
+        condition: service_started
+      seed:
+        condition: service_completed_successfully
+    environment:
+      # nginx.conf from this folder, base64 (Container Manager compose has no configs.content).
+      NGINX_CONF_B64: "c2VydmVyIHsKICBsaXN0ZW4gMTI3LjAuMC4xOjgwODE7CiAgIyBUaGUgcHVsbCBjb250YWluZXIgc3dhcHMgL3NpdGUvY3VycmVudCB0byBlYWNoIG5ldyBidWlsZCBpbiBvbmUgc3RlcC4KICByb290IC9zaXRlL2N1cnJlbnQ7CiAgc2VydmVyX3Rva2VucyBvZmY7CiAgaW5jbHVkZSAvZXRjL25naW54L21pbWUudHlwZXM7CiAgdHlwZXMgeyBhcHBsaWNhdGlvbi9tYW5pZmVzdCtqc29uIHdlYm1hbmlmZXN0OyB9CiAgbG9jYXRpb24gfiAvXC4geyBkZW55IGFsbDsgfQoKICBzZXQgJGNzcCAiZGVmYXVsdC1zcmMgJ3NlbGYnOyBzY3JpcHQtc3JjICdzZWxmJzsgc3R5bGUtc3JjICdzZWxmJyAnc2hhMjU2LTNwUkVEMXRPWGFzMUZYRm9QYjlUR0NqbVllOVhRc21POU9WMjNraFYyblk9JzsgaW1nLXNyYyAnc2VsZicgZGF0YTogYmxvYjo7IGZvbnQtc3JjICdzZWxmJzsgY29ubmVjdC1zcmMgJ3NlbGYnIGh0dHBzOi8vaHdkd2l2aWxxZHlkbXhoeWNhcHkuc3VwYWJhc2UuY28gd3NzOi8vaHdkd2l2aWxxZHlkbXhoeWNhcHkuc3VwYWJhc2UuY287IHdvcmtlci1zcmMgJ3NlbGYnOyBtYW5pZmVzdC1zcmMgJ3NlbGYnOyBmcmFtZS1zcmMgJ25vbmUnOyBmcmFtZS1hbmNlc3RvcnMgJ25vbmUnOyBvYmplY3Qtc3JjICdub25lJzsgYmFzZS11cmkgJ3NlbGYnOyBmb3JtLWFjdGlvbiAnc2VsZic7IHVwZ3JhZGUtaW5zZWN1cmUtcmVxdWVzdHMiOwoKICAjIFNhbWUgaGVhZGVycyBhcyBhcHBzL3dlYi9wdWJsaWMvX2hlYWRlcnMgb24gTmV0bGlmeS4KICBhZGRfaGVhZGVyIFgtUm9ib3RzLVRhZyAibm9pbmRleCwgbm9mb2xsb3csIG5vYXJjaGl2ZSIgYWx3YXlzOwogIGFkZF9oZWFkZXIgQ29udGVudC1TZWN1cml0eS1Qb2xpY3kgJGNzcCBhbHdheXM7CiAgYWRkX2hlYWRlciBSZWZlcnJlci1Qb2xpY3kgIm5vLXJlZmVycmVyIiBhbHdheXM7CiAgYWRkX2hlYWRlciBQZXJtaXNzaW9ucy1Qb2xpY3kgImNhbWVyYT0oKSwgbWljcm9waG9uZT0oKSwgZ2VvbG9jYXRpb249KCksIHBheW1lbnQ9KCksIHVzYj0oKSwgaW50ZXJlc3QtY29ob3J0PSgpIiBhbHdheXM7CiAgYWRkX2hlYWRlciBYLUNvbnRlbnQtVHlwZS1PcHRpb25zICJub3NuaWZmIiBhbHdheXM7CiAgYWRkX2hlYWRlciBYLUZyYW1lLU9wdGlvbnMgIkRFTlkiIGFsd2F5czsKICBhZGRfaGVhZGVyIENyb3NzLU9yaWdpbi1PcGVuZXItUG9saWN5ICJzYW1lLW9yaWdpbiIgYWx3YXlzOwogIGFkZF9oZWFkZXIgQ3Jvc3MtT3JpZ2luLVJlc291cmNlLVBvbGljeSAic2FtZS1vcmlnaW4iIGFsd2F5czsKICBhZGRfaGVhZGVyIFN0cmljdC1UcmFuc3BvcnQtU2VjdXJpdHkgIm1heC1hZ2U9MzE1MzYwMDA7IGluY2x1ZGVTdWJEb21haW5zIiBhbHdheXM7CgogICMgbmdpbnggZHJvcHMgdGhlIHNlcnZlci1sZXZlbCBoZWFkZXJzIHdoZW4gYSBsb2NhdGlvbiBhZGRzIGl0cyBvd24sIHNvIHJlcGVhdCB0aGVtIGhlcmUuCiAgbG9jYXRpb24gL2Fzc2V0cy8gewogICAgYWRkX2hlYWRlciBDYWNoZS1Db250cm9sICJwdWJsaWMsIG1heC1hZ2U9MzE1MzYwMDAsIGltbXV0YWJsZSIgYWx3YXlzOwogICAgYWRkX2hlYWRlciBYLVJvYm90cy1UYWcgIm5vaW5kZXgsIG5vZm9sbG93LCBub2FyY2hpdmUiIGFsd2F5czsKICAgIGFkZF9oZWFkZXIgQ29udGVudC1TZWN1cml0eS1Qb2xpY3kgJGNzcCBhbHdheXM7CiAgICBhZGRfaGVhZGVyIFgtQ29udGVudC1UeXBlLU9wdGlvbnMgIm5vc25pZmYiIGFsd2F5czsKICAgIGFkZF9oZWFkZXIgQ3Jvc3MtT3JpZ2luLVJlc291cmNlLVBvbGljeSAic2FtZS1vcmlnaW4iIGFsd2F5czsKICAgIHRyeV9maWxlcyAkdXJpID00MDQ7CiAgfQogIGxvY2F0aW9uIH4gXi8oc3d8cHVzaC1zdylcLmpzJCB7CiAgICBhZGRfaGVhZGVyIENhY2hlLUNvbnRyb2wgIm5vLWNhY2hlIiBhbHdheXM7CiAgICBhZGRfaGVhZGVyIFgtUm9ib3RzLVRhZyAibm9pbmRleCwgbm9mb2xsb3csIG5vYXJjaGl2ZSIgYWx3YXlzOwogICAgYWRkX2hlYWRlciBDb250ZW50LVNlY3VyaXR5LVBvbGljeSAkY3NwIGFsd2F5czsKICAgIGFkZF9oZWFkZXIgWC1Db250ZW50LVR5cGUtT3B0aW9ucyAibm9zbmlmZiIgYWx3YXlzOwogICAgdHJ5X2ZpbGVzICR1cmkgPTQwNDsKICB9CiAgbG9jYXRpb24gLyB7IHRyeV9maWxlcyAkdXJpIC9pbmRleC5odG1sOyB9Cn0K"
+    volumes:
+      - ./site:/site:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        echo "$$NGINX_CONF_B64" | base64 -d > /etc/nginx/conf.d/default.conf
+        exec nginx -g 'daemon off;'
+
+  pull:
+    image: alpine/git:latest
+    container_name: marsad-pull
+    restart: unless-stopped
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    volumes:
+      - ./site:/site
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        cd /site
+        while true; do
+          rev=$$(git ls-remote https://github.com/kghamdi84/Marsad refs/heads/nas-dist | cut -c1-40)
+          if [ -n "$$rev" ] && [ "$$(readlink current)" != "b-$$rev" ]; then
+            if git clone -q --depth 1 --branch nas-dist https://github.com/kghamdi84/Marsad "tmp-$$rev" && [ -f "tmp-$$rev/index.html" ]; then
+              mv "tmp-$$rev" "b-$$rev" && ln -sfn "b-$$rev" next && mv -T next current
+              echo "$$(date -u) now serving $$rev"
+              # Keep the newest 3 builds for a quick rollback; remove older ones.
+              ls -1dt b-* | tail -n +4 | xargs -r rm -rf
+            else
+              echo "$$(date -u) fetch failed, keeping the current build"
+              rm -rf "tmp-$$rev"
+            fi
+          fi
+          sleep 300
+        done
